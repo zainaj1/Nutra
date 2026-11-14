@@ -1,4 +1,3 @@
-import { File, Paths } from 'expo-file-system';
 import { authenticatedFetch } from './authenticated-fetch';
 
 export type Macros = {
@@ -48,59 +47,33 @@ function isRecipe(value: unknown): value is Recipe {
             && Number.isInteger(item.step) && typeof item.description === 'string');
 }
 
-async function clearMissingSavedPlan(generationId: string) {
-    try {
-        const file = new File(Paths.document, 'user-plan.json');
-        if (!file.exists) return;
-        const current: unknown = JSON.parse(await file.text());
-        // A response for an old plan must not clear a newly saved plan.
-        if (!isObject(current) || current['plan-id'] !== generationId) return;
-        file.write(JSON.stringify({ ...current, 'plan-id': null, planSetup: false }));
-    } catch {
-        // A storage failure must not prevent showing the setup screen.
-        // A later page load can check the saved ID again if it remains on disk.
-    }
+function validGenerationId(value: unknown): string | null {
+    if (typeof value !== 'string' || !value.trim()
+        || ['null', 'undefined', 'none'].includes(value.trim().toLowerCase())) return null;
+    return value.trim();
 }
 
 export async function loadHomeRecipes(getToken: Parameters<typeof authenticatedFetch>[0], requestedPlanId?: string) {
     const notSetup = { planSetup: false, recipes: [] as Recipe[], generationId: null as string | null };
-    let savedPlan: unknown;
-    if (requestedPlanId) {
-        savedPlan = { 'plan-id': requestedPlanId, planSetup: true };
-    } else try {
-        const file = new File(Paths.document, 'user-plan.json');
-        if (!file.exists) return notSetup;
-        savedPlan = JSON.parse(await file.text());
-    } catch {
-        // No usable local setup record means this is the setup Home screen.
-        // Storage/JSON errors here must not become a recipe-service error.
-        return notSetup;
-    }
+    const baseUrl = `http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/plan_generations`;
+    let generationId = validGenerationId(requestedPlanId);
 
-    // An ID alone (including one left by an older/incomplete setup) is not
-    // confirmation that setup finished. Gate before requesting a token or URL.
-    if (!isObject(savedPlan) || savedPlan.planSetup !== true) return notSetup;
-    const generationId = savedPlan['plan-id'];
-    if (typeof generationId !== 'string' || !generationId.trim()
-        || ['null', 'undefined', 'none'].includes(generationId.trim().toLowerCase())) {
-        return notSetup;
+    if (!generationId) {
+        const activePlanResponse = await authenticatedFetch(getToken, `${baseUrl}/active_plan_generation`);
+        // This endpoint uses 404 to mean the signed-in user has no active plan.
+        if (activePlanResponse.status === 404) return notSetup;
+        if (!activePlanResponse.ok) {
+            throw new Error(activePlanResponse.status === 401
+                ? 'Your session has expired. Please sign in again.'
+                : 'Could not load your meal plan. Please reload the app to try again.');
+        }
+        const activePlan: unknown = activePlanResponse.status === 204 ? null : await activePlanResponse.json();
+        generationId = isObject(activePlan) ? validGenerationId(activePlan.generation_id) : null;
+        if (!generationId) return notSetup;
     }
 
     const response = await authenticatedFetch(getToken,
-        `http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/plan_generations/${encodeURIComponent(generationId.trim())}/recipies`);
-    if (response.status === 404) {
-        // The device can retain an ID after the backend loses/deletes its plan.
-        // Only the API's missing-plan response means setup is needed; a
-        // missing route or other server error must remain visible.
-        const error: unknown = await response.json().catch(() => null);
-        // The backend's global HTTP handler uses `reason`; FastAPI's default
-        // response uses `detail`. Both represent the same missing-plan result.
-        if (isObject(error) && (error.reason === 'Plan generation not found'
-            || error.detail === 'Plan generation not found')) {
-            await clearMissingSavedPlan(generationId);
-            return notSetup;
-        }
-    }
+        `${baseUrl}/${encodeURIComponent(generationId)}/recipies`);
     if (!response.ok) {
         throw new Error(response.status === 401
             ? 'Your session has expired. Please sign in again.'
@@ -111,5 +84,5 @@ export async function loadHomeRecipes(getToken: Parameters<typeof authenticatedF
     if (!Array.isArray(data) || !data.every(isRecipe)) {
         throw new Error('The recipe service returned an unexpected response. Please reload the app to try again.');
     }
-    return { planSetup: true, recipes: data, generationId: generationId.trim() };
+    return { planSetup: true, recipes: data, generationId };
 }
