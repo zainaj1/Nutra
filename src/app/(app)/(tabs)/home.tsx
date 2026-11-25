@@ -70,7 +70,7 @@ function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
     const redirectToSetup = () => {
         if (!userId) return;
         try {
-            startNewPlanIntent(`http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/plan_generations`, userId);
+            startNewPlanIntent(`https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`, userId);
             setPlanStartError(null);
             router.replace('/(app)/(tabs)/(setup)/user-metrics');
         } catch {

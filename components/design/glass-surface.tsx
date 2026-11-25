@@ -6,14 +6,28 @@ import { AccessibilityInfo, Platform, StyleSheet, View, type StyleProp, type Vie
 // Glass is reserved for controls and small floating surfaces, keeping body copy
 // on solid cards. Unsupported devices retain a readable frosted surface.
 export default function GlassSurface({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
-    const [reduceTransparency, setReduceTransparency] = useState(true);
+    // This setting is only exposed by iOS. On other platforms, use the
+    // platform-appropriate fallback below without calling the native API.
+    const [reduceTransparency, setReduceTransparency] = useState(Platform.OS === 'ios');
     useEffect(() => {
+        if (Platform.OS !== 'ios') return;
+
         let active = true;
-        void AccessibilityInfo.isReduceTransparencyEnabled().then(value => {
-            if (active) setReduceTransparency(value);
-        }).catch(() => {});
-        const subscription = AccessibilityInfo.addEventListener('reduceTransparencyChanged', setReduceTransparency);
-        return () => { active = false; subscription.remove(); };
+        let subscription: ReturnType<typeof AccessibilityInfo.addEventListener> | undefined;
+
+        try {
+            void AccessibilityInfo.isReduceTransparencyEnabled().then(value => {
+                if (active) setReduceTransparency(value);
+            }).catch(() => { });
+            subscription = AccessibilityInfo.addEventListener('reduceTransparencyChanged', setReduceTransparency);
+        } catch {
+            // Keep the safe, opaque fallback if the native method is unavailable.
+        }
+
+        return () => {
+            active = false;
+            subscription?.remove();
+        };
     }, []);
 
     let nativeGlass = false;

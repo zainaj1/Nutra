@@ -1,10 +1,10 @@
-import React, { StrictMode } from 'react';
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
-import { useAuth } from '@clerk/expo';
-import { File } from 'expo-file-system';
-import { useLocalSearchParams } from 'expo-router';
 import { authenticatedFetch } from '@/src/lib/authenticated-fetch';
 import { getPlanIntent, startNewPlanIntent } from '@/src/lib/plan-creation-intent';
+import { useAuth } from '@clerk/expo';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
+import { File } from 'expo-file-system';
+import { useLocalSearchParams } from 'expo-router';
+import { StrictMode } from 'react';
 import SelectMeals from '../src/app/(app)/(tabs)/(setup)/select-meals';
 
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
@@ -22,12 +22,14 @@ jest.mock('../src/app/(app)/domain/setup-theme', () => ({ setupColors: { primary
 const mockContinueButton = jest.fn((_props: unknown) => null);
 jest.mock('../src/app/(app)/(tabs)/(setup)/components/setup-continue-button', () => (props: unknown) => mockContinueButton(props), { virtual: true });
 jest.mock('@/src/lib/authenticated-fetch', () => ({
-    authenticatedFetch: jest.fn(), SessionExpiredError: class SessionExpiredError extends Error {},
+    authenticatedFetch: jest.fn(), SessionExpiredError: class SessionExpiredError extends Error { },
 }));
 
 const plan = { generation_id: 'generation_1', accepted_recipe_count: 0, required_recipe_count: 6 };
-const recipe = { recipe_id: 'recipe_1', name: 'Chicken', cookingDetails: { cookTime: '30 min', difficulty: 1 },
-    nutritionPerServing: { calories: 400, carbohydrates: 30, fat: 10, protein: 30 } };
+const recipe = {
+    recipe_id: 'recipe_1', name: 'Chicken', cookingDetails: { cookTime: '30 min', difficulty: 1 },
+    nutritionPerServing: { calories: 400, carbohydrates: 30, fat: 10, protein: 30 }
+};
 const response = (data: any, status = 200) => ({ ok: status < 400, status, json: async () => data }) as Response;
 const getToken = jest.fn();
 const write = jest.fn();
@@ -35,7 +37,7 @@ let userSequence = 0;
 let currentUser: string;
 const files = new Map<string, string>();
 const requirements = { cook_days: 3, number_of_people: 2, meals: ['breakfast', 'dinner'] };
-const baseUrl = `http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/plan_generations`;
+const baseUrl = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`;
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -56,8 +58,10 @@ afterEach(async () => { await cleanup(); });
 
 it('resumes a completed plan by URL and offers confirmation with the same plan ID', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ generationId: 'linked/plan' });
-    jest.mocked(authenticatedFetch).mockResolvedValue(response({ ...plan, generation_id: 'linked/plan',
-        accepted_recipe_count: 6, status: 'COMPLETED' }));
+    jest.mocked(authenticatedFetch).mockResolvedValue(response({
+        ...plan, generation_id: 'linked/plan',
+        accepted_recipe_count: 6, status: 'COMPLETED'
+    }));
     const screen = await render(<SelectMeals />);
     await waitFor(() => expect(screen.getByText('All recipes accepted!')).toBeTruthy());
     expect(authenticatedFetch).toHaveBeenCalledTimes(1);

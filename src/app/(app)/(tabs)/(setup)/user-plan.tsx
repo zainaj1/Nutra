@@ -1,13 +1,13 @@
-import { SetupFooter } from '@/components/design/setup-chrome';
 import GlassSurface from '@/components/design/glass-surface';
-import { LinearGradient } from 'expo-linear-gradient';
+import { SetupFooter } from '@/components/design/setup-chrome';
+import setupColors from '@/constants/studio-colors.json';
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { File, Paths } from 'expo-file-system';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import setupColors from '@/constants/studio-colors.json';
 import SetupContinueButton from './components/setup-continue-button';
 import TargetDivider from './components/target-divider';
 import TargetRow from './components/target-row';
@@ -73,7 +73,7 @@ export default function FinalizePlan() {
 
     async function submitPlan() {
         const token = await getToken()
-        const res = await fetch(`http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/user_macros`, {
+        const res = await fetch(`https://${process.env.EXPO_PUBLIC_ADDRESS}/api/user_macros`, {
             headers: {
                 Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json',

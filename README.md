@@ -17,7 +17,7 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    ```
 
    Use your backend computer's hostname or LAN IP, without a protocol or port;
-   requests use `http://<host>:8000/api/...`. On a physical phone, the host must
+   requests use `http://<host>/api/...`. On a physical phone, the host must
    be reachable from the phone. Fully reload the app after changing this value.
    Expo exposes `EXPO_PUBLIC_` variables in the app bundle, so use them only for
    public configuration.

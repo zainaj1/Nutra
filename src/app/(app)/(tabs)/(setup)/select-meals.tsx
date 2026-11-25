@@ -162,7 +162,7 @@ function SelectMealsContent() {
         setIsUpdatingRecipe(true);
         setRecipeError(null);
         try {
-            const url = `http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/plan_generations/${encodeURIComponent(planResponse.generation_id)}`;
+            const url = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/${encodeURIComponent(planResponse.generation_id)}`;
             const response = await authenticatedFetch(getToken, `${url}/candidates/${action}`, {
                 method: 'POST',
             });
@@ -199,7 +199,7 @@ function SelectMealsContent() {
         setIsUpdatingRecipe(true);
         setRecipeError(null);
         try {
-            const url = `http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/plan_generations/${encodeURIComponent(planResponse.generation_id)}`;
+            const url = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/${encodeURIComponent(planResponse.generation_id)}`;
             await refreshPlan(url);
         } catch (error) {
             setRecipeError(error instanceof SessionExpiredError
@@ -216,7 +216,7 @@ function SelectMealsContent() {
         // Reserve synchronously before starting async work. Renders, auth updates,
         // and StrictMode effect replay must not create additional plans.
         initializationStarted.current = true;
-        const baseUrl = `http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/plan_generations`;
+        const baseUrl = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`;
 
         async function initializePlan() {
             try {

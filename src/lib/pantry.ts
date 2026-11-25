@@ -14,7 +14,7 @@ export async function loadPantry(
     planId: string,
     signal?: AbortSignal,
 ): Promise<PantryResult> {
-    const url = `http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/plan_generations/${encodeURIComponent(planId)}`;
+    const url = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/${encodeURIComponent(planId)}`;
     const response = await authenticatedFetch(getToken, `${url}/grocery_list`, { signal });
     if (response.status === 401) throw new SessionExpiredError();
     if (response.status === 404) {

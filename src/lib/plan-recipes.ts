@@ -55,7 +55,7 @@ function validGenerationId(value: unknown): string | null {
 
 export async function loadHomeRecipes(getToken: Parameters<typeof authenticatedFetch>[0], requestedPlanId?: string) {
     const notSetup = { planSetup: false, recipes: [] as Recipe[], generationId: null as string | null };
-    const baseUrl = `http://${process.env.EXPO_PUBLIC_ADDRESS}:8000/api/plan_generations`;
+    const baseUrl = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`;
     let generationId = validGenerationId(requestedPlanId);
 
     if (!generationId) {
