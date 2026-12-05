@@ -1,4 +1,4 @@
-/** Text storage using relative filenames, such as 'user-plan.json'. */
+/** Text storage using single filenames, such as 'user-plan.json'; directories and URIs are rejected. */
 export interface StorageAdapter {
     /** Return undefined only for a missing file; throw StorageError on failure. */
     read(filename: string): Promise<string | undefined>;
@@ -15,7 +15,7 @@ export type StorageErrorCode =
     | 'unsupported-platform'
     | 'unknown';
 
-/** Adapters will translate platform errors into these shared categories. */
+/** Adapters translate platform errors into these shared categories. */
 export class StorageError extends Error {
     constructor(
         public readonly code: StorageErrorCode,
