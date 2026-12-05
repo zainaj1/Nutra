@@ -1,7 +1,6 @@
 import { useAuth, useClerk } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import { useLocalSearchParams } from 'expo-router';
-import { File } from 'expo-file-system';
 import Pantry from '../src/app/(app)/(tabs)/plan';
 import { authenticatedFetch, SessionExpiredError } from '../src/lib/authenticated-fetch';
 import { formatQuantity } from '../src/lib/pantry';
@@ -10,7 +9,6 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockFocused = true;
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useClerk: jest.fn() }));
-jest.mock('expo-file-system', () => ({ File: jest.fn(), Paths: { document: 'document' } }));
 jest.mock('expo-router', () => ({
     useLocalSearchParams: jest.fn(),
     useRouter: () => ({ push: mockPush, replace: mockReplace }),
@@ -42,12 +40,11 @@ beforeEach(() => {
     jest.mocked(useAuth).mockReturnValue({ getToken, userId: 'user-1', isLoaded: true, isSignedIn: true } as never);
     jest.mocked(useClerk).mockReturnValue({ signOut: jest.fn().mockResolvedValue(undefined) } as never);
     jest.mocked(useLocalSearchParams).mockReturnValue({ generationId: 'plan/1' });
-    jest.mocked(authenticatedFetch).mockResolvedValue(response(groceries));
-    jest.mocked(File).mockImplementation(() => ({ exists: true, text: async () => JSON.stringify({ 'plan-id': 'saved-plan' }) }) as never);
+    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => response(url.endsWith('/active_plan_generation') ? { generation_id: 'saved-plan' } : groceries));
 });
 afterEach(async () => { await cleanup(); });
 
-it('loads the current saved plan when opening the Plan tab without URL parameters', async () => {
+it('loads the current active plan when opening the Plan tab without URL parameters', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({});
     const screen = await render(<Pantry />);
     await waitFor(() => expect(screen.getByText('Chicken breast')).toBeTruthy());
@@ -56,23 +53,23 @@ it('loads the current saved plan when opening the Plan tab without URL parameter
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/(setup)/select-meals', params: { generationId: 'saved-plan' } });
 });
 
-it('shows a setup entry point when the Plan tab has no saved plan', async () => {
+it('shows a setup entry point when the Plan tab has no active plan', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({});
-    jest.mocked(File).mockImplementation(() => ({ exists: false }) as never);
+    jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({}, 404));
     const screen = await render(<Pantry />);
     await waitFor(() => expect(screen.getByText('No meal plan yet')).toBeTruthy());
-    expect(authenticatedFetch).not.toHaveBeenCalled();
+    expect(authenticatedFetch).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Go to Home' }));
     expect(mockPush).toHaveBeenCalledWith('/(app)/(tabs)/home');
 });
 
-it('loads a newly saved plan when returning to the Plan tab', async () => {
+it('loads a new active plan when returning to the Plan tab', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({});
     const screen = await render(<Pantry />);
     await waitFor(() => expect(screen.getByText('Chicken breast')).toBeTruthy());
     mockFocused = false;
     await screen.rerender(<Pantry />);
-    jest.mocked(File).mockImplementation(() => ({ exists: true, text: async () => JSON.stringify({ 'plan-id': 'new-plan' }) }) as never);
+    jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ generation_id: 'new-plan' }));
     mockFocused = true;
     await screen.rerender(<Pantry />);
     await waitFor(() => expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringContaining('/new-plan/grocery_list'), expect.any(Object)));
@@ -211,4 +208,14 @@ it('formats quantities without trailing zeros or losing small values', () => {
     expect(formatQuantity(12.000)).toBe('12');
     expect(formatQuantity(0.0000123)).toBe('0.0000123');
     expect(Number(formatQuantity(Number.MIN_VALUE))).toBe(Number.MIN_VALUE);
+});
+
+it('shows an error rather than no-plan when the active-plan lookup fails', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+    jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({}, 500));
+    const screen = await render(<Pantry />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy());
+    expect(screen.queryByText('No meal plan yet')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.getByText('Chicken breast')).toBeTruthy());
 });

@@ -101,3 +101,16 @@ it('starts setup from the no-plan state', async () => {
     expect(startNewPlanIntent).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith('/(app)/(tabs)/(setup)/user-metrics');
 });
+
+it('stays on Home when saving a new intent fails asynchronously', async () => {
+    jest.mocked(authenticatedFetch).mockResolvedValue(response({}, 404));
+    jest.mocked(startNewPlanIntent).mockRejectedValueOnce(new Error('Storage unavailable'));
+    const screen = await render(<Home />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create My Plan' })).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Create My Plan' }));
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.getByText(/Could not save your new plan request/)).toBeTruthy();
+    jest.mocked(startNewPlanIntent).mockResolvedValueOnce({ key: 'retry-key' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Create My Plan' }));
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+});

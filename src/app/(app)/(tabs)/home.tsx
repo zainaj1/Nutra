@@ -67,14 +67,18 @@ function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
     });
     const router = useRouter();
 
-    const redirectToSetup = () => {
-        if (!userId) return;
+    const startingPlan = useRef(false);
+    const redirectToSetup = async () => {
+        if (!userId || startingPlan.current) return;
+        startingPlan.current = true;
         try {
-            startNewPlanIntent(`https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`, userId);
+            await startNewPlanIntent(`https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`, userId);
             setPlanStartError(null);
             router.replace('/(app)/(tabs)/(setup)/user-metrics');
         } catch {
-            setPlanStartError('Could not save your new plan request. Check device storage and try again.');
+            setPlanStartError('Could not save your new plan request. Check device or browser storage and try again.');
+        } finally {
+            startingPlan.current = false;
         }
     }
 

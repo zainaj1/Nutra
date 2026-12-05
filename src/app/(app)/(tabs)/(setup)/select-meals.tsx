@@ -5,7 +5,6 @@ import { authenticatedFetch, SessionExpiredError } from '@/src/lib/authenticated
 import { getPlanIntent, saveIntentPlan, type PlanRequirements } from '@/src/lib/plan-creation-intent';
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
-import { File, Paths } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
@@ -16,22 +15,6 @@ import SetupContinueButton from './components/setup-continue-button';
 function isCompletedPlan(plan: any): boolean {
     return plan?.status ? plan.status === 'COMPLETED'
         : !!plan && plan.accepted_recipe_count >= plan.required_recipe_count;
-}
-
-function savePlan(planResponse: any) {
-    try {
-        const file = new File(Paths.document, 'user-plan.json');
-        if (!file.exists) {
-            file.create();
-        }
-
-        file.write(JSON.stringify({
-            "plan-id": planResponse["generation_id"],
-            planSetup: isCompletedPlan(planResponse),
-        }));
-    } catch (error) {
-        console.error('Error saving user data:', error);
-    }
 }
 
 async function responseError(response: Response, fallback: string) {
@@ -62,7 +45,7 @@ async function responseError(response: Response, fallback: string) {
 // Share the entire lookup/create operation across mounts, including slow saved-plan lookups.
 const pendingPlanCreations = new Map<string, Promise<any>>();
 
-function loadPlanOnce(
+async function loadPlanOnce(
     getToken: Parameters<typeof authenticatedFetch>[0],
     baseUrl: string,
     userId: string | null | undefined,
@@ -71,7 +54,7 @@ function loadPlanOnce(
     if (!userId) return Promise.reject(new SessionExpiredError());
     let intent;
     try {
-        intent = getPlanIntent(baseUrl, userId, requirements);
+        intent = await getPlanIntent(baseUrl, userId, requirements);
     } catch (error) {
         return Promise.reject(error);
     }
@@ -102,8 +85,7 @@ function loadPlanOnce(
         const plan = await response.json();
         if (!plan?.generation_id) throw new Error('The server did not return a valid meal plan.');
         // Persist before releasing the shared promise, so later mounts resume it.
-        saveIntentPlan(baseUrl, userId, intent, plan.generation_id);
-        savePlan(plan);
+        await saveIntentPlan(baseUrl, userId, intent, plan.generation_id);
         return plan;
     })();
     pendingPlanCreations.set(key, pending);
@@ -144,7 +126,6 @@ function SelectMealsContent() {
             throw new Error(await responseError(planResult, 'Could not refresh your plan. Please try again.'));
         }
         const updatedPlan = await planResult.json();
-        savePlan(updatedPlan);
         setPlanResponse(updatedPlan);
         setCurrentRecipe(
             isCompletedPlan(updatedPlan)
@@ -233,7 +214,6 @@ function SelectMealsContent() {
                     meals: ['breakfast', 'lunch', 'dinner', 'dessert'].filter(meal => meals.includes(meal)),
                 });
                 if (!plan?.generation_id) throw new Error('The server did not return a valid meal plan.');
-                savePlan(plan);
                 setPlanResponse(plan);
                 if (plan.status === 'CANCELLED') throw new Error('This plan has been cancelled.');
                 if (isCompletedPlan(plan)) return;

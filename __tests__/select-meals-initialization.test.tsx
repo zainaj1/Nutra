@@ -2,7 +2,7 @@ import { authenticatedFetch } from '@/src/lib/authenticated-fetch';
 import { getPlanIntent, startNewPlanIntent } from '@/src/lib/plan-creation-intent';
 import { useAuth } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
-import { File } from 'expo-file-system';
+import { fileStorage } from '../src/lib/file-storage';
 import { useLocalSearchParams } from 'expo-router';
 import { StrictMode } from 'react';
 import SelectMeals from '../src/app/(app)/(tabs)/(setup)/select-meals';
@@ -12,7 +12,7 @@ jest.mock('expo-router', () => ({
     useLocalSearchParams: jest.fn(),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => `key-${Math.random()}`) }));
-jest.mock('expo-file-system', () => ({ File: jest.fn(), Paths: { document: 'document' } }));
+jest.mock('../src/lib/file-storage', () => ({ fileStorage: { read: jest.fn(), write: jest.fn() } }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({
     SafeAreaProvider: ({ children }: any) => children,
@@ -45,12 +45,8 @@ beforeEach(() => {
     files.clear();
     currentUser = `user-${++userSequence}`;
     jest.mocked(useAuth).mockReturnValue({ getToken, userId: currentUser, isLoaded: true, isSignedIn: true } as never);
-    jest.mocked(File).mockImplementation((_directory, name) => ({
-        get exists() { return files.has(String(name)); },
-        create: jest.fn(),
-        textSync: () => files.get(String(name)),
-        write: (data: string) => { write(data); files.set(String(name), data); },
-    }) as never);
+    jest.mocked(fileStorage.read).mockImplementation(async name => files.get(name));
+    jest.mocked(fileStorage.write).mockImplementation(async (name, data) => { write(data); files.set(name, data); });
     jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) =>
         response(url.endsWith('/candidates') ? recipe : plan));
 });
@@ -141,7 +137,7 @@ it('does not create duplicate plans under StrictMode effect replay', async () =>
 });
 
 it('resumes a saved plan instead of creating another plan', async () => {
-    jest.mocked(File).mockImplementation(() => ({ exists: true, textSync: () => JSON.stringify({ key: 'saved-key', requirements, planId: plan.generation_id }), write }) as never);
+    jest.mocked(fileStorage.read).mockResolvedValue(JSON.stringify({ key: 'saved-key', requirements, planId: plan.generation_id }));
     const screen = await render(<SelectMeals />);
     await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
     expect(authenticatedFetch).toHaveBeenCalledTimes(2);
@@ -181,11 +177,7 @@ it('allows a new mount to retry a failed creation', async () => {
 it('shares a slow missing-plan lookup across remounts before creating a replacement', async () => {
     let finishLookup!: (value: Response) => void;
     const pendingLookup = new Promise<Response>(resolve => { finishLookup = resolve; });
-    jest.mocked(File).mockImplementation(() => ({
-        exists: true,
-        textSync: () => JSON.stringify({ key: 'deleted-key', requirements, planId: 'deleted-plan' }),
-        write,
-    }) as never);
+    jest.mocked(fileStorage.read).mockResolvedValue(JSON.stringify({ key: 'deleted-key', requirements, planId: 'deleted-plan' }));
     jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => {
         if (url.endsWith('/deleted-plan')) return pendingLookup;
         return response(url.endsWith('/candidates') ? recipe : plan);
@@ -226,18 +218,18 @@ it('persists the creation key before sending and reuses it after a failed reques
     expect(JSON.parse(creation[2]!.body as string)).toEqual(requirements);
 });
 
-it('reads intent keys from disk and rotates them only for an intentionally new plan', () => {
-    const original = getPlanIntent(baseUrl, currentUser, requirements);
-    expect(getPlanIntent(baseUrl, currentUser, requirements).key).toBe(original.key);
-    expect(() => getPlanIntent(baseUrl, currentUser, { ...requirements, cook_days: 7 })).toThrow(/Start a new plan/);
-    const next = startNewPlanIntent(baseUrl, currentUser);
+it('reads intent keys from disk and rotates them only for an intentionally new plan', async () => {
+    const original = await getPlanIntent(baseUrl, currentUser, requirements);
+    expect((await getPlanIntent(baseUrl, currentUser, requirements)).key).toBe(original.key);
+    await expect(getPlanIntent(baseUrl, currentUser, { ...requirements, cook_days: 7 })).rejects.toThrow(/Start a new plan/);
+    const next = await startNewPlanIntent(baseUrl, currentUser);
     expect(next.key).not.toBe(original.key);
-    expect(getPlanIntent(baseUrl, currentUser, requirements).key).toBe(next.key);
-    expect(getPlanIntent(baseUrl, 'another-user', requirements).key).not.toBe(next.key);
+    expect((await getPlanIntent(baseUrl, currentUser, requirements)).key).toBe(next.key);
+    expect((await getPlanIntent(baseUrl, 'another-user', requirements)).key).not.toBe(next.key);
 });
 
 it('stops before sending when the intent cannot be persisted', async () => {
-    jest.mocked(File).mockImplementation(() => ({ exists: false, create: jest.fn(), write: () => { throw new Error('Storage full'); } }) as never);
+    jest.mocked(fileStorage.write).mockRejectedValueOnce(new Error('Storage full'));
     const screen = await render(<SelectMeals />);
     await waitFor(() => expect(screen.getByText('Storage full')).toBeTruthy());
     expect(authenticatedFetch).not.toHaveBeenCalled();
@@ -252,12 +244,24 @@ it('shows a key conflict without rotating the intent or retrying', async () => {
 });
 
 
-it('reuses the persisted key after reloading the intent module', () => {
-    const original = getPlanIntent(baseUrl, currentUser, requirements);
-    jest.isolateModules(() => {
+it('reuses the persisted key after reloading the intent module', async () => {
+    const original = await getPlanIntent(baseUrl, currentUser, requirements);
+    await jest.isolateModulesAsync(async () => {
         // Reload the implementation while retaining the mocked on-disk files.
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const restarted = require('../src/lib/plan-creation-intent') as typeof import('../src/lib/plan-creation-intent');
-        expect(restarted.getPlanIntent(baseUrl, currentUser, requirements).key).toBe(original.key);
+        expect((await restarted.getPlanIntent(baseUrl, currentUser, requirements)).key).toBe(original.key);
     });
+});
+
+it('does not send a creation request until an asynchronous key save completes', async () => {
+    let finish!: () => void;
+    jest.mocked(fileStorage.write).mockImplementationOnce((name, contents) => new Promise<void>(resolve => {
+        finish = () => { files.set(name, contents); resolve(); };
+    }));
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(fileStorage.write).toHaveBeenCalledTimes(1));
+    expect(authenticatedFetch).not.toHaveBeenCalled();
+    await act(async () => { finish(); });
+    await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
 });

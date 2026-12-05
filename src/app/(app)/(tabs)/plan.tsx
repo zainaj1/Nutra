@@ -1,10 +1,9 @@
 import { PageHeading } from '@/components/design/setup-chrome';
 import { GroceryRow } from '@/components/grocery-row';
 import colors from '@/constants/studio-colors.json';
-import { SessionExpiredError } from '@/src/lib/authenticated-fetch';
+import { authenticatedFetch, SessionExpiredError } from '@/src/lib/authenticated-fetch';
 import { loadPantry, type PantryResult } from '@/src/lib/pantry';
 import { useAuth, useClerk } from '@clerk/expo';
-import { File, Paths } from 'expo-file-system';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
@@ -41,10 +40,14 @@ function PantryContent({ planId }: { planId?: string }) {
             let selectedPlanId = planId;
             if (!selectedPlanId) {
                 // Opening the tab directly uses the current plan, refreshed on focus.
-                const file = new File(Paths.document, 'user-plan.json');
-                if (!file.exists) return { kind: 'no-plan' };
-                const savedPlan = JSON.parse(await file.text());
-                const savedId = savedPlan?.['plan-id'];
+                const response = await authenticatedFetch(tokenRef.current,
+                    `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/active_plan_generation`,
+                    { signal: controller.signal });
+                if (response.status === 401) throw new SessionExpiredError();
+                if (response.status === 404 || response.status === 204) return { kind: 'no-plan' };
+                if (!response.ok) throw new Error('Could not load your active plan.');
+                const savedPlan = await response.json();
+                const savedId = savedPlan?.generation_id;
                 if (typeof savedId !== 'string' || !savedId.trim()
                     || ['null', 'undefined', 'none'].includes(savedId.trim().toLowerCase())) {
                     return { kind: 'no-plan' };

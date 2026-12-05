@@ -1,11 +1,12 @@
 import GlassSurface from '@/components/design/glass-surface';
 import { SetupFooter } from '@/components/design/setup-chrome';
 import setupColors from '@/constants/studio-colors.json';
+import { fileStorage } from '@/src/lib/file-storage';
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
-import { File, Paths } from 'expo-file-system';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import SetupContinueButton from './components/setup-continue-button';
@@ -18,6 +19,10 @@ import UserPlan from './domain/user-plan';
 
 export default function FinalizePlan() {
     const params = useLocalSearchParams();
+    const router = useRouter();
+    const saving = useRef(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
     const { getToken, isLoaded } = useAuth()
     const getParamValue = (value: string | string[] | undefined) => (
         Array.isArray(value) ? value[0] : value
@@ -54,21 +59,12 @@ export default function FinalizePlan() {
         )
     }
 
-    function savePlan() {
-        try {
-            const file = new File(Paths.document, 'user-plan.json');
-            if (!file.exists) {
-                file.create();
-            }
-
-            file.write(JSON.stringify({
-                user: userData,
-                goal: userGoal,
-                plan: userPlan,
-            }));
-        } catch (error) {
-            console.error('Error saving user data:', error);
-        }
+    async function savePlan() {
+        await fileStorage.write('user-plan.json', JSON.stringify({
+            user: userData,
+            goal: userGoal,
+            plan: userPlan,
+        }));
     }
 
     async function submitPlan() {
@@ -81,13 +77,24 @@ export default function FinalizePlan() {
             method: 'POST',
             body: JSON.stringify(userPlan.get_json())
         })
-        console.log(res.status, await res.clone().json())
-        return res.json()
+        if (!res.ok) throw new Error('Could not submit your plan. Please try again.');
     }
 
     async function handleFinalizePlan() {
-        savePlan();
-        await submitPlan();
+        if (saving.current) return;
+        saving.current = true;
+        setIsSaving(true);
+        setSaveError(null);
+        try {
+            await savePlan();
+            await submitPlan();
+            router.push('/(app)/(tabs)/(setup)/setup-meals');
+        } catch {
+            setSaveError('Could not save your plan. Check your connection and device or browser storage, then try again.');
+        } finally {
+            saving.current = false;
+            setIsSaving(false);
+        }
     }
 
     return (
@@ -202,12 +209,11 @@ export default function FinalizePlan() {
 
                 {/* Finalize Button */}
                 <SetupFooter>
+                    {saveError && <Text accessibilityRole="alert" className="text-red-800 mb-3">{saveError}</Text>}
                     <SetupContinueButton
-                        href={{
-                            pathname: "/(app)/(tabs)/(setup)/setup-meals"
-                        }}
-                        label="Setup my Meals"
-                        onPress={handleFinalizePlan}
+                        disabled={isSaving}
+                        label={isSaving ? "Saving..." : "Setup my Meals"}
+                        onPress={() => { void handleFinalizePlan(); }}
                     />
                 </SetupFooter>
             </SafeAreaView>
