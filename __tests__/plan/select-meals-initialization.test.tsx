@@ -1,25 +1,25 @@
 import { authenticatedFetch } from '@/src/lib/authenticated-fetch';
-import { getPlanIntent, startNewPlanIntent } from '@/src/lib/plan-creation-intent';
+import { getPlanIntent, startNewPlanIntent } from '@/src/features/plan/api/plan-creation-intent';
 import { useAuth } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
-import { fileStorage } from '../src/lib/file-storage';
+import { fileStorage } from '../../src/lib/file-storage';
 import { useLocalSearchParams } from 'expo-router';
 import { StrictMode } from 'react';
-import SelectMeals from '../src/app/(app)/(tabs)/(setup)/select-meals';
+import SelectMeals from '../../src/app/(app)/(tabs)/(setup)/select-meals';
 
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
 jest.mock('expo-router', () => ({
     useLocalSearchParams: jest.fn(),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => `key-${Math.random()}`) }));
-jest.mock('../src/lib/file-storage', () => ({ fileStorage: { read: jest.fn(), write: jest.fn() } }));
+jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { read: jest.fn(), write: jest.fn() } }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({
     SafeAreaProvider: ({ children }: any) => children,
     SafeAreaView: ({ children }: any) => children,
 }));
 const mockContinueButton = jest.fn((_props: unknown) => null);
-jest.mock('../src/app/(app)/(tabs)/(setup)/components/setup-continue-button', () => (props: unknown) => mockContinueButton(props), { virtual: true });
+jest.mock('../../src/app/(app)/(tabs)/(setup)/components/setup-continue-button', () => (props: unknown) => mockContinueButton(props), { virtual: true });
 jest.mock('@/src/lib/authenticated-fetch', () => ({
     ...jest.requireActual('@/src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
 }));
@@ -248,7 +248,7 @@ it('reuses the persisted key after reloading the intent module', async () => {
     await jest.isolateModulesAsync(async () => {
         // Reload the implementation while retaining the mocked on-disk files.
         // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const restarted = require('../src/lib/plan-creation-intent') as typeof import('../src/lib/plan-creation-intent');
+        const restarted = require('../../src/features/plan/api/plan-creation-intent') as typeof import('../../src/features/plan/api/plan-creation-intent');
         expect((await restarted.getPlanIntent(baseUrl, currentUser, requirements)).key).toBe(original.key);
     });
 });

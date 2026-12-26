@@ -1,5 +1,5 @@
+import { startNewPlanIntent } from '@/src/features/plan';
 import { apiUrl } from '@/src/lib/api-client';
-import { startNewPlanIntent } from '@/src/lib/plan-creation-intent';
 import { useAuth } from '@clerk/expo';
 import { useRef, useState } from 'react';
 

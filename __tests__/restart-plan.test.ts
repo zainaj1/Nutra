@@ -1,10 +1,10 @@
 import { fileStorage } from '../src/lib/file-storage';
-import { startNewPlanIntent } from '../src/lib/plan-creation-intent';
+import { startNewPlanIntent } from '../src/features/plan/api/plan-creation-intent';
 import { clearRecipeCards } from '../src/features/recipes/api/recipe-sync';
 import { restartPlan } from '../src/lib/restart-plan';
 
 jest.mock('../src/lib/file-storage', () => ({ fileStorage: { write: jest.fn() } }));
-jest.mock('../src/lib/plan-creation-intent', () => ({ startNewPlanIntent: jest.fn() }));
+jest.mock('../src/features/plan/api/plan-creation-intent', () => ({ startNewPlanIntent: jest.fn() }));
 jest.mock('../src/features/recipes/api/recipe-sync', () => ({ clearRecipeCards: jest.fn() }));
 const originalFetch = globalThis.fetch;
 const fetchMock = jest.fn();

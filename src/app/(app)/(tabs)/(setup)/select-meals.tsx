@@ -1,10 +1,9 @@
-import CandidatePreview from '@/components/design/candidate-preview';
 import { SetupFooter } from '@/components/design/setup-chrome';
 import { ErrorNotice } from '@/components/error-notice';
 import setupColors from '@/constants/studio-colors.json';
+import { CandidatePreview, getPlanIntent, saveIntentPlan, type PlanRequirements } from '@/src/features/plan';
 import { apiUrl, readApiError } from '@/src/lib/api-client';
 import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
-import { getPlanIntent, saveIntentPlan, type PlanRequirements } from '@/src/lib/plan-creation-intent';
 import { firstParam } from '@/src/lib/route-params';
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';

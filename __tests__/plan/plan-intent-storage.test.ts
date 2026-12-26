@@ -1,9 +1,9 @@
-import { fileStorage, StorageError } from '../src/lib/file-storage';
-import { getPlanIntent, saveIntentPlan, startNewPlanIntent } from '../src/lib/plan-creation-intent';
+import { fileStorage, StorageError } from '../../src/lib/file-storage';
+import { getPlanIntent, saveIntentPlan, startNewPlanIntent } from '../../src/features/plan/api/plan-creation-intent';
 
-jest.mock('../src/lib/file-storage', () => ({
+jest.mock('../../src/lib/file-storage', () => ({
     fileStorage: { read: jest.fn(), write: jest.fn() },
-    StorageError: jest.requireActual('../src/lib/storage/storage-adapter').StorageError,
+    StorageError: jest.requireActual('../../src/lib/storage/storage-adapter').StorageError,
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => `key-${Math.random()}`) }));
 

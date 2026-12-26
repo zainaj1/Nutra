@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { fileStorage } from './file-storage';
+import { fileStorage } from '@/src/lib/file-storage';
 
 export type PlanRequirements = { cook_days: number; number_of_people: number; meals: string[] };
 export type PlanCreationIntent = { key: string; requirements?: PlanRequirements; planId?: string };

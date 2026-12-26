@@ -2,7 +2,7 @@ import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useState } from 'react';
-import GlassSurface from './glass-surface';
+import GlassSurface from '@/components/design/glass-surface';
 
 type Candidate = {
     name: string; image?: string; meal_slot?: string;

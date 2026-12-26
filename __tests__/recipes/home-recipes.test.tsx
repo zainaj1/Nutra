@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import React, { Activity } from 'react';
 import Home from '../../src/app/(app)/(tabs)/home';
 import { authenticatedFetch } from '../../src/lib/authenticated-fetch';
-import { startNewPlanIntent } from '../../src/lib/plan-creation-intent';
+import { startNewPlanIntent } from '../../src/features/plan/api/plan-creation-intent';
 import { type Recipe } from '../../src/features/recipes';
 
 const mockReplace = jest.fn();
@@ -15,7 +15,7 @@ jest.mock('expo-router', () => ({ useLocalSearchParams: jest.fn(), useRouter: ()
 jest.mock('../../src/lib/authenticated-fetch', () => ({
     ...jest.requireActual('../../src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
 }));
-jest.mock('../../src/lib/plan-creation-intent', () => ({ startNewPlanIntent: jest.fn() }));
+jest.mock('../../src/features/plan/api/plan-creation-intent', () => ({ startNewPlanIntent: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({
     SafeAreaProvider: ({ children }: any) => children,
