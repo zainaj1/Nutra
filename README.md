@@ -112,7 +112,7 @@ redirect into the Groceries tab, preserving the plan ID. **Back to plan**
 resumes `/select-meals?generationId=<plan-id>` through an authenticated GET;
 a missing linked plan never triggers creation of a replacement.
 
-Pantry fetches `/api/plan_generations/{plan-id}/grocery_list` using the Clerk
+Pantry fetches `/api/pantry_items?generation_id={plan-id}` using the Clerk
 authenticated client. It ignores the response's `generation_id` (a pantry UUID),
 preserves every item row and original quantity. Familiar raw produce and eggs show
 approximate whole shopping items, with original recipe totals underneath; known

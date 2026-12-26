@@ -14,15 +14,16 @@ export async function loadPantry(
     planId: string,
     signal?: AbortSignal,
 ): Promise<PantryResult> {
-    const url = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/${encodeURIComponent(planId)}`;
-    const response = await authenticatedFetch(getToken, `${url}/grocery_list`, { signal });
+    const baseUrl = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api`;
+    const id = encodeURIComponent(planId);
+    const response = await authenticatedFetch(getToken, `${baseUrl}/pantry_items?generation_id=${id}`, { signal });
     if (response.status === 401) throw new SessionExpiredError();
     if (response.status === 404) {
         const error = await response.json().catch(() => null);
         const detail = error?.detail ?? error?.reason;
         if (detail === 'Plan generation not found') return { kind: 'missing-plan' };
         if (detail === 'Pantry not found') {
-            const planResponse = await authenticatedFetch(getToken, url, { signal });
+            const planResponse = await authenticatedFetch(getToken, `${baseUrl}/plan_generations/${id}`, { signal });
             if (planResponse.status === 401) throw new SessionExpiredError();
             const plan = await planResponse.json().catch(() => null);
             if (planResponse.status === 404 && (plan?.detail ?? plan?.reason) === 'Plan generation not found') {

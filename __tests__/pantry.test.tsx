@@ -26,13 +26,15 @@ jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }
 
 const getToken = jest.fn();
 const response = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data }) as Response;
-const groceries = { generation_id: 'pantry-uuid', items: [
-    { name: 'Chicken breast', quantity: 750, unit: 'g' },
-    { name: 'Egg', quantity: 12, unit: 'count' },
-    { name: 'Oil', quantity: 100.50, unit: 'ml' },
-    { name: 'Oil', quantity: 0.000000001, unit: 'pinch' },
-    { name: 'Oil', quantity: 2, unit: 'ml' },
-] };
+const groceries = {
+    generation_id: 'pantry-uuid', items: [
+        { name: 'Chicken breast', quantity: 750, unit: 'g' },
+        { name: 'Egg', quantity: 12, unit: 'count' },
+        { name: 'Oil', quantity: 100.50, unit: 'ml' },
+        { name: 'Oil', quantity: 0.000000001, unit: 'pinch' },
+        { name: 'Oil', quantity: 2, unit: 'ml' },
+    ]
+};
 
 beforeEach(() => {
     jest.resetAllMocks();
@@ -48,7 +50,7 @@ it('loads the current active plan when opening the Plan tab without URL paramete
     jest.mocked(useLocalSearchParams).mockReturnValue({});
     const screen = await render(<Pantry />);
     await waitFor(() => expect(screen.getByText('Chicken breast')).toBeTruthy());
-    expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringContaining('/saved-plan/grocery_list'), expect.any(Object));
+    expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringContaining('/api/pantry_items?generation_id=saved-plan'), expect.any(Object));
     await fireEvent.press(screen.getByRole('button', { name: 'Back to plan' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/(setup)/select-meals', params: { generationId: 'saved-plan' } });
 });
@@ -72,7 +74,7 @@ it('loads a new active plan when returning to the Plan tab', async () => {
     jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ generation_id: 'new-plan' }));
     mockFocused = true;
     await screen.rerender(<Pantry />);
-    await waitFor(() => expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringContaining('/new-plan/grocery_list'), expect.any(Object)));
+    await waitFor(() => expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringContaining('/api/pantry_items?generation_id=new-plan'), expect.any(Object)));
 });
 
 it('loads directly from the route, preserves duplicate rows and quantities, and returns to the same plan', async () => {
@@ -81,7 +83,7 @@ it('loads directly from the route, preserves duplicate rows and quantities, and 
     expect(screen.getByRole('header', { name: 'Groceries for your plan' })).toBeTruthy();
     expect(screen.getAllByText('Oil')).toHaveLength(3);
     for (const value of ['750 g', '12 eggs', 'Recipe total: 12 count', '100.5 ml', '1e-9 pinch', '2 ml']) expect(screen.getByText(value)).toBeTruthy();
-    expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringContaining('/plan_generations/plan%2F1/grocery_list'), expect.any(Object));
+    expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringContaining('/api/pantry_items?generation_id=plan%2F1'), expect.any(Object));
     await fireEvent.press(screen.getByRole('button', { name: 'Back to plan' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/(setup)/select-meals', params: { generationId: 'plan/1' } });
     expect(JSON.stringify(jest.mocked(authenticatedFetch).mock.calls)).not.toContain('pantry-uuid');
@@ -124,7 +126,7 @@ it('shows whole-item estimates with original totals and keeps every duplicate in
     }
     expect(items[0]).toEqual({ name: 'Tomatoes', quantity: 300, unit: 'g' });
     expect(authenticatedFetch).toHaveBeenCalledTimes(1);
-    expect(jest.mocked(authenticatedFetch).mock.calls[0][1]).toContain('/plan%2F1/grocery_list');
+    expect(jest.mocked(authenticatedFetch).mock.calls[0][1]).toContain('/api/pantry_items?generation_id=plan%2F1');
 });
 
 it.each(['IN_PROGRESS', 'COMPLETED', 'CANCELLED'])('handles an unavailable pantry for %s', async status => {
