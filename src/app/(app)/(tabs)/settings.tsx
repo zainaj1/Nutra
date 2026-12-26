@@ -1,25 +1,89 @@
 import GlassSurface from '@/components/design/glass-surface';
 import { PageHeading } from '@/components/design/setup-chrome';
 import colors from '@/constants/studio-colors.json';
+import { restartPlan } from '@/src/lib/restart-plan';
+import { syncRecipes } from '@/src/lib/recipe-sync';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
+import type { NavigationProp } from 'expo-router/react-navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useNavigation, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Settings() {
-    const { isLoaded } = useAuth();
+    const { userId } = useAuth();
+    return <SettingsContent key={userId ?? 'signed-out'} />;
+}
+
+function SettingsContent() {
+    const { isLoaded, isSignedIn, userId, getToken } = useAuth();
     const { user } = useUser();
     const { signOut } = useClerk();
     const router = useRouter();
+    const navigation = useNavigation<NavigationProp<{ home: undefined }>>();
+    const [confirmRestart, setConfirmRestart] = useState(false);
+    const [restarting, setRestarting] = useState(false);
+    const [restartError, setRestartError] = useState<string | null>(null);
+    const restartBusy = useRef(false);
     const [signingOut, setSigningOut] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [syncing, setSyncing] = useState(false);
+    const [syncMessage, setSyncMessage] = useState<string | null>(null);
+    const [syncError, setSyncError] = useState<string | null>(null);
+    const syncLifecycle = useRef({ active: true, busy: false });
+    useEffect(() => {
+        const lifecycle = syncLifecycle.current;
+        lifecycle.active = true;
+        return () => { lifecycle.active = false; };
+    }, []);
+
+    const handleSync = async () => {
+        const lifecycle = syncLifecycle.current;
+        if (!userId || !isSignedIn || lifecycle.busy || restartBusy.current) return;
+        lifecycle.busy = true;
+        setSyncing(true);
+        setSyncMessage(null);
+        setSyncError(null);
+        try {
+            const result = await syncRecipes(userId, getToken);
+            if (lifecycle.active) setSyncMessage(result.recipes.length
+                ? 'Recipes synced. Your Home cards are up to date.'
+                : 'No recipes found. Home now shows the setup page.');
+        } catch {
+            if (lifecycle.active) setSyncError('Could not sync recipes. Your current cards have been kept. Please try again.');
+        } finally {
+            if (lifecycle.active) {
+                lifecycle.busy = false;
+                setSyncing(false);
+            }
+        }
+    };
+    const handleRestart = async () => {
+        if (!confirmRestart || !userId || !isSignedIn || restartBusy.current || syncLifecycle.current.busy) return;
+        restartBusy.current = true;
+        setRestarting(true);
+        setRestartError(null);
+        try {
+            await restartPlan(userId, getToken);
+            if (!syncLifecycle.current.active) return;
+            setConfirmRestart(false);
+            // Reset the tab navigator, discarding nested setup stacks and all old params.
+            navigation.reset({ index: 0, routes: [{ name: 'home' }] });
+        } catch (error) {
+            if (syncLifecycle.current.active) setRestartError(error instanceof Error ? error.message : 'Could not restart your plan. Please try again.');
+        } finally {
+            if (syncLifecycle.current.active) {
+                restartBusy.current = false;
+                setRestarting(false);
+            }
+        }
+    };
     const name = user?.firstName || user?.username || 'Your account';
 
     const handleSignOut = async () => {
-        if (signingOut) return;
+        if (signingOut || restartBusy.current) return;
         setSigningOut(true);
         setError(null);
         try {
@@ -51,6 +115,29 @@ export default function Settings() {
                     <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
             </View>
+            <View style={styles.card}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Sync recipes"
+                    disabled={syncing || signingOut || restarting || !isSignedIn || !userId}
+                    accessibilityState={{ disabled: syncing || signingOut || restarting || !isSignedIn || !userId, busy: syncing }}
+                    onPress={() => { void handleSync(); }} style={styles.row}>
+                    <View style={styles.icon}>{syncing ? <ActivityIndicator color={colors.primary} />
+                        : <Ionicons name="sync-outline" size={22} color={colors.primary} />}</View>
+                    <View style={styles.rowCopy}><Text style={styles.rowTitle}>{syncing ? 'Syncing recipes…' : 'Sync recipes'}</Text>
+                        <Text style={styles.rowDescription}>Refresh Home with the recipes currently saved on the server.</Text></View>
+                </TouchableOpacity>
+            </View>
+            {syncMessage && <Text accessibilityLiveRegion="polite" style={styles.rowDescription}>{syncMessage}</Text>}
+            {syncError && <Text accessibilityRole="alert" style={styles.error}>{syncError}</Text>}
+            <View style={styles.card}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Restart plan"
+                    disabled={restarting || syncing || signingOut || !isSignedIn || !userId}
+                    accessibilityState={{ disabled: restarting || syncing || signingOut || !isSignedIn || !userId }}
+                    onPress={() => { setRestartError(null); setConfirmRestart(true); }} style={styles.row}>
+                    <View style={styles.icon}><Ionicons name="refresh-outline" size={22} color={colors.primary} /></View>
+                    <View style={styles.rowCopy}><Text style={styles.rowTitle}>Restart plan</Text>
+                        <Text style={styles.rowDescription}>Remove your current plan and start setup again.</Text></View>
+                </TouchableOpacity>
+            </View>
             <Text style={styles.section}>ACCOUNT</Text>
             <View style={styles.card}>
                 <View style={styles.row}>
@@ -59,7 +146,7 @@ export default function Settings() {
                 </View>
             </View>
             <GlassSurface style={styles.signOutSurface}>
-                <TouchableOpacity onPress={handleSignOut} accessibilityRole="button" accessibilityLabel="Sign out" disabled={signingOut} accessibilityState={{ disabled: signingOut }} style={styles.signOut}>
+                <TouchableOpacity onPress={handleSignOut} accessibilityRole="button" accessibilityLabel="Sign out" disabled={signingOut || restarting} accessibilityState={{ disabled: signingOut || restarting }} style={styles.signOut}>
                     {signingOut ? <ActivityIndicator color={colors.dark} /> : <Ionicons name="log-out-outline" size={21} color={colors.dark} />}
                     <Text style={styles.signOutText}>{signingOut ? 'Signing out…' : 'Sign out'}</Text>
                 </TouchableOpacity>
@@ -67,10 +154,32 @@ export default function Settings() {
             {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
             <View style={styles.footer}><Ionicons name="leaf" size={20} color={colors.primary} /><Text style={styles.brand}>nutra</Text><Text style={styles.tagline}>Small choices. A healthier everyday.</Text></View>
         </ScrollView>
+        <Modal visible={confirmRestart} transparent animationType="fade"
+            onRequestClose={() => { if (!restartBusy.current) setConfirmRestart(false); }}>
+            <View style={styles.modalBackdrop}>
+                <View accessibilityViewIsModal style={styles.modalCard}>
+                    <Text accessibilityRole="header" style={styles.name}>Restart your plan?</Text>
+                    <Text style={styles.rowDescription}>This will remove all your current plan details, recipes, and saved setup progress. This cannot be undone. You’ll return to Home and can start a new plan from the first setup step.</Text>
+                    {restartError && <Text accessibilityRole="alert" style={styles.error}>{restartError}</Text>}
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel restart" disabled={restarting}
+                        accessibilityState={{ disabled: restarting }} style={styles.row} onPress={() => setConfirmRestart(false)}>
+                        <Text style={styles.rowTitle}>Cancel</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Confirm restart" disabled={restarting}
+                        accessibilityState={{ disabled: restarting, busy: restarting }} style={styles.row}
+                        onPress={() => { void handleRestart(); }}>
+                        {restarting && <ActivityIndicator color={colors.primary} />}
+                        <Text style={styles.rowTitle}>{restarting ? 'Restarting…' : 'Yes, restart my plan'}</Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        </Modal>
     </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
+    modalBackdrop: { flex: 1, backgroundColor: '#00000066', justifyContent: 'center', alignItems: 'center', padding: 24 },
+    modalCard: { width: '100%', maxWidth: 440, backgroundColor: '#fff', borderRadius: 20, padding: 24 },
     page: { flex: 1, backgroundColor: colors.cream },
     loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream },
     content: { padding: 24, paddingBottom: 32, width: '100%', maxWidth: 600, alignSelf: 'center' },

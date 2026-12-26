@@ -74,6 +74,11 @@ export async function loadHomeRecipes(getToken: Parameters<typeof authenticatedF
 
     const response = await authenticatedFetch(getToken,
         `${baseUrl}/${encodeURIComponent(generationId)}/recipies`);
+    if (response.status === 404) {
+        const error = await response.json().catch(() => null);
+        // The plan may have been removed between active-plan lookup and recipe fetch.
+        if ((error?.detail ?? error?.reason) === 'Plan generation not found') return notSetup;
+    }
     if (!response.ok) {
         throw new Error(response.status === 401
             ? 'Your session has expired. Please sign in again.'
@@ -84,5 +89,6 @@ export async function loadHomeRecipes(getToken: Parameters<typeof authenticatedF
     if (!Array.isArray(data) || !data.every(isRecipe)) {
         throw new Error('The recipe service returned an unexpected response. Please reload the app to try again.');
     }
+    if (data.length === 0) return notSetup;
     return { planSetup: true, recipes: data, generationId };
 }

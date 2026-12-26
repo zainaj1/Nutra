@@ -1,6 +1,7 @@
 import { RecipeCard, RecipeDetails } from '@/components/recipe-card';
 import { startNewPlanIntent } from '@/src/lib/plan-creation-intent';
 import { loadHomeRecipes, type Recipe } from '@/src/lib/plan-recipes';
+import { getLatestRecipeSync, subscribeToRecipeSync } from '@/src/lib/recipe-sync';
 import { useAuth, useUser } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -34,26 +35,47 @@ function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
     const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
+    const seenSync = useRef(userId ? getLatestRecipeSync(userId) : undefined);
+    const syncedResult = useRef<Awaited<ReturnType<typeof loadHomeRecipes>> | null>(null);
     const initialLoad = useRef<ReturnType<typeof loadHomeRecipes> | null>(null);
 
     useEffect(() => {
         if (!isLoaded || !isSignedIn || !userId) return;
         // Retain the same promise through renders and StrictMode effect replay.
         // Failures are retained too: no polling or automatic retries.
-        if (!initialLoad.current) initialLoad.current = loadHomeRecipes(getToken, requestedPlanId);
         let active = true;
-        void initialLoad.current.then(result => {
+        const apply = (result: Awaited<ReturnType<typeof loadHomeRecipes>>) => {
             if (!active) return;
             setPlanSetup(result.planSetup);
             setPlanId(result.generationId);
             setRecipes(result.recipes);
+            setSelectedRecipe(null);
+            setLoadError(null);
             setIsLoading(false);
-        }, error => {
-            if (!active) return;
-            setLoadError(error instanceof Error ? error.message : 'Could not load your recipes. Please reload the app to try again.');
-            setIsLoading(false);
-        });
-        return () => { active = false; };
+        };
+        const receiveSync = (result: Awaited<ReturnType<typeof loadHomeRecipes>>) => {
+            seenSync.current = result;
+            syncedResult.current = result;
+            apply(result);
+        };
+        const unsubscribe = subscribeToRecipeSync(userId, receiveSync);
+        const latest = getLatestRecipeSync(userId);
+        // Hidden tabs may disconnect effects while retaining their component state.
+        if (latest && latest !== seenSync.current) receiveSync(latest);
+        if (syncedResult.current) {
+            apply(syncedResult.current);
+        } else {
+            if (!initialLoad.current) initialLoad.current = loadHomeRecipes(getToken, requestedPlanId);
+            void initialLoad.current.then(result => {
+                // A manual sync takes precedence over an older in-flight page load.
+                if (!syncedResult.current) apply(result);
+            }, error => {
+                if (!active || syncedResult.current) return;
+                setLoadError(error instanceof Error ? error.message : 'Could not load your recipes. Please reload the app to try again.');
+                setIsLoading(false);
+            });
+        }
+        return () => { active = false; unsubscribe(); };
     }, [getToken, isLoaded, isSignedIn, userId, requestedPlanId]);
 
     const userName = user?.username

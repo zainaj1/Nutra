@@ -1,7 +1,8 @@
+import { syncRecipes } from '../src/lib/recipe-sync';
 import { useAuth, useUser } from '@clerk/expo';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import { useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { Activity } from 'react';
 import Home from '../src/app/(app)/(tabs)/home';
 import { authenticatedFetch } from '../src/lib/authenticated-fetch';
 import { startNewPlanIntent } from '../src/lib/plan-creation-intent';
@@ -113,4 +114,65 @@ it('stays on Home when saving a new intent fails asynchronously', async () => {
     jest.mocked(startNewPlanIntent).mockResolvedValueOnce({ key: 'retry-key' });
     await fireEvent.press(screen.getByRole('button', { name: 'Create My Plan' }));
     expect(mockReplace).toHaveBeenCalledTimes(1);
+});
+
+
+it.each(['empty', 'missing', 'updated'])('manual sync replaces local cards with the backend result: %s', async result => {
+    const screen = await render(<Home />);
+    await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
+    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => {
+        if (url.endsWith('/active_plan_generation')) return response({ generation_id: 'current-plan' }, result === 'missing' ? 404 : 200);
+        return response(result === 'empty' ? [] : [{ ...recipe, name: 'Updated recipe' }]);
+    });
+    await act(async () => { await syncRecipes('user-1', getToken); });
+    expect(screen.queryByText(recipe.name)).toBeNull();
+    if (result === 'updated') expect(screen.getByText('Updated recipe')).toBeTruthy();
+    else expect(screen.getByRole('button', { name: 'Create My Plan' })).toBeTruthy();
+});
+
+it('failed manual sync preserves displayed cards', async () => {
+    const screen = await render(<Home />);
+    await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
+    jest.mocked(authenticatedFetch).mockResolvedValue(response({}, 502));
+    await act(async () => { await expect(syncRecipes('user-1', getToken)).rejects.toThrow(); });
+    expect(screen.getByText(recipe.name)).toBeTruthy();
+});
+
+it('an older initial load cannot overwrite a completed manual sync', async () => {
+    let finish!: (value: Response) => void;
+    jest.mocked(authenticatedFetch).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const screen = await render(<Home />);
+    jest.mocked(authenticatedFetch).mockResolvedValue(response({}, 404));
+    await act(async () => { await syncRecipes('user-1', getToken); });
+    jest.mocked(authenticatedFetch).mockResolvedValue(response([recipe]));
+    await act(async () => { finish(response({ generation_id: 'old-plan' })); });
+    expect(screen.queryByText(recipe.name)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Create My Plan' })).toBeTruthy();
+});
+
+
+it.each(['empty', 'updated'])('applies a sync performed while Home effects are disconnected: %s', async result => {
+    const screen = await render(<Activity mode="visible"><Home /></Activity>);
+    await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
+    await screen.rerender(<Activity mode="hidden"><Home /></Activity>);
+    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => url.endsWith('/active_plan_generation')
+        ? response({ generation_id: 'current-plan' })
+        : response(result === 'empty' ? [] : [{ ...recipe, name: 'Updated recipe' }]));
+    await act(async () => { await syncRecipes('user-1', getToken); });
+    await screen.rerender(<Activity mode="visible"><Home /></Activity>);
+    await waitFor(() => expect(screen.queryByText(recipe.name)).toBeNull());
+    if (result === 'empty') expect(screen.getByRole('button', { name: 'Create My Plan' })).toBeTruthy();
+    else expect(screen.getByText('Updated recipe')).toBeTruthy();
+});
+
+
+it.each(['detail', 'reason'])('clears cards when the recipes endpoint confirms a deleted plan (%s)', async field => {
+    const screen = await render(<Home />);
+    await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
+    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => url.endsWith('/active_plan_generation')
+        ? response({ generation_id: 'deleted-plan' })
+        : response({ [field]: 'Plan generation not found' }, 404));
+    await act(async () => { await syncRecipes('user-1', getToken); });
+    expect(screen.queryByText(recipe.name)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Create My Plan' })).toBeTruthy();
 });
