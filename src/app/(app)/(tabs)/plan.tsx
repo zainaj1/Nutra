@@ -85,7 +85,7 @@ function PantryContent({ planId }: { planId?: string }) {
     const unavailable = state.kind === 'missing-pantry';
     return <SafeAreaView className="flex-1 bg-studio-cream">
         <ScrollView contentContainerClassName="px-5 py-6 w-full max-w-3xl self-center">
-            {activePlanId && <TouchableOpacity accessibilityRole="button" className="self-start py-3 mb-4"
+            {Boolean(activePlanId) && <TouchableOpacity accessibilityRole="button" className="self-start py-3 mb-4"
                 onPress={() => router.push({ pathname: '/(app)/(tabs)/(setup)/select-meals', params: { generationId: activePlanId } })}>
                 <Text className="font-semibold text-studio-primary">Back to plan</Text>
             </TouchableOpacity>}
