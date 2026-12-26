@@ -16,7 +16,7 @@ Behaviour and appearance stay the same unless a phase says otherwise. Decisions 
 - [x] 5. `plan`
 - [x] 6. `setup`
 - [x] 7. `auth`
-- [ ] 8. `settings`
+- [x] 8. `settings`
 - [ ] 9. Styling and enforcement
 
 Phases 0–2 come first, in order. `pantry` is the small feature that proves the pattern. Phase 5 needs 4's
@@ -241,7 +241,8 @@ accept keeps the recipe; accept and skip name the `recipe_id` on screen; a lost 
 - Move `src/lib/restart-plan.ts` to `features/settings/api/restart-plan.ts`. It coordinates `plan` and `recipes`, so it
   belongs above both.
 - Extract `use-recipe-sync-action`, `use-restart-plan`, `settings-row` and `restart-plan-dialog`.
-- Sync, restart and sign-out block one another. Keep that rule in one named value, `isBusy`, passed to each row.
+- Sync and restart wait for any running action. Sign-out waits for a restart but not for a sync. Keep both rules together
+  in `use-settings-actions`.
 
 **Done when:** `settings.tsx` is under 100 lines, `src/lib` holds only shared services, and `src/app` holds only routes
 and layouts. The web export lists no `/components/` or `/domain/` page.
