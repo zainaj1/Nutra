@@ -6,6 +6,7 @@ import GlassSurface from './glass-surface';
 
 type Candidate = {
     name: string; image?: string; meal_slot?: string;
+    over?: boolean;
     cookingDetails: { cookTime: string; difficulty: number };
     nutritionPerServing: { calories?: number | null; protein: number; carbohydrates: number; fat: number };
 };
@@ -21,6 +22,10 @@ export default function CandidatePreview({ recipe }: { recipe: Candidate }) {
         </View>
         <View style={styles.content}>
             <Text accessibilityRole="header" style={styles.title}>{recipe.name}</Text>
+            {recipe.over === true && <View style={styles.macroNote} accessibilityLiveRegion="polite">
+                <Ionicons name="information-circle-outline" size={18} color={colors.dark} />
+                <Text style={styles.macroNoteText}>Above planned macros</Text>
+            </View>}
             <View style={styles.chips}>
                 <View style={styles.chip}><Ionicons name="time-outline" size={15} color={colors.primary} /><Text style={styles.chipText}>{recipe.cookingDetails.cookTime}</Text></View>
                 <View style={styles.chip}><Ionicons name="sparkles-outline" size={15} color={colors.primary} /><Text style={styles.chipText}>Difficulty {recipe.cookingDetails.difficulty}</Text></View>
@@ -47,6 +52,8 @@ const styles = StyleSheet.create({
     tagText: { textTransform: 'uppercase', letterSpacing: 0.8, fontSize: 10, fontWeight: '700', color: colors.dark },
     content: { padding: 20 },
     title: { fontSize: 24, fontWeight: '800', color: colors.textMain, lineHeight: 30, letterSpacing: -0.5 },
+    macroNote: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.soft, borderRadius: 10, padding: 10, marginTop: 12 },
+    macroNoteText: { color: colors.dark, fontSize: 12, flexShrink: 1 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14, marginBottom: 22 },
     chip: { flexDirection: 'row', gap: 5, backgroundColor: colors.cream, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7, alignItems: 'center' },
     chipText: { fontSize: 12, color: colors.textMuted },
