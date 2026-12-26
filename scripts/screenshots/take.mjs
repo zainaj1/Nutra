@@ -117,6 +117,7 @@ const FREEZE_CLOCK = `{ const RealDate = Date; const now = () => ${FIXED_TIME};
 // aria-valuemax="1" marks a spinner; the setup steps are a progress bar without it.
 const IS_READY = `document.readyState === 'complete' && document.fonts.status === 'loaded'
     && document.body.innerText.trim().length > 20 && !document.querySelector('[aria-busy="true"], [role="progressbar"][aria-valuemax="1"]')`;
+const IS_STILL = `document.getAnimations().every(animation => animation.playState === 'finished')`;
 // Tabs stay mounted, so only look at elements that are on screen.
 const click = target => `(() => {
     const visible = [...document.querySelectorAll('[aria-label], [role="button"], button')].filter(item => item.getClientRects().length);
@@ -139,14 +140,19 @@ async function takeShot(send, origin, [file, route, scenario, clickTarget]) {
         await call('Emulation.setTimezoneOverride', { timezoneId: 'UTC' });
         await call('Page.addScriptToEvaluateOnNewDocument', { source: FREEZE_CLOCK });
         await call('Page.navigate', { url: `${origin}${route}${route.includes('?') ? '&' : '?'}shot=${scenario}` });
-        const deadline = performance.now() + SHOT_TIMEOUT_MS;
-        while (!await evaluate(IS_READY)) {
-            if (performance.now() > deadline) throw new Error(`${file}: the screen did not finish loading`);
-            await wait(100);
-        }
+        const waitUntil = async (condition, problem) => {
+            const deadline = performance.now() + SHOT_TIMEOUT_MS;
+            while (!await evaluate(condition)) {
+                if (performance.now() > deadline) throw new Error(`${file}: ${problem}`);
+                await wait(100);
+            }
+        };
+        await waitUntil(IS_READY, 'the screen did not finish loading');
         await wait(SETTLE_MS);
         if (clickTarget) {
             if (!await evaluate(click(clickTarget))) throw new Error(`${file}: nothing to click named "${clickTarget}"`);
+            await wait(SETTLE_MS);
+            await waitUntil(IS_STILL, 'an animation did not finish');
             await wait(SETTLE_MS);
         }
         const { data } = await call('Page.captureScreenshot', { format: 'png' });
