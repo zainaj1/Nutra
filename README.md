@@ -1,65 +1,40 @@
-# Welcome to your Expo app 👋
+# Nutra app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The Nutra meal planning app for iOS, Android and web, built with [Expo](https://docs.expo.dev/) and Expo Router.
+It calculates nutrition targets, helps pick recipes that fit them, and turns the plan into a grocery list.
+It needs the Nutra backend, which lives in a separate repository.
 
 ## Get started
 
-1. Install dependencies
+1. Install dependencies with `npm install`.
 
-   ```bash
-   npm install
-   ```
-
-2. Configure the backend host in `.env`:
+2. Create `.env`:
 
    ```dotenv
-   EXPO_PUBLIC_ADDRESS=192.168.1.100
+   EXPO_PUBLIC_ADDRESS=api.example.com
+   EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
    ```
 
-   Use your backend computer's hostname or LAN IP, without a protocol or port;
-   requests use `http://<host>/api/...`. On a physical phone, the host must
-   be reachable from the phone. Fully reload the app after changing this value.
-   Expo exposes `EXPO_PUBLIC_` variables in the app bundle, so use them only for
-   public configuration.
+   `EXPO_PUBLIC_ADDRESS` is the backend's host without a protocol. The app always calls
+   `https://<host>/api/...`, so the host must serve HTTPS, for example through a tunnel, and be
+   reachable from the phone. Fully reload the app after changing either value. Expo puts
+   `EXPO_PUBLIC_` variables in the app bundle, so never store a secret in one.
 
-3. Start the app
+3. Start the app with `npm start`, then open it on a simulator, a device or the web.
 
-   ```bash
-   npx expo start
-   ```
+## Checks
 
-In the output, you'll find options to open the app in a
+| Command | What it does |
+|---|---|
+| `npm run check` | Type check, lint and tests |
+| `npm test -- __tests__/pantry.test.tsx` | One test file |
+| `npm run screenshots -- <name>` | Saves every screen to `screenshots/<name>/` and lists those that differ from `screenshots/baseline/` |
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Screenshots use the web build with fake data, need Google Chrome, and never contact Clerk or the backend.
+Take `baseline` before a change that should not alter the appearance. The images are not committed.
+Native layout still needs a look on a simulator.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The frontend is being reorganised by feature; see the [refactor plan](docs/refactor-plan.md).
 
 ## Plan creation requests
 
@@ -72,32 +47,20 @@ HTTP 409 conflicts do not silently generate a replacement key.
 
 Keys are local to each device. Multiple devices must receive the same intent key
 through a separate sharing/sync mechanism to refer to the same creation. Locally
-generated keys on different devices represent different intents. Backend memory
-resets and multiple workers remain limitations of the backend's current storage.
+generated keys on different devices represent different intents.
 
 ## Home recipes
 
-Without an explicit `generationId` URL parameter, Home reads `user-plan.json` and only fetches when `planSetup` is explicitly `true`
-and `plan-id` is a nonempty generation ID. Missing, unreadable, or incomplete setup
-records show the original setup screen without a recipe request. Old records
-without `planSetup: true` also default to setup.
+Home asks the backend for the signed-in user's plan: `GET /api/plan_generations/active_plan_generation`, then
+`GET /api/plan_generations/{generation_id}/recipies`. A `generationId` URL parameter skips the first request and
+loads that plan. Home does not read `user-plan.json`; setup writes that file for a later feature.
 
-For completed plans, Home makes one authenticated GET to
-`/api/plan_generations/{generation_id}/recipies` per page mount, after
-authentication loads. Re-renders, opening recipe details, switching
-back to an already mounted tab, and development effect replay do not fetch again.
-There is no polling or automatic retry. Completing a new plan starts a fresh Home
-load using its generation ID as the page key.
+Home shows the "Create My Plan" screen when there is no active plan, the plan no longer exists, or it has no
+recipes. Any other failure shows an error message.
 
-The saved `planSetup` boolean becomes true when all required recipes are accepted.
-An explicit false, a null/empty recipe response, a `404` with
-`reason: "Plan generation not found"` (or the default FastAPI `detail` field),
-or no saved generation ID shows the original setup screen. A missing-plan
-response also clears the matching saved ID and sets `planSetup` to false, so a
-backend restart does not leave the device repeatedly fetching a stale plan.
-An explicit `generationId` loads that plan instead of the device's saved plan.
-Recipe cards open details using the
-already loaded data; API errors show an error message.
+Recipes load once per page mount. Re-renders, opening recipe details and switching tabs do not fetch again, and
+there is no polling or automatic retry. Home updates without remounting when the user presses **Sync recipes** or
+**Restart plan** in Settings. Opening Home with a different `generationId`, as **Confirm plan** does, loads afresh.
 
 ## Pantry
 
@@ -130,22 +93,17 @@ expiry, malformed responses, and service failures have distinct error handling;
 only a successful empty `items` array shows the empty state. Session expiry offers
 Clerk sign-out followed by the existing sign-in routing flow.
 
-Run the relevant tests with:
-
-```bash
-npm test -- --preset jest-expo --runInBand --watchman=false __tests__/pantry.test.tsx __tests__/home-recipes.test.tsx __tests__/select-meals-initialization.test.tsx
-```
-
 ## Design theme
 
 Setup, authentication, Plan, and Settings follow the supplied Figma Make design:
 forest green, warm off-white backgrounds, sage selections, rounded cards, and
-segmented setup progress. The separate `studio` palette in
-`constants/studio-colors.json` keeps Home's existing theme and layout unchanged.
+segmented setup progress. They use the `studio` palette in
+`constants/studio-colors.json`. Home still takes its background and wave icon colours
+from an older palette, which the refactor plan removes.
 
 `components/design/glass-surface.tsx` provides small glass surfaces for setup
 navigation, the Continue area, recipe labels, and account controls. It uses
-[Expo GlassEffect](https://docs.expo.dev/versions/v57.0.0/sdk/glass-effect/) when
+[Expo GlassEffect](https://docs.expo.dev/versions/latest/sdk/glass-effect/) when
 the native API is available, blur on supported fallback platforms, and a solid
 surface on Android or when Reduce Transparency is enabled. Glass is decorative;
 the controls and their accessibility labels remain ordinary React Native views.

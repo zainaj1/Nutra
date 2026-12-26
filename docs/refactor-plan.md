@@ -8,7 +8,7 @@ Behaviour and appearance stay the same unless a phase says otherwise. Decisions 
 
 ## Progress
 
-- [ ] 0. Safety net and orientation
+- [x] 0. Safety net and orientation
 - [ ] 1. Delete dead code
 - [ ] 2. Shared foundation
 - [ ] 3. `pantry`
@@ -70,11 +70,12 @@ Allowed imports between features are in the `nutra-feature-structure` skill. Rou
 **Checks**, run from the app root:
 
 ```bash
-npx tsc --noEmit && npm run lint && npm test -- --watchAll=false
-npx expo export --platform web --output-dir "$(mktemp -d)"   # when files under src/app change
+npm run check
+npm run screenshots -- after   # also proves the web build works; expect "All screens match the baseline"
 ```
 
-Then open the affected screens once on a device or simulator; tests do not cover layout.
+Then open the affected screens once on a simulator or device; the screenshots cover the web layout only. When a phase
+changes the appearance on purpose, check the images and then retake the baseline.
 
 ---
 
@@ -84,8 +85,10 @@ Then open the affected screens once on a device or simulator; tests do not cover
   line each, "read the matching `nutra-*` skill", and "`learnings/` is personal study notes, do not load it".
 - Add `"typecheck": "tsc --noEmit"` and `"check"` (typecheck, lint, test) scripts to `package.json`.
 - Add ESLint rules as **warnings**: `max-lines` (200, skipping blanks and comments), `no-nested-ternary`, `no-console`
-  and `@typescript-eslint/no-explicit-any`. Turn `no-explicit-any` off for `__tests__`. Record the warning count here: ___.
-- Take a screenshot of every screen for comparison in later phases.
+  and `@typescript-eslint/no-explicit-any`. Turn `no-explicit-any` off for `__tests__`. Warnings on 26 December 2026: **47**. This number should only go down.
+- Add `npm run screenshots`, which saves 20 screens and states of the web build, using fake data in place of Clerk and
+  the backend, and lists those that differ from `screenshots/baseline/`. The images are not committed. To rebuild a lost
+  baseline, run it on the commit before your change.
 - README: replace the Expo starter text and the stale "Home recipes" section, and simplify the test command, which no
   longer needs `--preset`.
 
@@ -119,7 +122,7 @@ Add only what later phases use. Each piece gets a direct test.
 - **Merge the palettes, in its own commit.** In `home.tsx`, change `bg-setup-cream` to `bg-studio-cream` and take the wave
   icon's yellow from `studio-colors.json`. Then delete `src/app/(app)/domain/` and every `tailwind.config.js` colour built
   from `setupColors`, after searching for any class that uses them. Remove the `setup-theme` mock from
-  `select-meals-initialization.test.tsx`, and the README sentence about keeping Home's theme separate.
+  `select-meals-initialization.test.tsx`, and the README sentence about Home's older palette.
   Visible change on Home: background `#FCFBF9` to `#fafaf7`, wave icon `#F4C84A` to `#f59e0b`.
 - Keep `authenticatedFetch` as it is. `SessionExpiredError` becomes the only source of the session-expired text.
 - `readApiError` keeps today's rules: never display a code, ignore `reason` on 5xx. Error text specific to one feature
@@ -282,6 +285,7 @@ Token figures assume four characters per token.
 Not part of the refactor. Fix separately, with the owner's agreement.
 
 - Home always says "Good Morning".
+- Home's tip descriptions run past the edge of their cards on a 390-point-wide screen (seen on web).
 - Sign-up shows the **email** error under the username field, which also opens the email keyboard.
 - Sign-in with `needs_second_factor` opens the code screen without sending a code.
 - "Prefer not to say" uses the male calorie formula.
