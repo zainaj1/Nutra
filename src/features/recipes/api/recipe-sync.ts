@@ -1,19 +1,19 @@
 import type { GetToken } from '@/src/lib/authenticated-fetch';
+import type { HomeRecipes } from '../types';
 import { loadHomeRecipes } from './recipes-api';
 
-type RecipeSnapshot = Awaited<ReturnType<typeof loadHomeRecipes>>;
-type Listener = (snapshot: RecipeSnapshot) => void;
-const latest = new Map<string, RecipeSnapshot>();
+type Listener = (snapshot: HomeRecipes) => void;
+const latest = new Map<string, HomeRecipes>();
 const listeners = new Map<string, Set<Listener>>();
 const revisions = new Map<string, number>();
-const pending = new Map<string, Promise<RecipeSnapshot>>();
+const pending = new Map<string, Promise<HomeRecipes>>();
 
 /** Retain the latest successful update while an inactive tab disconnects its effects. */
-export function getLatestRecipeSync(userId: string): RecipeSnapshot | undefined {
+export function getLatestRecipeSync(userId: string): HomeRecipes | undefined {
     return latest.get(userId);
 }
 
-function publish(userId: string, snapshot: RecipeSnapshot): void {
+function publish(userId: string, snapshot: HomeRecipes): void {
     latest.set(userId, snapshot);
     listeners.get(userId)?.forEach(listener => listener(snapshot));
 }
@@ -36,7 +36,7 @@ export function clearRecipeCards(userId: string): void {
 }
 
 /** Manual sync always asks for the signed-in user's current backend plan. */
-export function syncRecipes(userId: string, getToken: GetToken): Promise<RecipeSnapshot> {
+export function syncRecipes(userId: string, getToken: GetToken): Promise<HomeRecipes> {
     const existing = pending.get(userId);
     if (existing) return existing;
     const revision = revisions.get(userId) ?? 0;

@@ -12,7 +12,7 @@ Behaviour and appearance stay the same unless a phase says otherwise. Decisions 
 - [x] 1. Delete dead code
 - [x] 2. Shared foundation
 - [x] 3. `pantry`
-- [ ] 4. `recipes`
+- [x] 4. `recipes`
 - [ ] 5. `plan`
 - [ ] 6. `setup`
 - [ ] 7. `auth`

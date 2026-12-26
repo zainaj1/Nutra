@@ -6,7 +6,7 @@ import React, { Activity } from 'react';
 import Home from '../../src/app/(app)/(tabs)/home';
 import { authenticatedFetch } from '../../src/lib/authenticated-fetch';
 import { startNewPlanIntent } from '../../src/lib/plan-creation-intent';
-import { type Recipe } from '../../src/features/recipes/api/recipes-api';
+import { type Recipe } from '../../src/features/recipes';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();

@@ -23,7 +23,7 @@ A refactor is in progress: `docs/refactor-plan.md`. Read its "Rules" and only th
 | auth: sign in and sign up | `(auth)/` | in the screens |
 | setup: body metrics, goals, targets | `(tabs)/(setup)/user-*.tsx`, `setup-meals.tsx` | `(tabs)/(setup)/domain/` |
 | plan: create a plan, accept or skip recipes | `(tabs)/(setup)/select-meals.tsx` | `src/features/plan/`; `src/lib/plan-creation-intent.ts`, `restart-plan.ts` |
-| recipes: Home and recipe details | `(tabs)/home.tsx` | `src/lib/plan-recipes.ts`, `recipe-sync.ts` |
+| recipes: Home and recipe details | `(tabs)/home.tsx` | `src/features/recipes/` |
 | pantry: groceries | `(tabs)/plan.tsx`; `pantry.tsx` redirects to it | `src/features/pantry/` |
 | settings: sync, restart, sign out | `(tabs)/settings.tsx` | uses plan and recipes |
 
