@@ -34,7 +34,8 @@ Screenshots use the web build with fake data, need Google Chrome, and never cont
 Take `baseline` before a change that should not alter the appearance. The images are not committed.
 Native layout still needs a look on a simulator.
 
-The frontend is being reorganised by feature; see the [refactor plan](docs/refactor-plan.md).
+GitHub runs `npm run check` on every pull request. Lint also enforces which features may import each other; the list is
+in `eslint.config.js`. Bugs we know about are in [known issues](docs/known-issues.md).
 
 ## Plan creation requests
 
@@ -98,7 +99,7 @@ Clerk sign-out followed by the existing sign-in routing flow.
 Setup, authentication, Plan, and Settings follow the supplied Figma Make design:
 forest green, warm off-white backgrounds, sage selections, rounded cards, and
 segmented setup progress. `constants/studio-colors.json` is the only colour palette; use it
-through the `studio-*` Tailwind classes.
+through the `studio-*` Tailwind classes, or import it where a prop needs a raw colour.
 
 `components/design/glass-surface.tsx` provides small glass surfaces for setup
 navigation, the Continue area, recipe labels, and account controls. It uses

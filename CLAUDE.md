@@ -7,11 +7,11 @@ Clerk sign-in. The backend is a separate repository; do not edit it from here.
 
 Read the matching skill: `nutra-clean-code` always, plus `nutra-feature-structure` (where files go),
 `nutra-screens-and-hooks` (`.tsx` and hooks) or `nutra-data-layer` (API and storage).
-A refactor is in progress: `docs/refactor-plan.md`. Read its "Rules" and only the phase you are doing.
+Copy `src/features/pantry/` for a simple feature and `src/features/plan/` for a workflow with user actions.
 
 ## Checks
 
-- `npm run check`: types, lint, tests. Lint warnings are known debt; do not add new ones.
+- `npm run check`: types, lint, tests. No warnings are allowed. Lint also enforces feature boundaries.
 - `npm test -- __tests__/<file>`: one test file while working.
 - `npm run screenshots -- <name>`: compares every screen with `screenshots/baseline/`. Run it after changing UI or
   moving files under `src/app`. Fake data; no Clerk or backend.
@@ -27,10 +27,12 @@ A refactor is in progress: `docs/refactor-plan.md`. Read its "Rules" and only th
 | pantry: groceries | `(tabs)/plan.tsx`; `pantry.tsx` redirects to it | `src/features/pantry/` |
 | settings: sync, restart, sign out | `(tabs)/settings.tsx` | `src/features/settings/` |
 
-Update this table when a phase moves a feature.
+Each feature exports its public parts from `index.ts`: read that first. Shared UI is in `components/`, shared services
+in `src/lib/`.
 
 ## Good to know
 
 - API fields `recipies` and `ingridents` are misspelled in the backend contract. Keep them.
 - Refs, `active` flags and shared promises around requests prevent duplicate plans. Do not simplify them away.
+- `docs/known-issues.md` lists known bugs. Do not fix one as part of another task.
 - `learnings/` is personal study notes. Do not load it.
