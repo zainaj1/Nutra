@@ -1,10 +1,10 @@
-import AuthPage from '@/components/design/auth-page';
+import AuthPage from '@/src/features/auth/components/auth-page';
 import { useSignIn } from '@clerk/expo'
 import { Ionicons } from '@expo/vector-icons'
 import { type Href, Link, useRouter } from 'expo-router'
 import React from 'react'
 import { Dimensions, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native'
-import GoogleSignInButton from '../../components/GoogleSignInButton'
+import GoogleSignInButton from '@/src/features/auth/components/google-sign-in-button'
 
 export default function Page() {
     const { signIn, errors, fetchStatus } = useSignIn()

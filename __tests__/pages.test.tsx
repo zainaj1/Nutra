@@ -13,7 +13,7 @@ import UserMetrics from '../src/app/(app)/(tabs)/(setup)/user-metrics';
 import Home from '../src/app/(app)/(tabs)/home';
 import Plan from '../src/app/(app)/(tabs)/plan';
 import Settings from '../src/app/(app)/(tabs)/settings';
-import GoogleSignInButton from '../src/app/components/GoogleSignInButton';
+import GoogleSignInButton from '../src/features/auth/components/google-sign-in-button';
 import { authenticatedFetch } from '../src/lib/authenticated-fetch';
 
 let mockParams: Record<string, string> = {};

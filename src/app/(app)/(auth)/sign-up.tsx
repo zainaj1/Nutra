@@ -1,4 +1,4 @@
-import AuthPage from '@/components/design/auth-page';
+import AuthPage from '@/src/features/auth/components/auth-page';
 import { useAuth, useSignUp } from '@clerk/expo'
 import { Ionicons } from '@expo/vector-icons'
 import { type Href, Link, useRouter } from 'expo-router'
