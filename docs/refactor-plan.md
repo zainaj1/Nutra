@@ -9,7 +9,7 @@ Behaviour and appearance stay the same unless a phase says otherwise. Decisions 
 ## Progress
 
 - [x] 0. Safety net and orientation
-- [ ] 1. Delete dead code
+- [x] 1. Delete dead code
 - [ ] 2. Shared foundation
 - [ ] 3. `pantry`
 - [ ] 4. `recipes`
