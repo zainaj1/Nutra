@@ -1,11 +1,11 @@
-import { fileStorage } from '../src/lib/file-storage';
-import { startNewPlanIntent } from '../src/features/plan/api/plan-creation-intent';
-import { clearRecipeCards } from '../src/features/recipes/api/recipe-sync';
-import { restartPlan } from '../src/lib/restart-plan';
+import { fileStorage } from '../../src/lib/file-storage';
+import { startNewPlanIntent } from '../../src/features/plan/api/plan-creation-intent';
+import { clearRecipeCards } from '../../src/features/recipes/api/recipe-sync';
+import { restartPlan } from '../../src/features/settings/api/restart-plan';
 
-jest.mock('../src/lib/file-storage', () => ({ fileStorage: { write: jest.fn() } }));
-jest.mock('../src/features/plan/api/plan-creation-intent', () => ({ startNewPlanIntent: jest.fn() }));
-jest.mock('../src/features/recipes/api/recipe-sync', () => ({ clearRecipeCards: jest.fn() }));
+jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { write: jest.fn() } }));
+jest.mock('../../src/features/plan/api/plan-creation-intent', () => ({ startNewPlanIntent: jest.fn() }));
+jest.mock('../../src/features/recipes/api/recipe-sync', () => ({ clearRecipeCards: jest.fn() }));
 const originalFetch = globalThis.fetch;
 const fetchMock = jest.fn();
 const getToken = jest.fn();

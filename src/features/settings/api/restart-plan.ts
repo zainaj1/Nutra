@@ -1,6 +1,6 @@
-import { apiUrl } from './api-client';
-import { authenticatedFetch, SessionExpiredError, type GetToken } from './authenticated-fetch';
-import { fileStorage } from './file-storage';
+import { apiUrl } from '@/src/lib/api-client';
+import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
+import { fileStorage } from '@/src/lib/file-storage';
 import { startNewPlanIntent } from '@/src/features/plan';
 import { clearRecipeCards } from '@/src/features/recipes';
 
@@ -19,7 +19,7 @@ export function restartPlan(userId: string, getToken: GetToken): Promise<void> {
         try {
             // A fresh key removes old requirements/plan IDs and rejects late responses.
             await startNewPlanIntent(baseUrl, userId);
-            // Erase the legacy setup document without retaining personal plan details.
+            // Empty the saved setup, which holds personal details.
             await fileStorage.write('user-plan.json', '{}');
         } catch {
             throw new Error('Your server plan was removed, but local cleanup failed. Check device or browser storage and try again.');
