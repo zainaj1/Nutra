@@ -21,7 +21,7 @@ jest.mock('react-native-safe-area-context', () => ({
 const mockContinueButton = jest.fn((_props: unknown) => null);
 jest.mock('../src/app/(app)/(tabs)/(setup)/components/setup-continue-button', () => (props: unknown) => mockContinueButton(props), { virtual: true });
 jest.mock('@/src/lib/authenticated-fetch', () => ({
-    authenticatedFetch: jest.fn(), SessionExpiredError: class SessionExpiredError extends Error { },
+    ...jest.requireActual('@/src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
 }));
 
 const plan = { generation_id: 'generation_1', accepted_recipe_count: 0, required_recipe_count: 6 };

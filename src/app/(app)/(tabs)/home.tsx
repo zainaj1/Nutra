@@ -1,5 +1,6 @@
 import { RecipeCard, RecipeDetails } from '@/components/recipe-card';
 import colors from '@/constants/studio-colors.json';
+import { apiUrl } from '@/src/lib/api-client';
 import { startNewPlanIntent } from '@/src/lib/plan-creation-intent';
 import { loadHomeRecipes, type Recipe } from '@/src/lib/plan-recipes';
 import { getLatestRecipeSync, subscribeToRecipeSync } from '@/src/lib/recipe-sync';
@@ -94,7 +95,7 @@ function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
         if (!userId || startingPlan.current) return;
         startingPlan.current = true;
         try {
-            await startNewPlanIntent(`https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`, userId);
+            await startNewPlanIntent(apiUrl('/plan_generations'), userId);
             setPlanStartError(null);
             router.replace('/(app)/(tabs)/(setup)/user-metrics');
         } catch {

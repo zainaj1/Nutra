@@ -1,8 +1,10 @@
 import CandidatePreview from '@/components/design/candidate-preview';
 import { SetupFooter } from '@/components/design/setup-chrome';
 import setupColors from '@/constants/studio-colors.json';
-import { authenticatedFetch, SessionExpiredError } from '@/src/lib/authenticated-fetch';
+import { apiUrl, readApiError } from '@/src/lib/api-client';
+import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
 import { getPlanIntent, saveIntentPlan, type PlanRequirements } from '@/src/lib/plan-creation-intent';
+import { firstParam } from '@/src/lib/route-params';
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
@@ -25,39 +27,21 @@ const ERROR_MESSAGES = new Map([
     ['no_active_candidate', 'That recipe is no longer available. Your accepted recipes are saved.'],
 ]);
 
-async function responseError(response: Response, fallback: string) {
-    return (await readError(response, fallback)).message;
+function readRecipeError(response: Response, fallback: string) {
+    return readApiError(response, {
+        fallback,
+        serverError: 'The recipe service is temporarily unavailable. Please try again shortly.',
+        byCode: ERROR_MESSAGES,
+    });
 }
 
-async function readError(response: Response, fallback: string): Promise<{ code?: string; message: string }> {
-    let code: string | undefined;
-    if (response.status === 401) return { message: 'Your session has expired. Please sign in again.' };
-    // APIs may return JSON errors, validation arrays, or a non-JSON error page.
-    try {
-        const body = await response.json();
-        if (typeof body.error === 'string') code = body.error;
-        const knownMessage = ERROR_MESSAGES.get(body.error);
-        if (knownMessage) return { code, message: knownMessage };
-        // body.error is a code for the app, never text for the user.
-        const detail = body.detail ?? body.message ?? (response.status < 500 ? body.reason : undefined);
-        if (typeof detail === 'string' && detail.trim()) return { code, message: detail };
-        if (Array.isArray(detail)) {
-            const messages = detail
-                .map((item) => typeof item?.msg === 'string' ? item.msg : null)
-                .filter(Boolean);
-            if (messages.length) return { code, message: messages.join('\n') };
-        }
-    } catch {
-        // Keep the fallback when the server does not provide a usable message.
-    }
-    if (response.status === 429) return { code, message: 'Too many requests. Please wait a moment and try again.' };
-    if (response.status >= 500) return { code, message: 'The recipe service is temporarily unavailable. Please try again shortly.' };
-    return { code, message: fallback };
+async function responseError(response: Response, fallback: string) {
+    return (await readRecipeError(response, fallback)).message;
 }
 
 /** Return the plan's active recipe, or create one if it has none. */
-async function requestCandidate(getToken: Parameters<typeof authenticatedFetch>[0], generationId: string): Promise<any> {
-    const url = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/${encodeURIComponent(generationId)}/candidates`;
+async function requestCandidate(getToken: GetToken, generationId: string): Promise<any> {
+    const url = apiUrl(`/plan_generations/${encodeURIComponent(generationId)}/candidates`);
     const response = await authenticatedFetch(getToken, url, { method: 'POST' });
     if (!response.ok) throw new Error(await responseError(response, 'Could not load your recipe.'));
     const candidate = await response.json();
@@ -70,7 +54,7 @@ async function requestCandidate(getToken: Parameters<typeof authenticatedFetch>[
 const pendingPlanCreations = new Map<string, Promise<any>>();
 
 async function loadPlanOnce(
-    getToken: Parameters<typeof authenticatedFetch>[0],
+    getToken: GetToken,
     baseUrl: string,
     userId: string | null | undefined,
     requirements: PlanRequirements,
@@ -126,13 +110,10 @@ export default function SelectMeals() {
 
 function SelectMealsContent() {
     const params = useLocalSearchParams();
-    const getParamValue = (value: string | string[] | undefined) => (
-        Array.isArray(value) ? value[0] : value
-    );
-    const cookDayCount = Number(getParamValue(params.cookDayCount));
-    const people = Number(getParamValue(params.people));
-    const meals = getParamValue(params.meals) || '';
-    const generationId = getParamValue(params.generationId);
+    const cookDayCount = Number(firstParam(params.cookDayCount));
+    const people = Number(firstParam(params.people));
+    const meals = firstParam(params.meals) || '';
+    const generationId = firstParam(params.generationId);
 
     const { getToken, isLoaded, isSignedIn, userId } = useAuth();
     const initializationStarted = useRef(false);
@@ -170,12 +151,12 @@ function SelectMealsContent() {
         setIsUpdatingRecipe(true);
         setRecipeError(null);
         try {
-            const url = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/${encodeURIComponent(planResponse.generation_id)}`;
+            const url = apiUrl(`/plan_generations/${encodeURIComponent(planResponse.generation_id)}`);
             const response = await authenticatedFetch(getToken, `${url}/candidates/${action}`, {
                 method: 'POST',
             });
             if (!response.ok) {
-                const { code, message } = await readError(response, `Could not ${action} this recipe. Please try again.`);
+                const { code, message } = await readRecipeError(response, `Could not ${action} this recipe. Please try again.`);
                 setRecipeError(message);
                 // A rejection is saved before its replacement is generated, so the
                 // old recipe may already be gone when the server fails.
@@ -234,7 +215,7 @@ function SelectMealsContent() {
         setIsUpdatingRecipe(true);
         setRecipeError(null);
         try {
-            const url = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/${encodeURIComponent(planResponse.generation_id)}`;
+            const url = apiUrl(`/plan_generations/${encodeURIComponent(planResponse.generation_id)}`);
             await refreshPlan(url);
         } catch (error) {
             setRecipeError(error instanceof SessionExpiredError
@@ -251,7 +232,7 @@ function SelectMealsContent() {
         // Reserve synchronously before starting async work. Renders, auth updates,
         // and StrictMode effect replay must not create additional plans.
         initializationStarted.current = true;
-        const baseUrl = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`;
+        const baseUrl = apiUrl('/plan_generations');
 
         async function initializePlan() {
             try {

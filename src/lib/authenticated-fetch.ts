@@ -1,4 +1,4 @@
-type GetToken = (options?: { skipCache?: boolean }) => Promise<string | null>;
+export type GetToken = (options?: { skipCache?: boolean }) => Promise<string | null>;
 
 export class SessionExpiredError extends Error {
     constructor() {

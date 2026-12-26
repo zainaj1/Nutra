@@ -1,8 +1,10 @@
 import { PageHeading } from '@/components/design/setup-chrome';
 import { GroceryRow } from '@/components/grocery-row';
 import colors from '@/constants/studio-colors.json';
+import { apiUrl } from '@/src/lib/api-client';
 import { authenticatedFetch, SessionExpiredError } from '@/src/lib/authenticated-fetch';
 import { loadPantry, type PantryResult } from '@/src/lib/pantry';
+import { firstParam } from '@/src/lib/route-params';
 import { useAuth, useClerk } from '@clerk/expo';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,7 +15,7 @@ type State = PantryResult | { kind: 'loading' } | { kind: 'no-plan' } | { kind: 
 
 export default function Plan() {
     const { generationId } = useLocalSearchParams<{ generationId?: string | string[] }>();
-    const planId = Array.isArray(generationId) ? generationId[0] : generationId;
+    const planId = firstParam(generationId);
     const { userId, isLoaded, isSignedIn } = useAuth();
     if (!isLoaded || !isSignedIn || !userId) return <ActivityIndicator accessibilityLabel="Loading session" color={colors.primary} />;
     // A user/plan change discards all previous results and pending UI updates.
@@ -41,7 +43,7 @@ function PantryContent({ planId }: { planId?: string }) {
             if (!selectedPlanId) {
                 // Opening the tab directly uses the current plan, refreshed on focus.
                 const response = await authenticatedFetch(tokenRef.current,
-                    `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/active_plan_generation`,
+                    apiUrl('/plan_generations/active_plan_generation'),
                     { signal: controller.signal });
                 if (response.status === 401) throw new SessionExpiredError();
                 if (response.status === 404 || response.status === 204) return { kind: 'no-plan' };

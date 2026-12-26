@@ -1,7 +1,9 @@
 import GlassSurface from '@/components/design/glass-surface';
 import { SetupFooter } from '@/components/design/setup-chrome';
 import setupColors from '@/constants/studio-colors.json';
+import { apiUrl } from '@/src/lib/api-client';
 import { fileStorage } from '@/src/lib/file-storage';
+import { firstParam } from '@/src/lib/route-params';
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,17 +26,14 @@ export default function FinalizePlan() {
     const [isSaving, setIsSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
     const { getToken, isLoaded } = useAuth()
-    const getParamValue = (value: string | string[] | undefined) => (
-        Array.isArray(value) ? value[0] : value
-    );
 
-    const activityLevel = getParamValue(params.activityLevel) as ActivityLevel;
-    const gender = getParamValue(params.gender) as Gender;
-    const height = Number(getParamValue(params.height));
-    const age = Number(getParamValue(params.age));
-    const goalWeight = Number(getParamValue(params["goal-weight"]));
-    const weight = Number(getParamValue(params.weight));
-    const pace = Number(getParamValue(params.pace));
+    const activityLevel = firstParam(params.activityLevel) as ActivityLevel;
+    const gender = firstParam(params.gender) as Gender;
+    const height = Number(firstParam(params.height));
+    const age = Number(firstParam(params.age));
+    const goalWeight = Number(firstParam(params["goal-weight"]));
+    const weight = Number(firstParam(params.weight));
+    const pace = Number(firstParam(params.pace));
 
     const userData: User = {
         activityLevel,
@@ -69,7 +68,7 @@ export default function FinalizePlan() {
 
     async function submitPlan() {
         const token = await getToken()
-        const res = await fetch(`https://${process.env.EXPO_PUBLIC_ADDRESS}/api/user_macros`, {
+        const res = await fetch(apiUrl('/user_macros'), {
             headers: {
                 Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json',

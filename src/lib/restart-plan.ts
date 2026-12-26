@@ -1,4 +1,5 @@
-import { authenticatedFetch, SessionExpiredError } from './authenticated-fetch';
+import { apiUrl } from './api-client';
+import { authenticatedFetch, SessionExpiredError, type GetToken } from './authenticated-fetch';
 import { fileStorage } from './file-storage';
 import { startNewPlanIntent } from './plan-creation-intent';
 import { clearRecipeCards } from './recipe-sync';
@@ -6,11 +7,11 @@ import { clearRecipeCards } from './recipe-sync';
 const pending = new Map<string, Promise<void>>();
 
 /** Clear the server first; a rejected delete must not discard the local plan. */
-export function restartPlan(userId: string, getToken: Parameters<typeof authenticatedFetch>[0]): Promise<void> {
+export function restartPlan(userId: string, getToken: GetToken): Promise<void> {
     const existing = pending.get(userId);
     if (existing) return existing;
     const request = (async () => {
-        const baseUrl = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`;
+        const baseUrl = apiUrl('/plan_generations');
         const response = await authenticatedFetch(getToken, baseUrl, { method: 'DELETE' });
         if (response.status === 401) throw new SessionExpiredError();
         if (!response.ok) throw new Error('Could not restart your plan. Please try again.');

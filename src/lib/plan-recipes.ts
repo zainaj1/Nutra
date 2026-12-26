@@ -1,4 +1,6 @@
-import { authenticatedFetch } from './authenticated-fetch';
+import { apiUrl } from './api-client';
+import { authenticatedFetch, SessionExpiredError, type GetToken } from './authenticated-fetch';
+import { isNonnegativeNumber, isObject } from './type-guards';
 
 export type Macros = {
     protein: number;
@@ -19,14 +21,6 @@ export type Recipe = {
     instructions: { step: number; description: string }[];
     image: string;
 };
-
-function isObject(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null;
-}
-
-function isNonnegativeNumber(value: unknown): value is number {
-    return typeof value === 'number' && Number.isFinite(value) && value >= 0;
-}
 
 function isMacros(value: unknown): value is Macros {
     return isObject(value) && isNonnegativeNumber(value.protein) && isNonnegativeNumber(value.fat)
@@ -53,20 +47,17 @@ function validGenerationId(value: unknown): string | null {
     return value.trim();
 }
 
-export async function loadHomeRecipes(getToken: Parameters<typeof authenticatedFetch>[0], requestedPlanId?: string) {
+export async function loadHomeRecipes(getToken: GetToken, requestedPlanId?: string) {
     const notSetup = { planSetup: false, recipes: [] as Recipe[], generationId: null as string | null };
-    const baseUrl = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations`;
+    const baseUrl = apiUrl('/plan_generations');
     let generationId = validGenerationId(requestedPlanId);
 
     if (!generationId) {
         const activePlanResponse = await authenticatedFetch(getToken, `${baseUrl}/active_plan_generation`);
         // This endpoint uses 404 to mean the signed-in user has no active plan.
         if (activePlanResponse.status === 404) return notSetup;
-        if (!activePlanResponse.ok) {
-            throw new Error(activePlanResponse.status === 401
-                ? 'Your session has expired. Please sign in again.'
-                : 'Could not load your meal plan. Please reload the app to try again.');
-        }
+        if (activePlanResponse.status === 401) throw new SessionExpiredError();
+        if (!activePlanResponse.ok) throw new Error('Could not load your meal plan. Please reload the app to try again.');
         const activePlan: unknown = activePlanResponse.status === 204 ? null : await activePlanResponse.json();
         generationId = isObject(activePlan) ? validGenerationId(activePlan.generation_id) : null;
         if (!generationId) return notSetup;
@@ -79,11 +70,8 @@ export async function loadHomeRecipes(getToken: Parameters<typeof authenticatedF
         // The plan may have been removed between active-plan lookup and recipe fetch.
         if ((error?.detail ?? error?.reason) === 'Plan generation not found') return notSetup;
     }
-    if (!response.ok) {
-        throw new Error(response.status === 401
-            ? 'Your session has expired. Please sign in again.'
-            : 'Could not load your recipes. Please reload the app to try again.');
-    }
+    if (response.status === 401) throw new SessionExpiredError();
+    if (!response.ok) throw new Error('Could not load your recipes. Please reload the app to try again.');
     const data: unknown = response.status === 204 ? null : await response.json();
     if (data === null) return notSetup;
     if (!Array.isArray(data) || !data.every(isRecipe)) {

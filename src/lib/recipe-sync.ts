@@ -1,3 +1,4 @@
+import type { GetToken } from './authenticated-fetch';
 import { loadHomeRecipes } from './plan-recipes';
 
 type RecipeSnapshot = Awaited<ReturnType<typeof loadHomeRecipes>>;
@@ -35,7 +36,7 @@ export function clearRecipeCards(userId: string): void {
 }
 
 /** Manual sync always asks for the signed-in user's current backend plan. */
-export function syncRecipes(userId: string, getToken: Parameters<typeof loadHomeRecipes>[0]): Promise<RecipeSnapshot> {
+export function syncRecipes(userId: string, getToken: GetToken): Promise<RecipeSnapshot> {
     const existing = pending.get(userId);
     if (existing) return existing;
     const revision = revisions.get(userId) ?? 0;
