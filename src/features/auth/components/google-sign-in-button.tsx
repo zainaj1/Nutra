@@ -1,51 +1,34 @@
-import { useSignInWithGoogle } from '@clerk/expo/google'
-import { Ionicons } from '@expo/vector-icons'
-import { useRouter } from 'expo-router'
-import { Alert, Platform, Text, TouchableOpacity, View } from 'react-native'
+import { useSignInWithGoogle } from '@clerk/expo/google';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
 
-interface GoogleSignInButtonProps {
-    onSignInComplete?: () => void
-    showDivider?: boolean
-}
+/** Both mean that the user closed the Google window. `-5` is the code on iOS. */
+const CANCELLED_CODES = ['SIGN_IN_CANCELLED', '-5'];
 
-export default function GoogleSignInButton({
-    onSignInComplete,
-    showDivider = true,
-}: GoogleSignInButtonProps) {
-    const { startGoogleAuthenticationFlow } = useSignInWithGoogle()
-    const router = useRouter()
+export function GoogleSignInButton() {
+    const { startGoogleAuthenticationFlow } = useSignInWithGoogle();
+    const router = useRouter();
 
-    // Only render on iOS and Android
-    if (Platform.OS !== 'ios' && Platform.OS !== 'android') {
-        return null
-    }
+    if (Platform.OS !== 'ios' && Platform.OS !== 'android') return null;
 
-    const handleGoogleSignIn = async () => {
+    async function signInWithGoogle() {
         try {
-            const { createdSessionId, setActive } = await startGoogleAuthenticationFlow()
-
-            if (createdSessionId && setActive) {
-                await setActive({ session: createdSessionId })
-
-                if (onSignInComplete) {
-                    onSignInComplete()
-                } else {
-                    router.replace('/')
-                }
-            }
-        } catch (err: any) {
-            if (err.code === 'SIGN_IN_CANCELLED' || err.code === '-5') {
-                return
-            }
-
-            Alert.alert('Error', err.message || 'An error occurred during Google sign-in')
-            console.error('Sign in with Google error:', JSON.stringify(err, null, 2))
+            const { createdSessionId, setActive } = await startGoogleAuthenticationFlow();
+            if (!createdSessionId || !setActive) return;
+            await setActive({ session: createdSessionId });
+            router.replace('/');
+        } catch (error) {
+            const { code, message } = error as { code?: string; message?: string };
+            if (code && CANCELLED_CODES.includes(code)) return;
+            Alert.alert('Error', message || 'An error occurred during Google sign-in');
+            console.error('Google sign-in failed:', code, message);
         }
     }
 
     return (
         <TouchableOpacity
-            onPress={handleGoogleSignIn}
+            onPress={() => { void signInWithGoogle(); }}
             className="bg-white border-gray-300 rounded-xl py-4 px-4 mb-4 shadow-sm"
             activeOpacity={0.8}
         >
@@ -54,5 +37,5 @@ export default function GoogleSignInButton({
                 <Text className="text-lg ml-3 font-semibold text-gray-900"> Sign in with Google</Text>
             </View>
         </TouchableOpacity>
-    )
+    );
 }

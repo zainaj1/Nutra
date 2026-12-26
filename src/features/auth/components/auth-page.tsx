@@ -3,7 +3,7 @@ import { type PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function AuthPage({ children }: PropsWithChildren) {
+export function AuthPage({ children }: PropsWithChildren) {
     return <SafeAreaView style={styles.page}>
         <View pointerEvents="none" style={styles.halo} />
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

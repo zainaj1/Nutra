@@ -15,7 +15,7 @@ Behaviour and appearance stay the same unless a phase says otherwise. Decisions 
 - [x] 4. `recipes`
 - [x] 5. `plan`
 - [x] 6. `setup`
-- [ ] 7. `auth`
+- [x] 7. `auth`
 - [ ] 8. `settings`
 - [ ] 9. Styling and enforcement
 
@@ -229,7 +229,8 @@ accept keeps the recipe; accept and skip name the `recipe_id` on screen; a lost 
 - Add tests first for email-code verification and for navigation after success; neither is covered today.
 - Extract `finish-auth-navigation.ts` for the `finalize` callback, which exists three times, and hooks `use-sign-in-form`
   and `use-sign-up-form`.
-- Extract `auth-header`, `auth-text-field` and `verification-form`, shared by both screens.
+- Extract `auth-header` and `auth-text-field`, shared by both screens. The two verification screens look different, so each
+  keeps its own view.
 - Remove `isLoading`, which is always `false`, and the branches that depend on it.
 - Remove the debug logs here and in `(app)/_layout.tsx`. Some print whole Clerk sign-in objects.
 

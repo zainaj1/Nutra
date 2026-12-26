@@ -5,7 +5,6 @@ import { Stack } from 'expo-router';
 
 export default function Layout() {
     const { isLoaded, isSignedIn } = useAuth();
-    console.log("Is Signed In:", isSignedIn);
 
     if (!isLoaded) return <LoadingScreen />;
 

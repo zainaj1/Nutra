@@ -20,7 +20,7 @@ A refactor is in progress: `docs/refactor-plan.md`. Read its "Rules" and only th
 
 | Feature | Screens in `src/app/(app)/` | Logic |
 |---|---|---|
-| auth: sign in and sign up | `(auth)/` | in the screens |
+| auth: sign in and sign up | `(auth)/` | `src/features/auth/` |
 | setup: body metrics, goals, targets | `(tabs)/(setup)/user-*.tsx`, `setup-meals.tsx` | `src/features/setup/` |
 | plan: create a plan, accept or skip recipes | `(tabs)/(setup)/select-meals.tsx` | `src/features/plan/`; `src/lib/restart-plan.ts` |
 | recipes: Home and recipe details | `(tabs)/home.tsx` | `src/features/recipes/` |
