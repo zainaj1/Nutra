@@ -27,7 +27,7 @@ It needs the Nutra backend, which lives in a separate repository.
 | Command | What it does |
 |---|---|
 | `npm run check` | Type check, lint and tests |
-| `npm test -- __tests__/pantry.test.tsx` | One test file |
+| `npm test -- __tests__/pantry` | One test file |
 | `npm run screenshots -- <name>` | Saves every screen to `screenshots/<name>/` and lists those that differ from `screenshots/baseline/` |
 
 Screenshots use the web build with fake data, need Google Chrome, and never contact Clerk or the backend.

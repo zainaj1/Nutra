@@ -1,4 +1,4 @@
-import { groceryQuantity } from '../src/lib/grocery-quantity';
+import { groceryQuantity } from '../../src/features/pantry/domain/grocery-quantity';
 
 it.each([
     ['Tomato', 150, 'g', 'About 1 medium tomato'],

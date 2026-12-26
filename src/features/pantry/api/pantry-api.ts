@@ -1,6 +1,6 @@
-import { apiUrl } from './api-client';
-import { authenticatedFetch, SessionExpiredError, type GetToken } from './authenticated-fetch';
-import { isObject } from './type-guards';
+import { apiUrl } from '@/src/lib/api-client';
+import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
+import { isObject } from '@/src/lib/type-guards';
 
 export type GroceryItem = { name: string; quantity: number; unit: string };
 export type PantryResult =

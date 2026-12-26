@@ -1,5 +1,5 @@
-import { groceryQuantity } from '@/src/lib/grocery-quantity';
-import { type GroceryItem } from '@/src/lib/pantry';
+import { groceryQuantity } from '../domain/grocery-quantity';
+import { type GroceryItem } from '../api/pantry-api';
 import { Text, View } from 'react-native';
 
 export function GroceryRow({ item }: { item: GroceryItem }) {

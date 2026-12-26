@@ -7,7 +7,7 @@ Fractional counts round up for shopping; half an onion becomes **About 1 onion**
 This is a display transformation. API quantities, units, IDs, and individual rows
 remain intact, including duplicates. Nothing is persisted or added across rows.
 
-`src/lib/grocery-quantity.ts` contains the explicit ingredient rules and unit
+`src/features/pantry/domain/grocery-quantity.ts` contains the explicit ingredient rules and unit
 aliases. Gram, kilogram, ounce, and pound weights are accepted. Known count units
 and dozens are supported. Volume units, packages, unknown measures, and foods
 without a matching rule retain their original quantity. Even tiny positive
@@ -74,5 +74,5 @@ display formatter's responsibility.
 Run the formatter and UI checks with:
 
 ```sh
-npm test -- --preset jest-expo --runInBand --watchman=false __tests__/grocery-quantity.test.ts __tests__/pantry.test.tsx
+npm test -- __tests__/pantry
 ```

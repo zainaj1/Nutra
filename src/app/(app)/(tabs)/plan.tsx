@@ -1,9 +1,8 @@
 import { PageHeading } from '@/components/design/setup-chrome';
-import { GroceryRow } from '@/components/grocery-row';
 import colors from '@/constants/studio-colors.json';
+import { GroceryRow, loadPantry, type PantryResult } from '@/src/features/pantry';
 import { apiUrl } from '@/src/lib/api-client';
 import { authenticatedFetch, SessionExpiredError } from '@/src/lib/authenticated-fetch';
-import { loadPantry, type PantryResult } from '@/src/lib/pantry';
 import { firstParam } from '@/src/lib/route-params';
 import { useAuth, useClerk } from '@clerk/expo';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';

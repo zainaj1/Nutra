@@ -1,9 +1,9 @@
 import { useAuth, useClerk } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import { useLocalSearchParams } from 'expo-router';
-import Pantry from '../src/app/(app)/(tabs)/plan';
-import { authenticatedFetch, SessionExpiredError } from '../src/lib/authenticated-fetch';
-import { formatQuantity } from '../src/lib/pantry';
+import Pantry from '../../src/app/(app)/(tabs)/plan';
+import { authenticatedFetch, SessionExpiredError } from '../../src/lib/authenticated-fetch';
+import { formatQuantity } from '../../src/features/pantry/api/pantry-api';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -17,11 +17,11 @@ jest.mock('expo-router', () => ({
         React.useEffect(() => mockFocused ? callback() : undefined, [callback, mockFocused]);
     },
 }));
-jest.mock('../src/lib/authenticated-fetch', () => ({
-    ...jest.requireActual('../src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
+jest.mock('../../src/lib/authenticated-fetch', () => ({
+    ...jest.requireActual('../../src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('../components/design/glass-surface', () => ({ __esModule: true, default: ({ children }: any) => children }));
+jest.mock('../../components/design/glass-surface', () => ({ __esModule: true, default: ({ children }: any) => children }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: any) => children }));
 
 const getToken = jest.fn();
@@ -176,6 +176,19 @@ it.each(['401', 'token', 'status-401'])('uses the existing Clerk sign-out flow f
     await waitFor(() => expect(screen.getByText(/Your session has expired/)).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'Sign in again' }));
     expect(useClerk().signOut).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith('/');
+});
+
+it('lets the user try again when signing out fails', async () => {
+    const signOut = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
+    jest.mocked(useClerk).mockReturnValue({ signOut } as never);
+    jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({}, 401));
+    const screen = await render(<Pantry />);
+    await waitFor(() => expect(screen.getByText(/Your session has expired/)).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in again' }));
+    await waitFor(() => expect(screen.getByText('Could not end your session. Please try signing in again.')).toBeTruthy());
+    expect(mockReplace).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in again' }));
     expect(mockReplace).toHaveBeenCalledWith('/');
 });
 

@@ -1,4 +1,4 @@
-import { formatQuantity, type GroceryItem } from './pantry';
+import { formatQuantity, type GroceryItem } from '../api/pantry-api';
 
 type ItemRule = {
     singular: string;
