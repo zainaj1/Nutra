@@ -17,15 +17,22 @@ function isCompletedPlan(plan: any): boolean {
         : !!plan && plan.accepted_recipe_count >= plan.required_recipe_count;
 }
 
+// Backend errors whose own explanation is too technical to show.
+const ERROR_MESSAGES = new Map([
+    ['idempotency_key_conflict', 'This request key was already used with different requirements. Please start a new plan.'],
+    ['candidate_generation_failed', 'We couldn’t create a recipe this time. Please try again shortly.'],
+    ['batch_allocation_conflict', 'This recipe no longer fits your plan’s nutrition targets. Skip it to get another one.'],
+]);
+
 async function responseError(response: Response, fallback: string) {
     if (response.status === 401) return 'Your session has expired. Please sign in again.';
     // APIs may return JSON errors, validation arrays, or a non-JSON error page.
     try {
         const body = await response.json();
-        if (response.status === 409 && body.error === 'idempotency_key_conflict') {
-            return 'This request key was already used with different requirements. Please start a new plan.';
-        }
-        const detail = body.detail ?? body.message ?? body.error;
+        const knownMessage = ERROR_MESSAGES.get(body.error);
+        if (knownMessage) return knownMessage;
+        // body.error is a code for the app, never text for the user.
+        const detail = body.detail ?? body.message ?? (response.status < 500 ? body.reason : undefined);
         if (typeof detail === 'string' && detail.trim()) return detail;
         if (Array.isArray(detail)) {
             const messages = detail

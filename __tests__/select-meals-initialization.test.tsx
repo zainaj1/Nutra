@@ -208,7 +208,7 @@ it('persists the creation key before sending and reuses it after a failed reques
         return keys.length === 1 ? response({ error: 'unavailable' }, 503) : response(plan, 201);
     });
     const first = await render(<SelectMeals />);
-    await waitFor(() => expect(first.getByText('unavailable')).toBeTruthy());
+    await waitFor(() => expect(first.getByText(/temporarily unavailable/)).toBeTruthy());
     await first.unmount();
     const second = await render(<SelectMeals />);
     await waitFor(() => expect(second.getByText('Chicken')).toBeTruthy());
@@ -264,4 +264,31 @@ it('does not send a creation request until an asynchronous key save completes', 
     expect(authenticatedFetch).not.toHaveBeenCalled();
     await act(async () => { finish(); });
     await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+});
+
+it.each([
+    ['a failed generation', 502, { error: 'candidate_generation_failed', reason: 'Generation did not produce a valid recipe.' },
+        'We couldn’t create a recipe this time. Please try again shortly.'],
+    ['an explained request error', 409, { error: 'plan_completed', reason: 'Plan generation is already completed' },
+        'Plan generation is already completed'],
+    ['an unknown server error', 500, { error: 'internal_failure', reason: 'Traceback' },
+        'The recipe service is temporarily unavailable. Please try again shortly.'],
+    ['a code without an explanation', 400, { error: 'bad_input' }, 'Could not load your recipe.'],
+])('shows a readable message for %s', async (_label, status, body, message) => {
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) =>
+        url.endsWith('/candidates') ? response(body, status) : response(plan));
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(screen.getByText(message)).toBeTruthy());
+    expect(screen.queryByText(body.error)).toBeNull();
+});
+
+it('explains how to replace a recipe that no longer fits the plan', async () => {
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (url.endsWith('/accept')) return response({ error: 'batch_allocation_conflict', reason: 'Reserved protein allocation' }, 409);
+        return response(url.endsWith('/candidates') ? recipe : plan);
+    });
+    const screen = await render(<SelectMeals />);
+    await fireEvent.press(await waitFor(() => screen.getByRole('button', { name: 'Accept recipe' })));
+    await waitFor(() => expect(screen.getByText(/no longer fits your plan’s nutrition targets/)).toBeTruthy());
+    expect(screen.queryByText('batch_allocation_conflict')).toBeNull();
 });
