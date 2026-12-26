@@ -413,3 +413,10 @@ it('clears a skipped recipe while its replacement is still being prepared', asyn
     expect(screen.queryByText('Chicken')).toBeNull();
     expect(screen.getByText('Try again')).toBeTruthy();
 });
+
+it('explains a lost connection when the screen opens', async () => {
+    jest.mocked(authenticatedFetch).mockRejectedValue(new TypeError('Network request failed'));
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(screen.getByText('Could not connect to the recipe service. Check your connection and try again.')).toBeTruthy());
+    expect(screen.queryByText('Network request failed')).toBeNull();
+});

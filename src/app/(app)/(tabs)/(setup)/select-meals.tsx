@@ -276,7 +276,9 @@ function SelectMealsContent() {
                 setNeedsRecipe(false);
             } catch (error) {
                 // Keep the guard set: failures require user action, never a render retry.
-                setRecipeError(error instanceof Error ? error.message : 'Could not load your recipes.');
+                setRecipeError(error instanceof TypeError
+                    ? 'Could not connect to the recipe service. Check your connection and try again.'
+                    : error instanceof Error ? error.message : 'Could not load your recipes.');
             }
         }
         void initializePlan();
