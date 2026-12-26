@@ -39,6 +39,9 @@ yarn-error.*
 
 app-example
 
+# npm run screenshots
+/screenshots/
+
 # generated native folders
 /ios
 /android
