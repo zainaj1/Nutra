@@ -18,7 +18,6 @@ jest.mock('react-native-safe-area-context', () => ({
     SafeAreaProvider: ({ children }: any) => children,
     SafeAreaView: ({ children }: any) => children,
 }));
-jest.mock('../src/app/(app)/domain/setup-theme', () => ({ setupColors: { primary: '#000' } }), { virtual: true });
 const mockContinueButton = jest.fn((_props: unknown) => null);
 jest.mock('../src/app/(app)/(tabs)/(setup)/components/setup-continue-button', () => (props: unknown) => mockContinueButton(props), { virtual: true });
 jest.mock('@/src/lib/authenticated-fetch', () => ({

@@ -97,9 +97,8 @@ Clerk sign-out followed by the existing sign-in routing flow.
 
 Setup, authentication, Plan, and Settings follow the supplied Figma Make design:
 forest green, warm off-white backgrounds, sage selections, rounded cards, and
-segmented setup progress. They use the `studio` palette in
-`constants/studio-colors.json`. Home still takes its background and wave icon colours
-from an older palette, which the refactor plan removes.
+segmented setup progress. `constants/studio-colors.json` is the only colour palette; use it
+through the `studio-*` Tailwind classes.
 
 `components/design/glass-surface.tsx` provides small glass surfaces for setup
 navigation, the Continue area, recipe labels, and account controls. It uses

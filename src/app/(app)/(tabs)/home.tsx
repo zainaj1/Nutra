@@ -1,4 +1,5 @@
 import { RecipeCard, RecipeDetails } from '@/components/recipe-card';
+import colors from '@/constants/studio-colors.json';
 import { startNewPlanIntent } from '@/src/lib/plan-creation-intent';
 import { loadHomeRecipes, type Recipe } from '@/src/lib/plan-recipes';
 import { getLatestRecipeSync, subscribeToRecipeSync } from '@/src/lib/recipe-sync';
@@ -11,7 +12,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import InfoTips from '../../components/info-tips';
-import { setupColors } from '../domain/setup-theme';
 
 
 cssInterop(LinearGradient, {
@@ -106,7 +106,7 @@ function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
 
     return (
         <SafeAreaProvider>
-            <SafeAreaView className="flex-1 bg-setup-cream">
+            <SafeAreaView className="flex-1 bg-studio-cream">
                 <ScrollView
                     className="flex-1"
                     contentContainerClassName="px-5 pt-2 pb-4"
@@ -120,7 +120,7 @@ function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
                             <Text className='text-2xl font-bold'> Good Morning {userName}</Text>
                             <Ionicons
                                 name="hand-right"
-                                color={setupColors.yellow}
+                                color={colors.yellow}
                                 size={24}
                             ></Ionicons>
                         </View>
