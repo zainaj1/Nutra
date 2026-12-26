@@ -1,5 +1,5 @@
 import { restartPlan } from '../src/lib/restart-plan';
-import { syncRecipes } from '../src/lib/recipe-sync';
+import { syncRecipes } from '../src/features/recipes/api/recipe-sync';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import React from 'react';
@@ -8,7 +8,7 @@ import Settings from '../src/app/(app)/(tabs)/settings';
 
 jest.mock('../src/lib/restart-plan', () => ({ restartPlan: jest.fn() }));
 const mockReset = jest.fn();
-jest.mock('../src/lib/recipe-sync', () => ({ syncRecipes: jest.fn() }));
+jest.mock('../src/features/recipes/api/recipe-sync', () => ({ syncRecipes: jest.fn() }));
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useClerk: jest.fn(), useUser: jest.fn() }));

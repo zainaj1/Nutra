@@ -1,7 +1,7 @@
-import { loadHomeRecipes } from '../src/lib/plan-recipes';
-import { clearRecipeCards, subscribeToRecipeSync, syncRecipes } from '../src/lib/recipe-sync';
+import { loadHomeRecipes } from '../../src/features/recipes/api/recipes-api';
+import { clearRecipeCards, subscribeToRecipeSync, syncRecipes } from '../../src/features/recipes/api/recipe-sync';
 
-jest.mock('../src/lib/plan-recipes', () => ({ loadHomeRecipes: jest.fn() }));
+jest.mock('../../src/features/recipes/api/recipes-api', () => ({ loadHomeRecipes: jest.fn() }));
 const empty = { recipes: [], generationId: null, planSetup: false };
 beforeEach(() => jest.resetAllMocks());
 

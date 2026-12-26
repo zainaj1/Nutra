@@ -1,21 +1,21 @@
-import { syncRecipes } from '../src/lib/recipe-sync';
+import { syncRecipes } from '../../src/features/recipes/api/recipe-sync';
 import { useAuth, useUser } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import { useLocalSearchParams } from 'expo-router';
 import React, { Activity } from 'react';
-import Home from '../src/app/(app)/(tabs)/home';
-import { authenticatedFetch } from '../src/lib/authenticated-fetch';
-import { startNewPlanIntent } from '../src/lib/plan-creation-intent';
-import { type Recipe } from '../src/lib/plan-recipes';
+import Home from '../../src/app/(app)/(tabs)/home';
+import { authenticatedFetch } from '../../src/lib/authenticated-fetch';
+import { startNewPlanIntent } from '../../src/lib/plan-creation-intent';
+import { type Recipe } from '../../src/features/recipes/api/recipes-api';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useUser: jest.fn() }));
 jest.mock('expo-router', () => ({ useLocalSearchParams: jest.fn(), useRouter: () => ({ replace: mockReplace, push: mockPush }) }));
-jest.mock('../src/lib/authenticated-fetch', () => ({
-    ...jest.requireActual('../src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
+jest.mock('../../src/lib/authenticated-fetch', () => ({
+    ...jest.requireActual('../../src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
 }));
-jest.mock('../src/lib/plan-creation-intent', () => ({ startNewPlanIntent: jest.fn() }));
+jest.mock('../../src/lib/plan-creation-intent', () => ({ startNewPlanIntent: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({
     SafeAreaProvider: ({ children }: any) => children,

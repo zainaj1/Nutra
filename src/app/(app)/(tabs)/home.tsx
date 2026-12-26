@@ -1,9 +1,9 @@
-import { RecipeCard, RecipeDetails } from '@/components/recipe-card';
 import colors from '@/constants/studio-colors.json';
+import {
+    getLatestRecipeSync, InfoTip, loadHomeRecipes, RecipeCard, RecipeDetails, subscribeToRecipeSync, type Recipe,
+} from '@/src/features/recipes';
 import { apiUrl } from '@/src/lib/api-client';
 import { startNewPlanIntent } from '@/src/lib/plan-creation-intent';
-import { loadHomeRecipes, type Recipe } from '@/src/lib/plan-recipes';
-import { getLatestRecipeSync, subscribeToRecipeSync } from '@/src/lib/recipe-sync';
 import { useAuth, useUser } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,7 +12,6 @@ import { cssInterop } from 'nativewind';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import InfoTips from '../../components/info-tips';
 
 
 cssInterop(LinearGradient, {
@@ -188,25 +187,25 @@ function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
 
                             <Text className='text-lg text-gray-600 mb-5'> What you&apos;ll get </Text>
                             <View className='flex-col gap-2'>
-                                <InfoTips
+                                <InfoTip
                                     label="Personalized Macros"
                                     description="Calorie and nutrient targets based on your body and goals"
                                     icon="golf-outline"
                                     color="red"
                                 />
-                                <InfoTips
+                                <InfoTip
                                     label="Custom recipes"
                                     description="Handpicked meals that match your taste and dietary needs"
                                     icon="fast-food-outline"
                                     color="black"
                                 />
-                                <InfoTips
+                                <InfoTip
                                     label="Grocery list"
                                     description="Automated weekly shopping list synced to your plan"
                                     icon="list-outline"
                                     color="grey"
                                 />
-                                <InfoTips
+                                <InfoTip
                                     label="Progress tracking"
                                     description="Daily check-ins to keep you on track toward your goal"
                                     icon="bar-chart-outline"

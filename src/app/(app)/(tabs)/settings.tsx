@@ -2,7 +2,7 @@ import GlassSurface from '@/components/design/glass-surface';
 import { PageHeading } from '@/components/design/setup-chrome';
 import colors from '@/constants/studio-colors.json';
 import { restartPlan } from '@/src/lib/restart-plan';
-import { syncRecipes } from '@/src/lib/recipe-sync';
+import { syncRecipes } from '@/src/features/recipes';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
 import type { NavigationProp } from 'expo-router/react-navigation';
 import { Ionicons } from '@expo/vector-icons';

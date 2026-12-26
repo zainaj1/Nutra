@@ -1,5 +1,5 @@
-import type { GetToken } from './authenticated-fetch';
-import { loadHomeRecipes } from './plan-recipes';
+import type { GetToken } from '@/src/lib/authenticated-fetch';
+import { loadHomeRecipes } from './recipes-api';
 
 type RecipeSnapshot = Awaited<ReturnType<typeof loadHomeRecipes>>;
 type Listener = (snapshot: RecipeSnapshot) => void;

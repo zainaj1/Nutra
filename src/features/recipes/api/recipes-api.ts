@@ -1,7 +1,7 @@
 import { loadActivePlanId, parsePlanId } from '@/src/features/plan';
-import { apiUrl } from './api-client';
-import { authenticatedFetch, SessionExpiredError, type GetToken } from './authenticated-fetch';
-import { isNonnegativeNumber, isObject } from './type-guards';
+import { apiUrl } from '@/src/lib/api-client';
+import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
+import { isNonnegativeNumber, isObject } from '@/src/lib/type-guards';
 
 export type Macros = {
     protein: number;

@@ -2,7 +2,7 @@ import { apiUrl } from './api-client';
 import { authenticatedFetch, SessionExpiredError, type GetToken } from './authenticated-fetch';
 import { fileStorage } from './file-storage';
 import { startNewPlanIntent } from './plan-creation-intent';
-import { clearRecipeCards } from './recipe-sync';
+import { clearRecipeCards } from '@/src/features/recipes';
 
 const pending = new Map<string, Promise<void>>();
 

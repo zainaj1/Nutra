@@ -1,4 +1,4 @@
-import { type Macros, type Recipe } from '@/src/lib/plan-recipes';
+import { type Macros, type Recipe } from '../api/recipes-api';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
