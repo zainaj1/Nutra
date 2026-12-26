@@ -1,10 +1,10 @@
 import { PageHeading, SetupFooter } from '@/components/design/setup-chrome';
+import { LoadingScreen } from '@/components/loading-screen';
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
-    ActivityIndicator,
     ScrollView,
     Text,
     View
@@ -44,12 +44,7 @@ export default function UserGoals() {
 
     const canContinue = goalWeight !== null && goalWeight !== '' && pace !== null;
 
-    if (!isLoaded) {
-        return (<View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color={setupColors.primary} />
-        </View>
-        )
-    }
+    if (!isLoaded) return <LoadingScreen />;
 
     return (
         <SafeAreaProvider>

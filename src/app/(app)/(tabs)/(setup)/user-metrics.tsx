@@ -1,15 +1,14 @@
 import { PageHeading, SetupFooter } from '@/components/design/setup-chrome';
+import { LoadingScreen } from '@/components/loading-screen';
 import { useAuth } from '@clerk/expo';
 import { useState } from 'react';
 import {
-    ActivityIndicator,
     ScrollView,
     Text,
     View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import setupColors from '@/constants/studio-colors.json';
 import ActivityButton from './components/activity-button';
 import GenderButton from './components/gender-button';
 import HeightPicker from './components/height-picker';
@@ -49,13 +48,7 @@ export default function UserMetrics() {
         age !== null &&
         age !== '';
 
-    if (!isLoaded) {
-        return (
-            <View className="flex-1 items-center justify-center bg-studio-cream">
-                <ActivityIndicator size="large" color={setupColors.primary} />
-            </View>
-        );
-    }
+    if (!isLoaded) return <LoadingScreen />;
 
     return (
         <SafeAreaProvider>

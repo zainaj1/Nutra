@@ -1,5 +1,6 @@
 import GlassSurface from '@/components/design/glass-surface';
 import { SetupFooter } from '@/components/design/setup-chrome';
+import { LoadingScreen } from '@/components/loading-screen';
 import setupColors from '@/constants/studio-colors.json';
 import { apiUrl } from '@/src/lib/api-client';
 import { fileStorage } from '@/src/lib/file-storage';
@@ -9,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import SetupContinueButton from './components/setup-continue-button';
 import TargetDivider from './components/target-divider';
@@ -51,12 +52,7 @@ export default function FinalizePlan() {
     const userPlan = UserPlan.from(userData, userGoal);
 
     const warningMessage = "Please note, you should consult with a healthcare professional or registered dietitian before making any significant changes to your diet or exercise routine."
-    if (!isLoaded) {
-        return (<View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color={setupColors.primary} />
-        </View>
-        )
-    }
+    if (!isLoaded) return <LoadingScreen />;
 
     async function savePlan() {
         await fileStorage.write('user-plan.json', JSON.stringify({

@@ -10,7 +10,7 @@ Behaviour and appearance stay the same unless a phase says otherwise. Decisions 
 
 - [x] 0. Safety net and orientation
 - [x] 1. Delete dead code
-- [ ] 2. Shared foundation
+- [x] 2. Shared foundation
 - [ ] 3. `pantry`
 - [ ] 4. `recipes`
 - [ ] 5. `plan`
@@ -113,17 +113,18 @@ Add only what later phases use. Each piece gets a direct test.
 
 | New file | Contents | Replaces |
 |---|---|---|
-| `src/lib/api-client.ts` | `apiUrl(path)`, exported `GetToken`, `readApiError(response, fallback)` returning `{ code, message }` | 10 host strings; `readError` in `select-meals.tsx` |
+| `src/lib/api-client.ts` | `apiUrl(path)`, `readApiError(response, texts)` returning `{ code, message }` (`GetToken` is exported from `authenticated-fetch.ts`) | 10 host strings; `readError` in `select-meals.tsx` |
 | `src/lib/route-params.ts` | `firstParam(value)` | two copies of `getParamValue`, inline copy in `plan.tsx` |
 | `src/lib/type-guards.ts` | `isObject`, `isNonnegativeNumber` | private copies in `plan-recipes.ts`, inline checks in `pantry.ts` |
 | `components/loading-screen.tsx` | full-screen spinner | copies in `(app)/_layout`, `user-metrics`, `user-goals`, `user-plan` |
-| `components/error-notice.tsx` | red alert with an optional action button | copies in `select-meals`, `home` |
+| `components/error-notice.tsx` | red alert with an optional action button | copy in `select-meals`; Home's looks different, see phase 4 |
 
 - **Merge the palettes, in its own commit.** In `home.tsx`, change `bg-setup-cream` to `bg-studio-cream` and take the wave
   icon's yellow from `studio-colors.json`. Then delete `src/app/(app)/domain/` and every `tailwind.config.js` colour built
   from `setupColors`, after searching for any class that uses them. Remove the `setup-theme` mock from
   `select-meals-initialization.test.tsx`, and the README sentence about Home's older palette.
   Visible change on Home: background `#FCFBF9` to `#fafaf7`, wave icon `#F4C84A` to `#f59e0b`.
+- `LoadingScreen` gives the app's first loading screen the green spinner and cream background; its spinner was blue.
 - Keep `authenticatedFetch` as it is. `SessionExpiredError` becomes the only source of the session-expired text.
 - `readApiError` keeps today's rules: never display a code, ignore `reason` on 5xx. Error text specific to one feature
   stays in that feature and is passed in.
@@ -162,6 +163,8 @@ from `setup-theme` is gone.
 | `HomeContent` in `home.tsx` | `hooks/use-home-recipes.ts`, `hooks/use-start-plan.ts`, `components/{home-header,recipe-list,no-plan-intro}.tsx` |
 
 - Put `Macros` and its guard in `features/plan/types.ts`, since `recipes` may import `plan` but not the reverse.
+- **Proposed, not yet agreed:** use `ErrorNotice` for Home's error box. This adds the alert icon and tightens its spacing
+  slightly. Without agreement, keep Home's box as it is.
 - Name the snapshot type (`HomeRecipes`) instead of repeating `Awaited<ReturnType<typeof loadHomeRecipes>>`.
 - The sync ordering in `HomeContent`'s effect is subtle. Move it whole; `home-recipes.test.tsx` covers it.
 

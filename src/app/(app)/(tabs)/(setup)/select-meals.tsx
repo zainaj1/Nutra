@@ -1,5 +1,6 @@
 import CandidatePreview from '@/components/design/candidate-preview';
 import { SetupFooter } from '@/components/design/setup-chrome';
+import { ErrorNotice } from '@/components/error-notice';
 import setupColors from '@/constants/studio-colors.json';
 import { apiUrl, readApiError } from '@/src/lib/api-client';
 import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
@@ -265,6 +266,7 @@ function SelectMealsContent() {
         void initializePlan();
     }, [isLoaded, isSignedIn, userId, getToken, cookDayCount, people, meals, generationId]);
 
+    const canRetry = needsRefresh || needsRecipe;
 
     return (
         <SafeAreaProvider>
@@ -342,37 +344,17 @@ function SelectMealsContent() {
                         )
                     }
                     {recipeError && (
-                        <View
-                            accessibilityRole="alert"
-                            accessibilityLiveRegion="polite"
-                            className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4"
-                        >
-                            <View className="flex-row items-center gap-2 mb-2">
-                                <Ionicons name="alert-circle-outline" size={22} color="#b91c1c" />
-                                <Text className="font-semibold text-red-800">Could not complete your request</Text>
-                            </View>
-                            <Text className="text-red-800">{recipeError}</Text>
-                            {needsRefresh ? (
-                                <TouchableOpacity
-                                    accessibilityRole="button"
-                                    disabled={isUpdatingRecipe}
-                                    onPress={retryRefresh}
-                                    className="mt-3 self-start rounded-xl bg-red-100 px-4 py-3"
-                                >
-                                    <Text className="font-semibold text-red-800">Refresh plan</Text>
-                                </TouchableOpacity>
-                            ) : needsRecipe ? (
-                                <TouchableOpacity
-                                    accessibilityRole="button"
-                                    disabled={isUpdatingRecipe}
-                                    onPress={retryRecipe}
-                                    className="mt-3 self-start rounded-xl bg-red-100 px-4 py-3"
-                                >
-                                    <Text className="font-semibold text-red-800">Try again</Text>
-                                </TouchableOpacity>
-                            ) : currentRecipe ? (
-                                <Text className="mt-2 text-red-800">Your recipe is still here. You can try accepting or rejecting it again.</Text>
-                            ) : null}
+                        <View className="mt-4">
+                            <ErrorNotice
+                                title="Could not complete your request"
+                                message={recipeError}
+                                action={canRetry ? {
+                                    label: needsRefresh ? 'Refresh plan' : 'Try again',
+                                    onPress: needsRefresh ? retryRefresh : retryRecipe,
+                                    disabled: isUpdatingRecipe,
+                                } : undefined}
+                                hint={!canRetry && currentRecipe ? 'Your recipe is still here. You can try accepting or rejecting it again.' : undefined}
+                            />
                         </View>
                     )}
                 </ScrollView>
