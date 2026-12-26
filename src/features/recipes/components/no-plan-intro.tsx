@@ -22,7 +22,7 @@ export function NoPlanIntro({ onStart }: { onStart: () => void }) {
             <LinearGradient
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                colors={['#3d7b50', '#5a9e6f']}
+                colors={[colors.primary, colors.primaryLight]}
                 className="flex-col w-full rounded-2xl items-start gap-4 px-5 py-5 mb-4"
             >
                 <Text className="font-bold text-white/70 text-base">Ready to start?</Text>

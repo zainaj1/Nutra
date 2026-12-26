@@ -37,15 +37,19 @@ export default function GlassSurface({ children, style }: PropsWithChildren<{ st
     return (
         <View style={[styles.surface, style]}>
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-                {nativeGlass ? (
-                    <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="regular" colorScheme="light" tintColor="#edf5ef33" />
-                ) : !reduceTransparency && Platform.OS !== 'android' ? (
-                    <BlurView style={StyleSheet.absoluteFill} tint="light" intensity={48} />
-                ) : <View style={[StyleSheet.absoluteFill, styles.solid]} />}
+                <GlassBackground nativeGlass={nativeGlass} canBlur={!reduceTransparency && Platform.OS !== 'android'} />
             </View>
             {children}
         </View>
     );
+}
+
+function GlassBackground({ nativeGlass, canBlur }: { nativeGlass: boolean; canBlur: boolean }) {
+    if (nativeGlass) {
+        return <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="regular" colorScheme="light" tintColor="#edf5ef33" />;
+    }
+    if (canBlur) return <BlurView style={StyleSheet.absoluteFill} tint="light" intensity={48} />;
+    return <View style={[StyleSheet.absoluteFill, styles.solid]} />;
 }
 
 const styles = StyleSheet.create({

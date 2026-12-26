@@ -1,10 +1,11 @@
+import colors from '@/constants/studio-colors.json';
 import GlassSurface from '@/components/design/glass-surface';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
 export function PlanHero({ calories }: { calories: number }) {
     return (
-        <LinearGradient colors={['#3d7b50', '#5a9e6f']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <LinearGradient colors={[colors.primary, colors.primaryLight]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
             <View pointerEvents="none" style={styles.orb} />
             <Text className="text-white/70 text-xs font-bold tracking-widest uppercase mb-3">Your personal plan</Text>
             <Text accessibilityRole="header" className="text-white text-3xl font-bold mb-2">Ready to go.</Text>

@@ -1,8 +1,9 @@
+import colors from '@/constants/studio-colors.json';
 import type { SignInForm } from '../hooks/use-sign-in-form';
 import { AuthCard } from './auth-card';
 import { AuthTextField, FieldError } from './auth-text-field';
 
-const PLACEHOLDER_COLOR = '#9CA3AF';
+const PLACEHOLDER_COLOR = colors.gray;
 
 export function SignInFields({ form }: { form: SignInForm }) {
     return (

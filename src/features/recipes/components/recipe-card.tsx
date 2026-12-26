@@ -1,3 +1,4 @@
+import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -11,7 +12,7 @@ export function RecipeCard({ recipe, onPress }: { recipe: Recipe; onPress: () =>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View recipe: ${recipe.name}`}
             accessibilityHint="Opens ingredients, nutrition, and cooking instructions" activeOpacity={0.85}
             onPress={onPress} style={styles.card}>
-            <LinearGradient colors={['#3d7b50', '#5a9e6f']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardHeader}>
+            <LinearGradient colors={[colors.primary, colors.primaryLight]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardHeader}>
                 <View style={styles.cardCopy}>
                     <Text style={styles.badge}>{mealLabel(recipe.meal_slot)}</Text>
                     <Text style={styles.cardTitle}>{recipe.name}</Text>
@@ -22,19 +23,19 @@ export function RecipeCard({ recipe, onPress }: { recipe: Recipe; onPress: () =>
             <NutritionRow macros={recipe.nutritionPerServing} />
             <View style={styles.cardFooter}>
                 <Text style={styles.muted}>Per serving · Serves {recipe.serving_size}</Text>
-                <Ionicons name="arrow-forward" size={18} color="#3d7b50" />
+                <Ionicons name="arrow-forward" size={18} color={colors.primary} />
             </View>
         </TouchableOpacity>
     );
 }
 
 const styles = StyleSheet.create({
-    card: { backgroundColor: '#fff', borderRadius: 24, marginBottom: 20, overflow: 'hidden', borderWidth: 1, borderColor: '#e8ebe4' },
+    card: { backgroundColor: colors.card, borderRadius: 24, marginBottom: 20, overflow: 'hidden', borderWidth: 1, borderColor: colors.borderSoft },
     cardHeader: { padding: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
     cardCopy: { flex: 1 },
-    badge: { color: '#fff', backgroundColor: '#ffffff26', alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', overflow: 'hidden', marginBottom: 12 },
-    cardTitle: { color: '#fff', fontSize: 22, fontWeight: '800', lineHeight: 28 },
+    badge: { color: 'white', backgroundColor: '#ffffff26', alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', overflow: 'hidden', marginBottom: 12 },
+    cardTitle: { color: 'white', fontSize: 22, fontWeight: '800', lineHeight: 28 },
     cardMeta: { color: '#e0eee2', fontSize: 13, lineHeight: 20, marginTop: 8 },
-    muted: { color: '#737b86', fontSize: 12 },
+    muted: { color: colors.textSubtle, fontSize: 12 },
     cardFooter: { borderTopWidth: 1, borderTopColor: '#f0f1ed', paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });

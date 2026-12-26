@@ -1,13 +1,10 @@
 import { useAuth } from '@clerk/expo';
-import { useNavigation } from 'expo-router';
-import type { NavigationProp } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { restartPlan } from '../api/restart-plan';
 import { type RunningActionRef, useIsActiveRef } from './running-action';
 
-export function useRestartPlan(runningActionRef: RunningActionRef) {
+export function useRestartPlan(runningActionRef: RunningActionRef, onRestarted: () => void) {
     const { isSignedIn, userId, getToken } = useAuth();
-    const navigation = useNavigation<NavigationProp<{ home: undefined }>>();
     const isActiveRef = useIsActiveRef();
     const [isConfirming, setIsConfirming] = useState(false);
     const [isRestarting, setIsRestarting] = useState(false);
@@ -31,8 +28,7 @@ export function useRestartPlan(runningActionRef: RunningActionRef) {
             await restartPlan(userId, getToken);
             if (!isActiveRef.current) return;
             setIsConfirming(false);
-            // Reset the tab navigator, discarding nested setup stacks and all old params.
-            navigation.reset({ index: 0, routes: [{ name: 'home' }] });
+            onRestarted();
         } catch (error) {
             if (isActiveRef.current) setRestartError(error instanceof Error ? error.message : 'Could not restart your plan. Please try again.');
         } finally {

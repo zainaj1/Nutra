@@ -12,7 +12,7 @@ type RecipeListProps = {
 export function RecipeList({ recipes, onOpenRecipe, onViewGroceries }: RecipeListProps) {
     return (
         <View>
-            <Text accessibilityRole="header" className="text-2xl font-bold text-[#1c3020] mb-2">Your recipes</Text>
+            <Text accessibilityRole="header" className="text-2xl font-bold text-studio-textHeading mb-2">Your recipes</Text>
             <Text className="text-gray-500 mb-5">{recipes.length} recipes in your plan · Tap a card to start cooking</Text>
             {onViewGroceries && (
                 <TouchableOpacity

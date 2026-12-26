@@ -44,7 +44,7 @@ export function SettingsRow({ icon, title, description, onPress, accessibilityLa
 }
 
 const styles = StyleSheet.create({
-    card: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: 20 },
+    card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 20 },
     icon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
     copy: { flex: 1 },
 });

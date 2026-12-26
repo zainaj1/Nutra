@@ -1,3 +1,4 @@
+import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, TouchableOpacity, View } from 'react-native';
 
@@ -17,7 +18,7 @@ export function ErrorNotice({ title, message, action, hint }: ErrorNoticeProps) 
             className="rounded-2xl border border-red-200 bg-red-50 p-4"
         >
             <View className="flex-row items-center gap-2 mb-2">
-                <Ionicons name="alert-circle-outline" size={22} color="#b91c1c" />
+                <Ionicons name="alert-circle-outline" size={22} color={colors.error} />
                 <Text className="font-semibold text-red-800">{title}</Text>
             </View>
             <Text className="text-red-800">{message}</Text>

@@ -6,7 +6,8 @@ import {
 } from '@/src/features/settings';
 import { useAuth, useUser } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
+import type { NavigationProp } from 'expo-router/react-navigation';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -20,7 +21,12 @@ function SettingsContent() {
     const { isLoaded } = useAuth();
     const { user } = useUser();
     const router = useRouter();
-    const actions = useSettingsActions();
+    const navigation = useNavigation<NavigationProp<{ home: undefined }>>();
+    const actions = useSettingsActions({
+        // Reset the tab navigator, discarding nested setup stacks and all old params.
+        onRestarted: () => navigation.reset({ index: 0, routes: [{ name: 'home' }] }),
+        onSignedOut: () => router.replace('/'),
+    });
     if (!isLoaded) return <LoadingScreen />;
 
     const email = user?.primaryEmailAddress?.emailAddress;

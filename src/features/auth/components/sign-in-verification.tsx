@@ -1,3 +1,4 @@
+import colors from '@/constants/studio-colors.json';
 import { Pressable, Text, TextInput } from 'react-native';
 import type { SignInForm } from '../hooks/use-sign-in-form';
 import { FieldError } from './auth-text-field';
@@ -10,7 +11,7 @@ export function SignInVerification({ form }: { form: SignInForm }) {
                 className="border border-gray-300 rounded-lg p-3 text-base bg-white mb-2"
                 value={form.code}
                 placeholder="Enter your verification code"
-                placeholderTextColor="#666666"
+                placeholderTextColor={colors.placeholder}
                 onChangeText={form.setCode}
                 keyboardType="numeric"
             />

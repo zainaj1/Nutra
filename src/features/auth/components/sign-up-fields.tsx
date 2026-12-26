@@ -1,10 +1,11 @@
+import colors from '@/constants/studio-colors.json';
 import { Text } from 'react-native';
 import type { SignUpForm } from '../hooks/use-sign-up-form';
 import { AuthButton } from './auth-button';
 import { AuthCard } from './auth-card';
 import { AuthTextField, FieldError } from './auth-text-field';
 
-const PLACEHOLDER_COLOR = '#666666';
+const PLACEHOLDER_COLOR = colors.placeholder;
 
 export function SignUpFields({ form }: { form: SignUpForm }) {
     return (

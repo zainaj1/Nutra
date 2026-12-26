@@ -38,5 +38,5 @@ export function RestartPlanDialog({ visible, isRestarting, error, onCancel, onCo
 
 const styles = StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: '#00000066', justifyContent: 'center', alignItems: 'center', padding: 24 },
-    card: { width: '100%', maxWidth: 440, backgroundColor: '#fff', borderRadius: 20, padding: 24 },
+    card: { width: '100%', maxWidth: 440, backgroundColor: colors.card, borderRadius: 20, padding: 24 },
 });

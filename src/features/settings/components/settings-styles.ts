@@ -7,5 +7,5 @@ export const settingsStyles = StyleSheet.create({
     rowTitle: { fontSize: 15, fontWeight: '600', color: colors.textMain },
     rowDescription: { fontSize: 12, lineHeight: 18, color: colors.textMuted, marginTop: 4 },
     heading: { fontSize: 23, fontWeight: '800', color: colors.textMain },
-    error: { color: '#b91c1c', marginTop: 12 },
+    error: { color: colors.error, marginTop: 12 },
 });

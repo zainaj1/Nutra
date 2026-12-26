@@ -7,7 +7,7 @@ import { settingsStyles } from './settings-styles';
 
 export function ProfileCard({ name, email }: { name: string; email?: string }) {
     return (
-        <LinearGradient colors={['#edf5ef', '#e1eee2', '#fafaf7']} style={styles.card}>
+        <LinearGradient colors={[colors.soft, '#e1eee2', colors.cream]} style={styles.card}>
             <View pointerEvents="none" style={styles.orb} />
             <GlassSurface style={styles.avatar}><Text style={styles.initial}>{name.charAt(0).toUpperCase()}</Text></GlassSurface>
             <Text style={settingsStyles.heading}>{name}</Text>

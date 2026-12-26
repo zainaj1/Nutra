@@ -1,3 +1,4 @@
+import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import type { SignUpForm } from '../hooks/use-sign-up-form';
@@ -9,11 +10,11 @@ export function SignUpVerification({ form }: { form: SignUpForm }) {
         <AuthCard>
             <Text className="text-xl text-studio-main font-bold text-center mb-4">Verify your account</Text>
             <View className="flex-row items-center bg-studio-cream rounded-xl border-studio-border border px-4 py-4 mb-2">
-                <Ionicons name="mail-outline" size={20} color="#6B7280" />
+                <Ionicons name="mail-outline" size={20} color={colors.textMuted} />
                 <TextInput
                     value={form.code}
                     placeholder=" Enter your verification code"
-                    placeholderTextColor="#666666"
+                    placeholderTextColor={colors.placeholder}
                     onChangeText={form.setCode}
                     keyboardType="numeric"
                 />

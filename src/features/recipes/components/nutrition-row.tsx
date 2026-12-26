@@ -1,3 +1,4 @@
+import colors from '@/constants/studio-colors.json';
 import type { Macros } from '@/src/features/plan';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
@@ -6,7 +7,7 @@ import { formatNumber } from '../domain/format-recipe';
 export function NutritionRow({ macros }: { macros: Macros }) {
     const items = [
         { label: 'kcal', value: macros.calories == null ? '—' : formatNumber(macros.calories), icon: 'flame-outline' as const, color: '#d95b1e' },
-        { label: 'protein', value: `${formatNumber(macros.protein)}g`, icon: 'fish-outline' as const, color: '#3d7b50' },
+        { label: 'protein', value: `${formatNumber(macros.protein)}g`, icon: 'fish-outline' as const, color: colors.primary },
         { label: 'carbs', value: `${formatNumber(macros.carbohydrates)}g`, icon: 'leaf-outline' as const, color: '#7b9a4a' },
         { label: 'fat', value: `${formatNumber(macros.fat)}g`, icon: 'water-outline' as const, color: '#bd7b09' },
     ];
@@ -27,5 +28,5 @@ const styles = StyleSheet.create({
     nutrition: { flexDirection: 'row', paddingVertical: 20, paddingHorizontal: 8 },
     macro: { flex: 1, alignItems: 'center', gap: 6 },
     macroValue: { fontSize: 18, fontWeight: '800' },
-    muted: { color: '#737b86', fontSize: 12 },
+    muted: { color: colors.textSubtle, fontSize: 12 },
 });

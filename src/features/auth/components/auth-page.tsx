@@ -17,6 +17,6 @@ export function AuthPage({ children }: PropsWithChildren) {
 const styles = StyleSheet.create({
     page: { flex: 1, backgroundColor: colors.cream },
     fill: { flex: 1 },
-    halo: { position: 'absolute', top: -120, right: -90, width: 330, height: 330, borderRadius: 165, backgroundColor: '#edf5ef' },
+    halo: { position: 'absolute', top: -120, right: -90, width: 330, height: 330, borderRadius: 165, backgroundColor: colors.soft },
     content: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24, width: '100%', maxWidth: 520, alignSelf: 'center' },
 });

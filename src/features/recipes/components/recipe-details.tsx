@@ -1,3 +1,4 @@
+import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +15,7 @@ export function RecipeDetails({ recipe, onClose }: { recipe: Recipe; onClose: ()
                     <Text style={styles.eyebrow}>RECIPE DETAILS</Text>
                     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close recipe details"
                         onPress={onClose} style={styles.closeButton}>
-                        <Ionicons name="close" size={24} color="#1c3020" />
+                        <Ionicons name="close" size={24} color={colors.textHeading} />
                     </TouchableOpacity>
                 </View>
                 <ScrollView contentContainerStyle={styles.detailContent}>
@@ -61,25 +62,25 @@ function IngredientRow({ ingredient }: { ingredient: Recipe['ingridents'][number
 }
 
 const styles = StyleSheet.create({
-    muted: { color: '#737b86', fontSize: 12 },
+    muted: { color: colors.textSubtle, fontSize: 12 },
     detailPage: { flex: 1, backgroundColor: '#fcfbf9' },
     detailHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 10 },
-    eyebrow: { fontSize: 13, fontWeight: '700', letterSpacing: 1, color: '#737b86' },
+    eyebrow: { fontSize: 13, fontWeight: '700', letterSpacing: 1, color: colors.textSubtle },
     closeButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#eeeee9', alignItems: 'center', justifyContent: 'center' },
     detailContent: { padding: 20, paddingBottom: 40 },
-    mealSlot: { fontSize: 12, fontWeight: '700', color: '#3d7b50', textTransform: 'uppercase', marginTop: 20, marginBottom: 8 },
-    detailTitle: { fontSize: 28, lineHeight: 35, fontWeight: '800', color: '#1c3020' },
-    detailMeta: { color: '#737b86', marginTop: 12, lineHeight: 22 },
-    sectionTitle: { fontSize: 20, fontWeight: '700', color: '#1c3020', marginTop: 28, marginBottom: 14 },
-    panel: { backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: '#e8ebe4', overflow: 'hidden' },
-    ingredient: { padding: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#e8ebe4', gap: 8 },
+    mealSlot: { fontSize: 12, fontWeight: '700', color: colors.primary, textTransform: 'uppercase', marginTop: 20, marginBottom: 8 },
+    detailTitle: { fontSize: 28, lineHeight: 35, fontWeight: '800', color: colors.textHeading },
+    detailMeta: { color: colors.textSubtle, marginTop: 12, lineHeight: 22 },
+    sectionTitle: { fontSize: 20, fontWeight: '700', color: colors.textHeading, marginTop: 28, marginBottom: 14 },
+    panel: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.borderSoft, overflow: 'hidden' },
+    ingredient: { padding: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSoft, gap: 8 },
     ingredientHeading: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-    ingredientName: { flex: 1, fontSize: 16, color: '#1c3020', fontWeight: '600' },
-    quantity: { color: '#3d7b50', fontSize: 14, flexShrink: 1 },
-    ingredientNutrition: { fontSize: 12, lineHeight: 18, color: '#737b86' },
-    emptyText: { padding: 16, color: '#737b86' },
+    ingredientName: { flex: 1, fontSize: 16, color: colors.textHeading, fontWeight: '600' },
+    quantity: { color: colors.primary, fontSize: 14, flexShrink: 1 },
+    ingredientNutrition: { fontSize: 12, lineHeight: 18, color: colors.textSubtle },
+    emptyText: { padding: 16, color: colors.textSubtle },
     instruction: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, marginBottom: 22 },
     stepCircle: { minWidth: 34, minHeight: 34, padding: 6, borderRadius: 17, backgroundColor: '#e6efdf', alignItems: 'center', justifyContent: 'center' },
-    stepNumber: { color: '#3d7b50', fontWeight: '700' },
+    stepNumber: { color: colors.primary, fontWeight: '700' },
     instructionText: { flex: 1, fontSize: 16, lineHeight: 25, color: '#39443b', paddingTop: 3 },
 });
