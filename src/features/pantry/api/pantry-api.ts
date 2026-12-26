@@ -1,15 +1,12 @@
 import { apiUrl } from '@/src/lib/api-client';
 import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
 import { isObject } from '@/src/lib/type-guards';
+import type { GroceryItem } from '../domain/grocery-quantity';
 
-export type GroceryItem = { name: string; quantity: number; unit: string };
 export type PantryResult =
     | { kind: 'ready'; items: GroceryItem[] }
     | { kind: 'missing-plan' }
     | { kind: 'missing-pantry'; status?: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' };
-
-// String preserves even very small numbers without imposing a decimal precision.
-export const formatQuantity = (quantity: number) => String(quantity);
 
 function isGroceryItem(value: unknown): value is GroceryItem {
     return isObject(value) && typeof value.name === 'string' && typeof value.unit === 'string'

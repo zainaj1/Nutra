@@ -1,4 +1,7 @@
-import { formatQuantity, type GroceryItem } from '../api/pantry-api';
+export type GroceryItem = { name: string; quantity: number; unit: string };
+
+// String preserves even very small numbers without imposing a decimal precision.
+export const formatQuantity = (quantity: number) => String(quantity);
 
 type ItemRule = {
     singular: string;

@@ -49,7 +49,7 @@ afterEach(async () => { await cleanup(); });
 it('loads recipes for the active backend plan when Home has no generationId', async () => {
     const screen = await render(<Home />);
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
-    expect(authenticatedFetch).toHaveBeenNthCalledWith(1, getToken, expect.stringMatching(/\/plan_generations\/active_plan_generation$/));
+    expect(authenticatedFetch).toHaveBeenNthCalledWith(1, getToken, expect.stringMatching(/\/plan_generations\/active_plan_generation$/), { signal: undefined });
     expect(authenticatedFetch).toHaveBeenNthCalledWith(2, getToken, expect.stringMatching(/\/plan_generations\/generation%2F1\/recipies$/));
 
     await fireEvent.press(screen.getByRole('button', { name: 'View groceries' }));

@@ -1,3 +1,4 @@
+import { loadActivePlanId, parsePlanId } from '@/src/features/plan';
 import { apiUrl } from './api-client';
 import { authenticatedFetch, SessionExpiredError, type GetToken } from './authenticated-fetch';
 import { isNonnegativeNumber, isObject } from './type-guards';
@@ -41,30 +42,13 @@ function isRecipe(value: unknown): value is Recipe {
             && Number.isInteger(item.step) && typeof item.description === 'string');
 }
 
-function validGenerationId(value: unknown): string | null {
-    if (typeof value !== 'string' || !value.trim()
-        || ['null', 'undefined', 'none'].includes(value.trim().toLowerCase())) return null;
-    return value.trim();
-}
-
 export async function loadHomeRecipes(getToken: GetToken, requestedPlanId?: string) {
     const notSetup = { planSetup: false, recipes: [] as Recipe[], generationId: null as string | null };
-    const baseUrl = apiUrl('/plan_generations');
-    let generationId = validGenerationId(requestedPlanId);
-
-    if (!generationId) {
-        const activePlanResponse = await authenticatedFetch(getToken, `${baseUrl}/active_plan_generation`);
-        // This endpoint uses 404 to mean the signed-in user has no active plan.
-        if (activePlanResponse.status === 404) return notSetup;
-        if (activePlanResponse.status === 401) throw new SessionExpiredError();
-        if (!activePlanResponse.ok) throw new Error('Could not load your meal plan. Please reload the app to try again.');
-        const activePlan: unknown = activePlanResponse.status === 204 ? null : await activePlanResponse.json();
-        generationId = isObject(activePlan) ? validGenerationId(activePlan.generation_id) : null;
-        if (!generationId) return notSetup;
-    }
+    const generationId = parsePlanId(requestedPlanId) ?? await loadActivePlanId(getToken);
+    if (!generationId) return notSetup;
 
     const response = await authenticatedFetch(getToken,
-        `${baseUrl}/${encodeURIComponent(generationId)}/recipies`);
+        apiUrl(`/plan_generations/${encodeURIComponent(generationId)}/recipies`));
     if (response.status === 404) {
         const error = await response.json().catch(() => null);
         // The plan may have been removed between active-plan lookup and recipe fetch.

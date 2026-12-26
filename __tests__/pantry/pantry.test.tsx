@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { useLocalSearchParams } from 'expo-router';
 import Pantry from '../../src/app/(app)/(tabs)/plan';
 import { authenticatedFetch, SessionExpiredError } from '../../src/lib/authenticated-fetch';
-import { formatQuantity } from '../../src/features/pantry/api/pantry-api';
+import { formatQuantity } from '../../src/features/pantry/domain/grocery-quantity';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();

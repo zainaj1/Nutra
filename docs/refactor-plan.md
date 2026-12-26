@@ -11,7 +11,7 @@ Behaviour and appearance stay the same unless a phase says otherwise. Decisions 
 - [x] 0. Safety net and orientation
 - [x] 1. Delete dead code
 - [x] 2. Shared foundation
-- [ ] 3. `pantry`
+- [x] 3. `pantry`
 - [ ] 4. `recipes`
 - [ ] 5. `plan`
 - [ ] 6. `setup`
@@ -151,6 +151,7 @@ from `setup-theme` is gone.
   in the route.
 
 **Done when:** `plan.tsx` is under 80 lines and contains no request, and `pantry.test.tsx` passes with only path changes.
+One assertion in `home-recipes.test.tsx` changes: the shared active-plan request always passes an options argument.
 
 ## Phase 4. `recipes`
 
@@ -163,8 +164,8 @@ from `setup-theme` is gone.
 | `HomeContent` in `home.tsx` | `hooks/use-home-recipes.ts`, `hooks/use-start-plan.ts`, `components/{home-header,recipe-list,no-plan-intro}.tsx` |
 
 - Put `Macros` and its guard in `features/plan/types.ts`, since `recipes` may import `plan` but not the reverse.
-- **Proposed, not yet agreed:** use `ErrorNotice` for Home's error box. This adds the alert icon and tightens its spacing
-  slightly. Without agreement, keep Home's box as it is.
+- Use `ErrorNotice` for Home's error box, in its own commit. **Visible change, agreed:** it gains the alert icon and
+  slightly tighter spacing.
 - Name the snapshot type (`HomeRecipes`) instead of repeating `Awaited<ReturnType<typeof loadHomeRecipes>>`.
 - The sync ordering in `HomeContent`'s effect is subtle. Move it whole; `home-recipes.test.tsx` covers it.
 
