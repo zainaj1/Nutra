@@ -1,6 +1,7 @@
 import colors from '@/constants/studio-colors.json';
 import { Picker } from '@expo/ui/community/picker';
 import { Text, View } from 'react-native';
+import { WEIGHT_PICKER } from '../domain/setup-limits';
 
 type WeightPickerProps = {
     weight: string;
@@ -16,11 +17,11 @@ type WeightPickerProps = {
 const PICKER_ITEM_STYLE = { fontSize: 14, color: colors.textMain };
 
 const defaultWeightOptions = Array.from(
-    { length: (300 - 100) / 5 + 1 },
-    (_, index) => `${100 + index * 5} lb`
+    { length: (WEIGHT_PICKER.max - WEIGHT_PICKER.min) / WEIGHT_PICKER.step + 1 },
+    (_, index) => `${WEIGHT_PICKER.min + index * WEIGHT_PICKER.step} lb`
 );
 
-export default function WeightPicker({
+export function WeightPicker({
     weight,
     setWeight,
     className = "w-28 h-48",

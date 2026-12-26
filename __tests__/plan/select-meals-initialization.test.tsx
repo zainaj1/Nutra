@@ -19,7 +19,7 @@ jest.mock('react-native-safe-area-context', () => ({
     SafeAreaView: ({ children }: any) => children,
 }));
 const mockContinueButton = jest.fn((_props: unknown) => null);
-jest.mock('../../components/setup-continue-button', () => (props: unknown) => mockContinueButton(props));
+jest.mock('../../components/setup-continue-button', () => ({ SetupContinueButton: (props: unknown) => mockContinueButton(props) }));
 jest.mock('@/src/lib/authenticated-fetch', () => ({
     ...jest.requireActual('@/src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
 }));

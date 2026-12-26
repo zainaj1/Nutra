@@ -11,9 +11,6 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: ({ children }: any) => children }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ children }: any) => children, SafeAreaView: ({ children }: any) => children }));
 jest.mock('../../components/design/glass-surface', () => ({ __esModule: true, default: ({ children }: any) => children }));
-jest.mock('../../src/features/setup/domain/user-plan', () => ({ __esModule: true, default: {
-    from: () => ({ planCalories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, totalWeeksToReachGoal: 0, get_json: () => ({}) }),
-} }));
 
 const originalFetch = globalThis.fetch;
 const mockFetch = jest.fn();

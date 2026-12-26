@@ -5,32 +5,26 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
-
+import { FALLBACK_WEIGHT, WEIGHT_LIMITS } from '../domain/setup-limits';
 
 type EditBoxProps = {
     title: string;
     value: string;
     setValue: (value: string) => void;
-    boundaries?: {
-        min: number;
-        max: number;
-    };
-    defaultValue?: string;
-    specialCharacters?: string
+    /** Unit shown after the value. */
+    specialCharacters?: string;
     className?: string;
 };
 
-export default function EditBox({ title, value, setValue, boundaries, defaultValue, specialCharacters, className = "w-full max-w-[180px]" }: EditBoxProps) {
+export function EditBox({ title, value, setValue, specialCharacters, className = "w-full max-w-[180px]" }: EditBoxProps) {
     const [isEditing, setIsEditing] = useState(false);
-    const minWeight = boundaries?.min ?? 90;
-    const maxWeight = boundaries?.max ?? 350;
 
     const clampWeight = (value: string) => {
         const numericValue = parseFloat(value);
         if (isNaN(numericValue)) {
-            return defaultValue || "150"; // Return the default value or current value if the input is not a valid number
+            return FALLBACK_WEIGHT;
         }
-        return Math.min(Math.max(numericValue, minWeight), maxWeight).toString();
+        return Math.min(Math.max(numericValue, WEIGHT_LIMITS.min), WEIGHT_LIMITS.max).toString();
     };
 
     const handleSave = () => {

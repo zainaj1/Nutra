@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { Text, View } from 'react-native';
 
-export default function TargetRow({
+export function TargetRow({
     iconName,
     iconColor,
     targetLabel,

@@ -14,7 +14,7 @@ Behaviour and appearance stay the same unless a phase says otherwise. Decisions 
 - [x] 3. `pantry`
 - [x] 4. `recipes`
 - [x] 5. `plan`
-- [ ] 6. `setup`
+- [x] 6. `setup`
 - [ ] 7. `auth`
 - [ ] 8. `settings`
 - [ ] 9. Styling and enforcement

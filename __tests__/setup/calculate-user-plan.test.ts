@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 
-import CalculateUserPlan from '../../src/features/setup/domain/calculate-user-plan';
+import { calculateUserPlan } from '../../src/features/setup/domain/calculate-user-plan';
 import {
   ActivityLevel,
   activityMultiplier,
@@ -80,14 +80,14 @@ function calculateExpectedPlan(user: User, goal: UserGoal) {
   };
 }
 
-describe('CalculateUserPlan', () => {
+describe('calculateUserPlan', () => {
   it('calculates baseline calories from user metrics and activity level', () => {
     const goal = buildGoal({ goalWeight: baseUser.weight, pace: 0 });
 
-    const plan = CalculateUserPlan(baseUser, goal);
+    const plan = calculateUserPlan(baseUser, goal);
     const expected = calculateExpectedPlan(baseUser, goal);
 
-    expect(plan.bmi).toBeCloseTo(expected.bmr);
+    expect(plan.bmr).toBeCloseTo(expected.bmr);
     expect(plan.tdee).toBeCloseTo(expected.tdee);
     expect(plan.planCalories).toBeCloseTo(expected.tdee);
   });
@@ -95,7 +95,7 @@ describe('CalculateUserPlan', () => {
   it('subtracts calories when the goal is weight loss', () => {
     const goal = buildGoal({ goalWeight: 170, pace: 1 });
 
-    const plan = CalculateUserPlan(baseUser, goal);
+    const plan = calculateUserPlan(baseUser, goal);
     const expected = calculateExpectedPlan(baseUser, goal);
 
     expect(plan.planCalories).toBeCloseTo(expected.planCalories);
@@ -105,7 +105,7 @@ describe('CalculateUserPlan', () => {
   it('adds calories when the goal is weight gain', () => {
     const goal = buildGoal({ goalWeight: 190, pace: 0.5 });
 
-    const plan = CalculateUserPlan(baseUser, goal);
+    const plan = calculateUserPlan(baseUser, goal);
     const expected = calculateExpectedPlan(baseUser, goal);
 
     expect(plan.planCalories).toBeCloseTo(expected.planCalories);
@@ -116,19 +116,19 @@ describe('CalculateUserPlan', () => {
     const femaleUser = buildUser({ gender: 'FEMALE' });
     const goal = buildGoal({ goalWeight: femaleUser.weight, pace: 0 });
 
-    const plan = CalculateUserPlan(femaleUser, goal);
+    const plan = calculateUserPlan(femaleUser, goal);
 
-    expect(plan.bmi).toBeCloseTo(calculateExpectedBmr(femaleUser));
+    expect(plan.bmr).toBeCloseTo(calculateExpectedBmr(femaleUser));
   });
 
   it.each(genders)('calculates the expected baseline for %s users', (gender) => {
     const user = buildUser({ gender });
     const goal = buildGoal({ goalWeight: user.weight, pace: 0 });
 
-    const plan = CalculateUserPlan(user, goal);
+    const plan = calculateUserPlan(user, goal);
     const expected = calculateExpectedPlan(user, goal);
 
-    expect(plan.bmi).toBeCloseTo(expected.bmr);
+    expect(plan.bmr).toBeCloseTo(expected.bmr);
     expect(plan.tdee).toBeCloseTo(expected.tdee);
     expect(plan.planCalories).toBeCloseTo(expected.tdee);
   });
@@ -137,7 +137,7 @@ describe('CalculateUserPlan', () => {
     const user = buildUser({ activityLevel });
     const goal = buildGoal({ goalWeight: user.weight, pace: 0 });
 
-    const plan = CalculateUserPlan(user, goal);
+    const plan = calculateUserPlan(user, goal);
     const expected = calculateExpectedPlan(user, goal);
 
     expect(plan.tdee).toBeCloseTo(expected.tdee);
@@ -152,7 +152,7 @@ describe('CalculateUserPlan', () => {
       const user = buildUser({ gender, activityLevel });
       const goal = buildGoal({ goalWeight: user.weight - 10, pace: 1 });
 
-      const plan = CalculateUserPlan(user, goal);
+      const plan = calculateUserPlan(user, goal);
       const expected = calculateExpectedPlan(user, goal);
 
       expect(plan.planCalories).toBeCloseTo(expected.planCalories);
@@ -168,7 +168,7 @@ describe('CalculateUserPlan', () => {
       const user = buildUser({ gender, activityLevel });
       const goal = buildGoal({ goalWeight: user.weight + 10, pace: 1 });
 
-      const plan = CalculateUserPlan(user, goal);
+      const plan = calculateUserPlan(user, goal);
       const expected = calculateExpectedPlan(user, goal);
 
       expect(plan.planCalories).toBeCloseTo(expected.planCalories);
@@ -206,10 +206,10 @@ describe('CalculateUserPlan', () => {
       }),
     },
   ])('handles $name', ({ user, goal }) => {
-    const plan = CalculateUserPlan(user, goal);
+    const plan = calculateUserPlan(user, goal);
     const expected = calculateExpectedPlan(user, goal);
 
-    expect(plan.bmi).toBeCloseTo(expected.bmr);
+    expect(plan.bmr).toBeCloseTo(expected.bmr);
     expect(plan.tdee).toBeCloseTo(expected.tdee);
     expect(plan.planCalories).toBeCloseTo(expected.planCalories);
     expect(Number.isFinite(plan.planCalories)).toBe(true);
@@ -221,7 +221,7 @@ describe('CalculateUserPlan', () => {
       pace: 0,
     });
 
-    const plan = CalculateUserPlan(baseUser, goal);
+    const plan = calculateUserPlan(baseUser, goal);
 
     expect(plan.planCalories).toBeCloseTo(plan.tdee);
   });

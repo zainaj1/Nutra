@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Text, TouchableOpacity, View } from 'react-native';
-import setupColors from '@/constants/studio-colors.json';
+import colors from '@/constants/studio-colors.json';
 
-export default function GenericButton({
+export function OptionTile({
     label,
     selected,
     icon,
@@ -38,7 +38,7 @@ export default function GenericButton({
                         <Ionicons
                             name={icon}
                             size={30}
-                            color={selected ? setupColors.primary : setupColors.textMuted}
+                            color={selected ? colors.primary : colors.textMuted}
                         />
                     </View>
                     : null

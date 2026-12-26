@@ -1,7 +1,9 @@
-import { activityMultiplier, User, UserGoal } from "./user";
+import { activityMultiplier, type User, type UserGoal } from './user';
 
-type UserPlan = {
-    bmi: number;
+type CalorieTargets = {
+    /** Basal metabolic rate: calories burned at rest in a day. */
+    bmr: number;
+    /** Total daily energy expenditure: BMR adjusted for activity. */
     tdee: number;
     planCalories: number;
 };
@@ -22,7 +24,7 @@ function getGenderCalorieAdjustment(user: User) {
         : MALE_CALORIE_ADJUSTMENT;
 }
 
-function calculateBmi(user: User) {
+function calculateBmr(user: User) {
     return (
         WEIGHT_COEFFICIENT * user.weight +
         HEIGHT_COEFFICIENT * user.height -
@@ -31,8 +33,8 @@ function calculateBmi(user: User) {
     );
 }
 
-function calculateTdee(user: User, bmi: number) {
-    return bmi * activityMultiplier[user.activityLevel];
+function calculateTdee(user: User, bmr: number) {
+    return bmr * activityMultiplier[user.activityLevel];
 }
 
 function getGoalDirection(user: User, userGoal: UserGoal) {
@@ -49,13 +51,13 @@ function calculatePlanCalories(user: User, userGoal: UserGoal, tdee: number) {
     return tdee + calculateDailyPaceCalories(userGoal) * getGoalDirection(user, userGoal);
 }
 
-export default function CalculateUserPlan(user: User, userGoal: UserGoal): UserPlan {
-    const bmi = calculateBmi(user);
-    const tdee = calculateTdee(user, bmi);
+export function calculateUserPlan(user: User, userGoal: UserGoal): CalorieTargets {
+    const bmr = calculateBmr(user);
+    const tdee = calculateTdee(user, bmr);
     const planCalories = calculatePlanCalories(user, userGoal, tdee);
 
     return {
-        bmi,
+        bmr,
         tdee,
         planCalories,
     };

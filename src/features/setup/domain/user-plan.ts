@@ -1,8 +1,8 @@
-import { CalculateUserMacros } from './calculate-user-macros';
-import CalculateUserPlan from './calculate-user-plan';
-import { User, UserGoal } from './user';
+import { calculateUserMacros } from './calculate-user-macros';
+import { calculateUserPlan } from './calculate-user-plan';
+import type { User, UserGoal } from './user';
 
-export type UserPlanValues = {
+export type UserPlan = {
     planCalories: number;
     proteinGrams: number;
     fatGrams: number;
@@ -10,62 +10,20 @@ export type UserPlanValues = {
     totalWeeksToReachGoal: number;
 };
 
-export default class UserPlan {
-    readonly planCalories: number;
-    readonly proteinGrams: number;
-    readonly fatGrams: number;
-    readonly carbGrams: number;
-    readonly totalWeeksToReachGoal: number;
-
-    constructor({
+export function createUserPlan(user: User, goal: UserGoal): UserPlan {
+    const { planCalories } = calculateUserPlan(user, goal);
+    return {
         planCalories,
-        proteinGrams,
-        fatGrams,
-        carbGrams,
-        totalWeeksToReachGoal,
-    }: UserPlanValues) {
-        this.planCalories = planCalories;
-        this.proteinGrams = proteinGrams;
-        this.fatGrams = fatGrams;
-        this.carbGrams = carbGrams;
-        this.totalWeeksToReachGoal = totalWeeksToReachGoal;
-    }
+        ...calculateUserMacros(planCalories),
+        totalWeeksToReachGoal: Math.abs(user.weight - goal.goalWeight) / goal.pace,
+    };
+}
 
-    get_json() {
-        return {
-            protien: Math.round(this.proteinGrams),
-            fats: Math.round(this.fatGrams),
-            carbs: Math.round(this.carbGrams)
-        }
-    }
-
-    static from(user: User, userGoal: UserGoal) {
-        const { planCalories } = CalculateUserPlan(user, userGoal);
-        const { proteinGrams, fatGrams, carbGrams } = CalculateUserMacros(planCalories);
-        const totalWeeksToReachGoal = Math.abs(user.weight - userGoal.goalWeight) / userGoal.pace;
-
-        return UserPlan.fromValues({
-            planCalories,
-            proteinGrams,
-            fatGrams,
-            carbGrams,
-            totalWeeksToReachGoal,
-        });
-    }
-
-    static fromValues({
-        planCalories,
-        proteinGrams,
-        fatGrams,
-        carbGrams,
-        totalWeeksToReachGoal,
-    }: UserPlanValues) {
-        return new UserPlan({
-            planCalories,
-            proteinGrams,
-            fatGrams,
-            carbGrams,
-            totalWeeksToReachGoal,
-        });
-    }
+/** The spelling of `protien` matches the API contract. */
+export function toUserMacrosRequest(plan: UserPlan) {
+    return {
+        protien: Math.round(plan.proteinGrams),
+        fats: Math.round(plan.fatGrams),
+        carbs: Math.round(plan.carbGrams),
+    };
 }

@@ -1,16 +1,16 @@
 import ExpoSlider from '@expo/ui/community/slider';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import setupColors from '@/constants/studio-colors.json';
+import { PACE_LIMITS } from '../domain/setup-limits';
+import colors from '@/constants/studio-colors.json';
 
 type PaceSliderProps = {
     value: number;
     onValueChange: (value: number) => void;
 };
 
-const MIN = 0.5;
-const MAX = 2.0;
-const STEP = 0.1;
+const { min: MIN, max: MAX, step: STEP } = PACE_LIMITS;
+const BUBBLE_VISIBLE_MS = 700;
 
 const majorTicks = [0.5, 1.0, 1.5, 2.0];
 
@@ -21,7 +21,7 @@ const smallTicks = [
     2.0,
 ];
 
-export default function PaceSlider({
+export function PaceSlider({
     value,
     onValueChange,
 }: PaceSliderProps) {
@@ -51,7 +51,7 @@ export default function PaceSlider({
 
         hideTimerRef.current = setTimeout(() => {
             setShowBubble(false);
-        }, 700);
+        }, BUBBLE_VISIBLE_MS);
     };
 
     return (
@@ -83,9 +83,9 @@ export default function PaceSlider({
                     minimumValue={MIN}
                     maximumValue={MAX}
                     step={STEP}
-                    minimumTrackTintColor={setupColors.primary}
-                    maximumTrackTintColor={setupColors.border}
-                    thumbTintColor={setupColors.primary}
+                    minimumTrackTintColor={colors.primary}
+                    maximumTrackTintColor={colors.border}
+                    thumbTintColor={colors.primary}
                     onValueChange={handleValueChange}
                     style={{
                         width: '100%',

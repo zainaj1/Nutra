@@ -1,6 +1,7 @@
 import colors from '@/constants/studio-colors.json';
 import { Picker } from '@expo/ui/community/picker';
 import { Text, View } from 'react-native';
+import { HEIGHT_FEET_OPTIONS, INCHES_PER_FOOT } from '../domain/setup-limits';
 
 type HeightPickerProps = {
     heightFeet: string;
@@ -12,21 +13,15 @@ type HeightPickerProps = {
 
 // Keep both native wheel labels readable against the always-white card.
 const PICKER_ITEM_STYLE = { fontSize: 14, color: colors.textMain };
+const INCH_OPTIONS = Array.from({ length: INCHES_PER_FOOT }, (_, index) => index);
 
-export default function HeightPicker({
+export function HeightPicker({
     heightFeet,
     heightInches,
     setHeightFeet,
     setHeightInches,
     className = "w-28 h-48",
 }: HeightPickerProps) {
-    const feetOptions = [4, 5, 6, 7];
-
-    const inchOptions = Array.from(
-        { length: 12 },
-        (_, index) => index
-    );
-
     return (
         <View
             className={
@@ -55,7 +50,7 @@ export default function HeightPicker({
                         onValueChange={(value) => setHeightFeet(String(value))}
                         style={{ width: 70, height: 50 }}
                     >
-                        {feetOptions.map((feet) => (
+                        {HEIGHT_FEET_OPTIONS.map((feet) => (
                             <Picker.Item
                                 key={feet}
                                 label={`${feet} ft`}
@@ -72,7 +67,7 @@ export default function HeightPicker({
                         onValueChange={(value) => setHeightInches(String(value))}
                         style={{ width: 70, height: 50 }}
                     >
-                        {inchOptions.map((inch) => (
+                        {INCH_OPTIONS.map((inch) => (
                             <Picker.Item
                                 key={inch}
                                 label={`${inch} in`}

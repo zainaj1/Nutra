@@ -11,13 +11,13 @@ type SetupContinueButtonProps = {
     onPress?: () => void | Promise<void>;
 };
 
-export default function SetupContinueButton({
+export function SetupContinueButton({
     href,
     label = 'Continue',
     disabled = false,
     replace = false,
     accessibilityLabel = label,
-    onPress = () => { console.log('SetupContinueButton pressed') },
+    onPress,
 }: SetupContinueButtonProps) {
     const button = (
         <TouchableOpacity
