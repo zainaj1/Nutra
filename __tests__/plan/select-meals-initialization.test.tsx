@@ -420,3 +420,45 @@ it('explains a lost connection when the screen opens', async () => {
     await waitFor(() => expect(screen.getByText('Could not connect to the recipe service. Check your connection and try again.')).toBeTruthy());
     expect(screen.queryByText('Network request failed')).toBeNull();
 });
+
+it('sends one request when a button is pressed twice', async () => {
+    let finish!: (value: Response) => void;
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (url.endsWith('/accept')) return new Promise<Response>(resolve => { finish = resolve; });
+        return response(url.endsWith('/candidates') ? recipe : plan);
+    });
+    const screen = await render(<SelectMeals />);
+    const button = await waitFor(() => screen.getByRole('button', { name: 'Accept recipe' }));
+    await act(async () => {
+        button.props.onClick?.({ stopPropagation: jest.fn() });
+        button.props.onClick?.({ stopPropagation: jest.fn() });
+    });
+    expect(jest.mocked(authenticatedFetch).mock.calls.filter(([, url]) => url.endsWith('/accept'))).toHaveLength(1);
+    await act(async () => { finish(response(nextRecipe)); });
+    await waitFor(() => expect(screen.getByText('Salmon')).toBeTruthy());
+});
+
+it('refreshes the plan without sending the accepted recipe again', async () => {
+    let planLoads = 0;
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (url.endsWith('/accept')) return response(nextRecipe);
+        if (url.endsWith('/candidates')) return response(recipe);
+        if (url.endsWith('/generation_1') && ++planLoads === 1) return response({}, 503);
+        return response({ ...plan, accepted_recipe_count: planLoads ? 1 : 0 });
+    });
+    const screen = await render(<SelectMeals />);
+    await fireEvent.press(await waitFor(() => screen.getByRole('button', { name: 'Accept recipe' })));
+    await fireEvent.press(await waitFor(() => screen.getByText('Refresh plan')));
+    await waitFor(() => expect(screen.getByText('Salmon')).toBeTruthy());
+    expect(screen.getByText('1 out of 6')).toBeTruthy();
+    expect(jest.mocked(authenticatedFetch).mock.calls.filter(([, url]) => url.endsWith('/accept'))).toHaveLength(1);
+});
+
+it('says when a linked plan has been cancelled', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ generationId: 'generation_1' });
+    jest.mocked(authenticatedFetch).mockResolvedValue(response({ ...plan, status: 'CANCELLED' }));
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(screen.getByText('This plan has been cancelled.')).toBeTruthy());
+    expect(screen.queryByText('Try again')).toBeNull();
+    expect(authenticatedFetch).toHaveBeenCalledTimes(1);
+});

@@ -1,17 +1,11 @@
+import GlassSurface from '@/components/design/glass-surface';
 import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
-import { Image, StyleSheet, Text, View } from 'react-native';
 import { useState } from 'react';
-import GlassSurface from '@/components/design/glass-surface';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import type { Candidate } from '../types';
 
-type Candidate = {
-    name: string; image?: string; meal_slot?: string;
-    over?: boolean;
-    cookingDetails: { cookTime: string; difficulty: number };
-    nutritionPerServing: { calories?: number | null; protein: number; carbohydrates: number; fat: number };
-};
-
-export default function CandidatePreview({ recipe }: { recipe: Candidate }) {
+export function CandidatePreview({ recipe }: { recipe: Candidate }) {
     const [imageFailed, setImageFailed] = useState(false);
     const nutrition = recipe.nutritionPerServing;
     return <View style={styles.card}>

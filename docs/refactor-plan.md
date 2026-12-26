@@ -13,7 +13,7 @@ Behaviour and appearance stay the same unless a phase says otherwise. Decisions 
 - [x] 2. Shared foundation
 - [x] 3. `pantry`
 - [x] 4. `recipes`
-- [ ] 5. `plan`
+- [x] 5. `plan`
 - [ ] 6. `setup`
 - [ ] 7. `auth`
 - [ ] 8. `settings`
@@ -191,7 +191,7 @@ The riskiest phase: this code creates plans and spends AI credits. Split it over
    `CandidateResponse`), with guards at the API boundary. Current test fixtures omit fields, such as `status` and
    `requirements`, so guard only what the app reads and complete the fixtures where needed.
 2. **API.** Move the requests. Functions return typed data, or throw an error that carries `code` and `status`.
-3. **State.** Replace the six state values and two refs with one union, handled in a reducer:
+3. **State.** Replace the six state values and two refs with one union (each request step returns the next state, so no reducer is needed):
    `loading | choosing | updating | needs-recipe | needs-refresh | complete | failed`. Keep a ref as the synchronous
    double-press guard, because state updates arrive too late for that.
 4. **UI.** One component per state, with no nested ternaries.
