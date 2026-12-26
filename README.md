@@ -22,6 +22,19 @@ It needs the Nutra backend, which lives in a separate repository.
 
 3. Start the app with `npm start`, then open it on a simulator, a device or the web.
 
+### With a backend on your machine
+
+In the backend repository run `make run`. Then, here, run one of:
+
+| Command | Opens the app in |
+|---|---|
+| `make web` | A browser |
+| `make ios` | The iOS simulator |
+| `make android` | The Android emulator |
+| `make phone` | A phone on the same Wi-Fi. Start the backend with `make run HOST=0.0.0.0` |
+
+These ignore `EXPO_PUBLIC_ADDRESS` in `.env` and use `http://` on your machine. Saved plans are kept per backend address.
+
 ## Checks
 
 | Command | What it does |

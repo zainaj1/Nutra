@@ -14,6 +14,11 @@ it('keeps the exact URL that saved plan filenames are built from', () => {
     expect(apiUrl('/plan_generations')).toBe('https://api.example.com/api/plan_generations');
 });
 
+it('uses http only for an address that asks for it, such as a backend on this machine', () => {
+    process.env.EXPO_PUBLIC_ADDRESS = 'http://127.0.0.1:8000';
+    expect(apiUrl('/plan_generations')).toBe('http://127.0.0.1:8000/api/plan_generations');
+});
+
 it.each([
     ['an expired session', 401, { error: 'unauthorized', reason: 'TOKEN_EXPIRED' }, undefined, 'Your session has expired. Please sign in again.'],
     ['a known code, before any server text', 409, { error: 'known_code', detail: 'Server text' }, 'known_code', 'Known text'],

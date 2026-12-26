@@ -4,7 +4,10 @@ import { isObject } from './type-guards';
 /** Build a backend URL. `path` starts with a slash and has its values already encoded. */
 export function apiUrl(path: string): string {
     // Saved plan filenames contain this URL: changing its format loses users' plans.
-    return `https://${process.env.EXPO_PUBLIC_ADDRESS}/api${path}`;
+    const address = process.env.EXPO_PUBLIC_ADDRESS;
+    // Only a backend on the developer's machine is named with http://; see the Makefile.
+    const origin = address?.startsWith('http://') ? address : `https://${address}`;
+    return `${origin}/api${path}`;
 }
 
 export type ApiError = { code?: string; message: string };
