@@ -1,276 +1,41 @@
-import AuthPage from '@/components/design/auth-page';
-import { useSignIn } from '@clerk/expo'
-import { Ionicons } from '@expo/vector-icons'
-import { type Href, Link, useRouter } from 'expo-router'
-import React from 'react'
-import { Dimensions, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native'
-import GoogleSignInButton from '../../components/GoogleSignInButton'
+import {
+    AuthButton, AuthHeader, AuthPage, AuthTagline, GoogleSignInButton, SignInFields, SignInVerification, useSignInForm,
+} from '@/src/features/auth';
+import { Link } from 'expo-router';
+import { Text, View } from 'react-native';
 
-export default function Page() {
-    const { signIn, errors, fetchStatus } = useSignIn()
-    const [isLoading] = React.useState(false)
-    const router = useRouter()
-
-    const { height } = Dimensions.get('window')
-    const iconSize = height > 700 ? 40 : 30
-
-    React.useEffect(() => {
-        if (errors) {
-            console.log('Sign in errors:', errors) // TODO: remove debug logs before prod release
-        }
-    }, [errors])
-
-    const [emailAddress, setEmailAddress] = React.useState('')
-    const [password, setPassword] = React.useState('')
-    const [code, setCode] = React.useState('')
-
-    const handleSubmit = async () => {
-
-
-        const { error } = await signIn.password({
-            emailAddress,
-            password,
-        })
-        if (error) {
-            console.error(JSON.stringify(error, null, 2))
-            return
-        }
-
-        if (signIn.status === 'complete') {
-            await signIn.finalize({
-                navigate: ({ session, decorateUrl }) => {
-                    // Handle session tasks
-                    // See https://clerk.com/docs/guides/development/custom-flows/authentication/session-tasks
-                    if (session?.currentTask) {
-                        console.log(session?.currentTask)
-                        return
-                    }
-
-                    // If no session tasks, navigate the signed-in user to the home page
-                    const url = decorateUrl('/')
-                    if (url.startsWith('http')) {
-                        window.location.href = url
-                    } else {
-                        router.push(url as Href)
-                    }
-                },
-            })
-        } else if (signIn.status === 'needs_second_factor') {
-            console.log("needs_second_factor")
-            // See https://clerk.com/docs/guides/development/custom-flows/authentication/multi-factor-authentication
-        } else if (signIn.status === 'needs_client_trust') {
-            console.log("needs_client_trust")
-            // For other second factor strategies,
-            // see https://clerk.com/docs/guides/development/custom-flows/authentication/client-trust
-            const emailCodeFactor = signIn.supportedSecondFactors.find(
-                (factor) => factor.strategy === 'email_code',
-            )
-
-            if (emailCodeFactor) {
-                await signIn.mfa.sendEmailCode()
-            }
-        } else {
-            // Check why the sign-in is not complete
-            console.error('Sign-in attempt not complete:', signIn)
-        }
-    }
-
-    const handleVerify = async () => {
-        await signIn.mfa.verifyEmailCode({ code })
-
-        if (signIn.status === 'complete') {
-            await signIn.finalize({
-                navigate: ({ session, decorateUrl }) => {
-                    // Handle session tasks
-                    // See https://clerk.com/docs/guides/development/custom-flows/authentication/session-tasks
-                    if (session?.currentTask) {
-                        console.log(session?.currentTask)
-                        return
-                    }
-
-                    // If no session tasks, navigate the signed-in user to the home page
-                    const url = decorateUrl('/')
-                    if (url.startsWith('http')) {
-                        window.location.href = url
-                    } else {
-                        router.push(url as Href)
-                    }
-                },
-            })
-        } else {
-            // Check why the sign-in is not complete
-            console.error('Sign-in attempt not complete:', signIn)
-        }
-    }
-
-    if (signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor') {
-        return (
-            <AuthPage>
-                <Text className="text-2xl font-bold mb-4 py-3 px-6">
-                    Verify your account
-                </Text>
-                <TextInput
-                    className="border border-gray-300 rounded-lg p-3 text-base bg-white mb-2"
-                    value={code}
-                    placeholder="Enter your verification code"
-                    placeholderTextColor="#666666"
-                    onChangeText={(code) => setCode(code)}
-                    keyboardType="numeric"
-                />
-                {errors.fields.code && (
-                    <Text className="text-red-600 text-xs -mt-2">{errors.fields.code.message}</Text>
-                )}
-                <Pressable
-                    className={`bg-studio-primary py-3 px-6 rounded-lg items-center mt-2 ${fetchStatus === 'fetching' ? 'opacity-50' : ''
-                        }`}
-                    onPress={handleVerify}
-                    disabled={fetchStatus === 'fetching'}
-                >
-                    <Text className="text-white font-semibold">Verify</Text>
-                </Pressable>
-                <Pressable className="py-3 px-6 rounded-lg items-center mt-2">
-                    <Text
-                        className="text-studio-primary font-semibold"
-                        onPress={() => signIn.mfa.sendEmailCode()}
-                    >
-                        I need a new code
-                    </Text>
-                </Pressable>
-                <Pressable className="py-3 px-6 rounded-lg items-center mt-2">
-                    <Text
-                        className="text-studio-primary font-semibold"
-                        onPress={() => signIn.reset()}
-                    >
-                        Start over
-                    </Text>
-                </Pressable>
-            </AuthPage>
-        )
-    }
+export default function SignIn() {
+    const form = useSignInForm();
+    if (form.needsCode) return <AuthPage><SignInVerification /></AuthPage>;
 
     return (
         <AuthPage>
             <View className="flex-1">
-
-                {/* Header Section */}
-
                 <View className="flex-1 justify-center">
-
-                    {/* Logo */}
-                    <View className="items-center mb-6" style={{ flexShrink: 1 }}>
-                        <View className="w-20 h-20 bg-studio-primary rounded-2xl items-center justify-center mb-2 shadow-sm">
-                            <Ionicons name="restaurant-outline" size={iconSize} color="white" />
-                        </View>
-                        <Text className="text-3xl font-bold text-studio-main mb-2">
-                            Nutra
-                        </Text>
-                        <Text className="text-lg text-studio-muted text-center">
-                            A nutrition and meal planning app{"\n"} to help you stay on track
-                        </Text>
-                    </View>
-
-                    {/* Sign-in Form Section */}
-                    <KeyboardAvoidingView
-                        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                        className="bg-white rounded-3xl p-6 shadow-sm border border-studio-border mb-6" style={{ flexShrink: 1 }}
-                    >
-
-                        {/* Email input */}
-                        <View className="mb-4">
-                            <Text className="text-sm font-medium text-studio-main mb-2">
-                                Email
-                            </Text>
-                            <View className="flex-row items-center bg-studio-cream rounded-xl px-4 py-4 border border-studio-border">
-                                <Ionicons name="mail-outline" size={20} color="#6B7280" />
-                                <TextInput
-                                    autoCapitalize="none"
-                                    value={emailAddress}
-                                    placeholder="Enter email"
-                                    placeholderTextColor="#9CA3AF"
-                                    onChangeText={(emailAddress) => setEmailAddress(emailAddress)}
-                                    keyboardType="email-address"
-                                    className="flex-1 ml-3 text-studio-main"
-                                    editable={!isLoading}
-                                />
-                            </View>
-
-                        </View>
-                        {errors.fields.identifier && (
-                            <Text className="text-red-600 text-xs -mt-2">{errors.fields.identifier.message}</Text>
-                        )}
-
-                        {/* Password input */}
-                        <View className="mb-6">
-                            <Text className="text-sm font-medium text-studio-main mb-2">
-                                Password
-                            </Text>
-                            <View className="flex-row items-center bg-studio-cream rounded-xl px-4 py-4 border border-studio-border">
-                                <Ionicons name="lock-closed-outline" size={20} color="#6B7280" />
-                                <TextInput
-                                    value={password}
-                                    placeholder="Enter password"
-                                    placeholderTextColor="#9CA3AF"
-                                    secureTextEntry={true}
-                                    onChangeText={(password) => setPassword(password)}
-                                    className="flex-1 ml-3 text-studio-main"
-                                    editable={!isLoading}
-                                />
-                            </View>
-                        </View>
-                        {errors.fields.password && (
-                            <Text className="text-red-600 text-xs -mt-2">{errors.fields.password.message}</Text>
-                        )}
-                    </KeyboardAvoidingView>
-
-
-                    {/* Sign in button */}
-                    <TouchableOpacity
-                        onPress={handleSubmit}
-                        disabled={isLoading}
-                        className={"rounded-xl py-4 px-4 shadow-sm mb-2 " + (isLoading ? "bg-gray-400" : "bg-studio-primary")}
-                        activeOpacity={0.8}
-                    >
-                        <View className="flex-row items-center justify-center">
-                            {isLoading ? (
-                                <Ionicons name="refresh" size={20} color="white" className="animate-spin" />
-                            ) : (
-                                <Ionicons name="log-in-outline" size={20} color="white" />
-                            )}
-                            <Text className="text-white font-semibold text-lg ml-2">
-                                {isLoading ? "Signing in..." : "Sign In"}
-                            </Text>
-                        </View>
-                    </TouchableOpacity>
-
-                    {/* Divider */}
-                    <View className="flex-row items-center my-4">
-                        <View className="flex-1 h-px bg-gray-200" />
-                        <Text className="px-4 text-gray-500 text-sm">or</Text>
-                        <View className="flex-1 h-px bg-gray-200" />
-                    </View>
-
-                    {/* Google Sign In  */}
+                    <AuthHeader title="Nutra" />
+                    <SignInFields form={form} />
+                    <AuthButton label="Sign In" icon="log-in-outline" onPress={form.submit} />
+                    <OrDivider />
                     <GoogleSignInButton />
-
                     <Text className=" text-sm text-gray-500 text-center mt-4">
                         Don&apos;t have an account?{' '}
                         <Link href="/sign-up">
-                            <Text className="text-studio-primary font-semibold pb-6">
-                                Sign up
-                            </Text>
+                            <Text className="text-studio-primary font-semibold pb-6">Sign up</Text>
                         </Link>
                     </Text>
-
                 </View>
-
-                {/* Footer Section */}
-                <View className="pb-6 items-center flex-col">
-                    <Text className="text-xs text-gray-500 py-4 pb-0">
-                        Smarter nutrition, personalized for you.
-                    </Text>
-                </View>
-
+                <AuthTagline className="pt-4" />
             </View>
         </AuthPage>
-    )
+    );
+}
+
+function OrDivider() {
+    return (
+        <View className="flex-row items-center my-4">
+            <View className="flex-1 h-px bg-gray-200" />
+            <Text className="px-4 text-gray-500 text-sm">or</Text>
+            <View className="flex-1 h-px bg-gray-200" />
+        </View>
+    );
 }

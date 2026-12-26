@@ -2,7 +2,7 @@
 
 import * as Clerk from '@clerk/expo';
 import { useSignInWithGoogle } from '@clerk/expo/google';
-import { fireEvent, render, waitFor } from '@testing-library/react-native/pure';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import { Platform } from 'react-native';
 
 import { mockRouter } from '../jest.setup';
@@ -10,26 +10,68 @@ import SignIn from '../src/app/(app)/(auth)/sign-in';
 import SignUp from '../src/app/(app)/(auth)/sign-up';
 import UserGoals from '../src/app/(app)/(tabs)/(setup)/user-goals';
 import UserMetrics from '../src/app/(app)/(tabs)/(setup)/user-metrics';
-import UserPace from '../src/app/(app)/(tabs)/(setup)/user-pace';
-import FinalizePlan from '../src/app/(app)/(tabs)/(setup)/user-plan';
 import Home from '../src/app/(app)/(tabs)/home';
 import Plan from '../src/app/(app)/(tabs)/plan';
 import Settings from '../src/app/(app)/(tabs)/settings';
-import GoogleSignInButton from '../src/app/components/GoogleSignInButton';
+import { GoogleSignInButton } from '../src/features/auth/components/google-sign-in-button';
+import { authenticatedFetch } from '../src/lib/authenticated-fetch';
 
-const loadedAuth = { isLoaded: true, isSignedIn: true };
+let mockParams: Record<string, string> = {};
+jest.mock('@clerk/expo', () => ({
+  useAuth: jest.fn(),
+  useClerk: jest.fn(),
+  useSignIn: jest.fn(),
+  useSignUp: jest.fn(),
+  useUser: jest.fn(),
+}));
+jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: jest.fn() }));
+jest.mock('expo-router', () => ({
+  Link: ({ children }: any) => children,
+  useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
+  useLocalSearchParams: () => mockParams,
+  useNavigation: () => ({ reset: jest.fn() }),
+  useRouter: () => require('../jest.setup').mockRouter,
+}));
+jest.mock('@expo/vector-icons', () => {
+  const { Text } = require('react-native');
+  return { Ionicons: ({ name }: { name: string }) => <Text>{name}</Text> };
+});
+jest.mock('expo-linear-gradient', () => ({ LinearGradient: ({ children }: any) => children }));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaProvider: ({ children }: any) => children,
+  SafeAreaView: ({ children }: any) => children,
+}));
+jest.mock('../src/lib/authenticated-fetch', () => ({
+  ...jest.requireActual('../src/lib/authenticated-fetch'),
+  authenticatedFetch: jest.fn(),
+}));
+
+const getToken = jest.fn();
+const loadedAuth = { isLoaded: true, isSignedIn: true, userId: 'user-1', getToken };
 
 describe('app pages', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
+    mockParams = {};
     jest.mocked(Clerk.useAuth).mockReturnValue(loadedAuth as never);
+    jest.mocked(Clerk.useClerk).mockReturnValue({ signOut: jest.fn() } as never);
+    jest.mocked(Clerk.useUser).mockReturnValue({ user: null } as never);
+    jest.mocked(useSignInWithGoogle).mockReturnValue({ startGoogleAuthenticationFlow: jest.fn() } as never);
+    // The signed-in user has no active plan.
+    jest.mocked(authenticatedFetch).mockResolvedValue({ ok: false, status: 404 } as Response);
+  });
+
+  afterEach(async () => {
+    await cleanup();
+    jest.restoreAllMocks();
   });
 
   it('renders the home and plan tab pages after auth loads', async () => {
     const home = await render(<Home />);
     const plan = await render(<Plan />);
 
-    expect(home.getByText('Home')).toBeTruthy();
-    expect(plan.getByText('Plan')).toBeTruthy();
+    await waitFor(() => expect(home.getByRole('button', { name: 'Create My Plan' })).toBeTruthy());
+    await waitFor(() => expect(plan.getByText('No meal plan yet')).toBeTruthy());
   });
 
   it('signs out from settings and returns to the root route', async () => {
@@ -46,43 +88,42 @@ describe('app pages', () => {
     });
   });
 
-  it('keeps user metrics disabled until an activity is selected', async () => {
+  it('starts user metrics with a default activity and lets it change', async () => {
     const { getByRole } = await render(<UserMetrics />);
+    const state = (name: string) => getByRole('button', { name }).props.accessibilityState;
 
-    expect(getByRole('button', { name: 'Continue' }).props.accessibilityState).toEqual({
-      disabled: true,
-    });
+    expect(state('Sedentary')).toMatchObject({ selected: true });
+    expect(state('Continue')).toMatchObject({ disabled: false });
 
-    await fireEvent.press(getByRole('button', { name: 'Sedentary' }));
+    await fireEvent.press(getByRole('button', { name: 'Very Active' }));
 
-    expect(getByRole('button', { name: 'Continue' }).props.accessibilityState).toEqual({
-      disabled: false,
-    });
+    expect(state('Sedentary')).toMatchObject({ selected: false });
+    expect(state('Very Active')).toMatchObject({ selected: true });
   });
 
-  it('shows goal pace direction and keeps incomplete goals from continuing', async () => {
-    const { getByRole, getByText } = await render(<UserGoals />);
+  it('shows goal pace direction and keeps an empty goal from continuing', async () => {
+    mockParams = { weight: '160' };
+    const { getByDisplayValue, getByRole, getByText } = await render(<UserGoals />);
+    const continueState = () => getByRole('button', { name: 'Continue' }).props.accessibilityState;
 
-    expect(getByText(/0.5 lb\/week/)).toBeTruthy();
+    expect(getByText(/- 1\.0 lb\/week/)).toBeTruthy();
     expect(getByText('trending-down-outline')).toBeTruthy();
-    expect(getByRole('button', { name: 'Continue' }).props.accessibilityState).toEqual({
-      disabled: true,
-    });
-  });
+    expect(continueState()).toMatchObject({ disabled: false });
 
-  it('renders placeholder setup pages that still require loaded auth', async () => {
-    const userPace = await render(<UserPace />);
-    const finalizePlan = await render(<FinalizePlan />);
+    await fireEvent.press(getByRole('button', { name: 'Edit Goal Weight' }));
+    await fireEvent.changeText(getByDisplayValue('150'), '');
+    expect(continueState()).toMatchObject({ disabled: true });
 
-    expect(userPace.getByText('Test')).toBeTruthy();
-    expect(finalizePlan.getByText('Test')).toBeTruthy();
+    await fireEvent.changeText(getByDisplayValue(''), '170');
+    expect(getByText('trending-up-outline')).toBeTruthy();
+    expect(continueState()).toMatchObject({ disabled: false });
   });
 
   it('submits sign-in credentials to Clerk', async () => {
     const password = jest.fn().mockResolvedValue({ error: null });
     jest.mocked(Clerk.useSignIn).mockReturnValue({
       signIn: {
-        status: 'needs_second_factor',
+        status: 'needs_identifier',
         password,
         finalize: jest.fn(),
         mfa: {

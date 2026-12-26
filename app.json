@@ -48,6 +48,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "fa03d585-e68b-44f1-a554-82131ab7f5fe"
+      }
+    },
+    "owner": "zain_aj1"
   }
 }

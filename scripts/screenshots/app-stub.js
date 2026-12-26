@@ -1,0 +1,95 @@
+// Stands in for Clerk and the backend while taking screenshots, so nothing leaves the computer.
+// The `shot` URL parameter picks the scenario; see the list in take.mjs.
+import { useSyncExternalStore } from 'react';
+
+const isBrowser = typeof window !== 'undefined';
+const scenario = (isBrowser && new URLSearchParams(window.location.search).get('shot')) || '';
+
+const macros = { protein: 32, fat: 14, carbohydrates: 48, calories: 446 };
+const recipe = (id, slot, name) => ({
+    recipe_id: id, meal_slot: slot, name, serving_size: 2, image: '',
+    ingridents: [
+        { name: 'Chicken breast', quantity: 300, unit: 'g', nutritionPerServing: macros },
+        { name: 'Brown rice', quantity: 150, unit: 'g', nutritionPerServing: macros },
+    ],
+    nutritionPerServing: macros,
+    cookingDetails: { cookTime: '25 min', difficulty: 2 },
+    instructions: [{ step: 1, description: 'Cook the rice.' }, { step: 2, description: 'Grill the chicken and serve.' }],
+});
+const recipes = [
+    recipe('r1', 'breakfast', 'Spinach omelette'),
+    recipe('r2', 'lunch', 'Chicken rice bowl'),
+    recipe('r3', 'dinner', 'Baked salmon with greens'),
+];
+const groceries = [
+    { name: 'eggs', quantity: 12, unit: 'count' },
+    { name: 'spinach', quantity: 200, unit: 'g' },
+    { name: 'chicken breast', quantity: 600, unit: 'g' },
+    { name: 'olive oil', quantity: 3, unit: 'tbsp' },
+];
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { 'Content-Type': 'application/json' },
+});
+
+function respond(path) {
+    const isComplete = scenario === 'plan-complete';
+    const plan = {
+        generation_id: 'plan-1', status: isComplete ? 'COMPLETED' : 'IN_PROGRESS',
+        accepted_recipe_count: isComplete ? 3 : 1, required_recipe_count: 3,
+    };
+    if (scenario === 'service-error') return json({ error: 'unavailable', reason: 'stub' }, 503);
+    if (path.endsWith('/active_plan_generation')) {
+        return scenario === 'no-plan' ? json({ reason: 'No active plan' }, 404) : json(plan);
+    }
+    if (path.endsWith('/recipies')) return json(recipes);
+    if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: groceries });
+    if (path.endsWith('/candidates')) {
+        return scenario === 'recipe-error' ? json({ error: 'candidate_generation_failed' }, 502)
+            : json({ ...recipes[1], over: true });
+    }
+    if (path.endsWith('/plan_generations/plan-1')) return json(plan);
+    return json({ detail: `No screenshot data for ${path}` }, 404);
+}
+
+if (isBrowser) {
+    const realFetch = window.fetch.bind(window);
+    window.fetch = async (input, options) => {
+        const url = new URL(typeof input === 'string' ? input : input.url ?? input.href, window.location.href);
+        return url.pathname.startsWith('/api/') ? respond(url.pathname) : realFetch(input, options);
+    };
+}
+
+// Constant identities: screens list these in effect dependencies.
+const getToken = async () => 'stub-token';
+const loadingAuth = { isLoaded: false, isSignedIn: undefined, userId: undefined, getToken };
+const signedOut = { isLoaded: true, isSignedIn: false, userId: null, getToken };
+const signedIn = { isLoaded: true, isSignedIn: true, userId: 'user_stub', getToken };
+const clientAuth = scenario.startsWith('signed-out') ? signedOut : signedIn;
+const user = { username: 'sam', firstName: 'Sam', primaryEmailAddress: { emailAddress: 'sam@example.com' } };
+const subscribe = () => () => {};
+const noErrors = { fields: {} };
+const needsCode = scenario === 'signed-out-code';
+const signIn = {
+    status: needsCode ? 'needs_client_trust' : 'needs_identifier', supportedSecondFactors: [],
+    // Never settles, so the page stays on "Sending" and the countdown cannot change between screenshots.
+    mfa: { sendEmailCode: () => new Promise(() => {}) },
+};
+const signUp = {
+    status: 'missing_requirements',
+    unverifiedFields: needsCode ? ['email_address'] : [],
+    missingFields: needsCode ? [] : ['password'],
+};
+
+export const ClerkProvider = ({ children }) => children;
+export const tokenCache = undefined;
+// Pages are pre-rendered before the scenario is known, so start as "loading" like Clerk does.
+export const useAuth = () => useSyncExternalStore(subscribe, () => clientAuth, () => loadingAuth);
+export const useUser = () => {
+    const { isLoaded, isSignedIn } = useAuth();
+    return { isLoaded, isSignedIn, user: isSignedIn ? user : null };
+};
+export const useClerk = () => ({ signOut: async () => {} });
+export const useSignIn = () => ({ signIn, errors: noErrors, fetchStatus: 'idle' });
+export const useSignUp = () => ({ signUp, errors: noErrors, fetchStatus: 'idle' });
+export const useSignInWithGoogle = () => ({ startGoogleAuthenticationFlow: async () => ({}) });

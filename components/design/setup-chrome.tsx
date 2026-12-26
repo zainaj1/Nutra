@@ -34,7 +34,7 @@ export function SetupFooter({ children }: PropsWithChildren) {
 
 export function PageHeading({ title, subtitle, eyebrow }: { title: string; subtitle: string; eyebrow?: string }) {
     return <View style={styles.heading}>
-        {eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
+        {Boolean(eyebrow) && <Text style={styles.eyebrow}>{eyebrow}</Text>}
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
     </View>;

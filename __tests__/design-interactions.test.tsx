@@ -1,9 +1,14 @@
+import { restartPlan } from '../src/features/settings/api/restart-plan';
+import { syncRecipes } from '../src/features/recipes/api/recipe-sync';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import React from 'react';
 import SetupMeals from '../src/app/(app)/(tabs)/(setup)/setup-meals';
 import Settings from '../src/app/(app)/(tabs)/settings';
 
+jest.mock('../src/features/settings/api/restart-plan', () => ({ restartPlan: jest.fn() }));
+const mockReset = jest.fn();
+jest.mock('../src/features/recipes/api/recipe-sync', () => ({ syncRecipes: jest.fn() }));
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useClerk: jest.fn(), useUser: jest.fn() }));
@@ -14,6 +19,7 @@ jest.mock('expo-router', () => ({
         return React.cloneElement(children, { onPress: () => mockNavigate(href) });
     },
     useRouter: () => ({ replace: mockReplace }),
+    useNavigation: () => ({ reset: mockReset }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ children }: any) => children, SafeAreaView: ({ children }: any) => children }));
@@ -65,4 +71,117 @@ it('shows a recoverable sign-out error without navigating away', async () => {
     await waitFor(() => expect(screen.getByText('Could not sign out. Please try again.')).toBeTruthy());
     expect(mockReplace).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Sign out' }).props.accessibilityState.disabled).toBe(false);
+});
+
+
+it('syncs recipes manually from Settings and reports an empty result', async () => {
+    const getToken = jest.fn();
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken } as never);
+    jest.mocked(syncRecipes).mockResolvedValue({ recipes: [], planSetup: false, generationId: null });
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sync recipes' }));
+    await waitFor(() => expect(screen.getByText('No recipes found. Home now shows the setup page.')).toBeTruthy());
+    expect(syncRecipes).toHaveBeenCalledWith('user-1', getToken);
+});
+
+it('shows a retryable sync failure in Settings', async () => {
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken: jest.fn() } as never);
+    jest.mocked(syncRecipes).mockRejectedValueOnce(new Error('Offline'));
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sync recipes' }));
+    await waitFor(() => expect(screen.getByText(/Could not sync recipes/)).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Sync recipes' }).props.accessibilityState.disabled).toBe(false);
+});
+
+
+it('disables sync while pending and ignores completion after an account change', async () => {
+    let finish!: (value: Awaited<ReturnType<typeof syncRecipes>>) => void;
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken: jest.fn() } as never);
+    jest.mocked(syncRecipes).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sync recipes' }));
+    expect(screen.getByRole('button', { name: 'Sync recipes' }).props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Sync recipes' }));
+    expect(syncRecipes).toHaveBeenCalledTimes(1);
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-2', getToken: jest.fn() } as never);
+    await screen.rerender(<Settings />);
+    await act(async () => { finish({ recipes: [], planSetup: false, generationId: null }); });
+    expect(screen.queryByText('No recipes found. Home now shows the setup page.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sync recipes' }).props.accessibilityState.disabled).toBe(false);
+});
+
+
+it('requires confirmation and allows cancelling without deleting a plan', async () => {
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken: jest.fn() } as never);
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Restart plan' }));
+    expect(screen.getByText(/remove all your current plan details/)).toBeTruthy();
+    expect(restartPlan).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel restart' }));
+    expect(screen.queryByRole('button', { name: 'Confirm restart' })).toBeNull();
+    expect(restartPlan).not.toHaveBeenCalled();
+    expect(mockReset).not.toHaveBeenCalled();
+});
+
+it('waits for confirmed deletion then resets navigation to Home without old setup params', async () => {
+    let finish!: () => void;
+    const getToken = jest.fn();
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken } as never);
+    jest.mocked(restartPlan).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Restart plan' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm restart' }));
+    expect(mockReset).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Confirm restart' }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm restart' }));
+    expect(restartPlan).toHaveBeenCalledTimes(1);
+    expect(restartPlan).toHaveBeenCalledWith('user-1', getToken);
+    await act(async () => { finish(); });
+    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'home' }] });
+});
+
+it('keeps confirmation open with a retryable error when restart fails', async () => {
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken: jest.fn() } as never);
+    jest.mocked(restartPlan).mockRejectedValueOnce(new Error('Could not restart your plan. Please try again.'));
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Restart plan' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm restart' }));
+    await waitFor(() => expect(screen.getByText('Could not restart your plan. Please try again.')).toBeTruthy());
+    expect(mockReset).not.toHaveBeenCalled();
+    jest.mocked(restartPlan).mockResolvedValueOnce(undefined);
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm restart' }));
+    await waitFor(() => expect(mockReset).toHaveBeenCalledTimes(1));
+});
+
+const isDisabled = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
+    screen.getByRole('button', { name }).props.accessibilityState.disabled;
+
+it('blocks a restart during a sync, but still lets the user sign out', async () => {
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken: jest.fn() } as never);
+    jest.mocked(syncRecipes).mockReturnValueOnce(new Promise(() => {}));
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sync recipes' }));
+    expect(isDisabled(screen, 'Restart plan')).toBe(true);
+    expect(isDisabled(screen, 'Sign out')).toBe(false);
+});
+
+it('blocks a sync and signing out during a restart', async () => {
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken: jest.fn() } as never);
+    jest.mocked(restartPlan).mockReturnValueOnce(new Promise(() => {}));
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Restart plan' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm restart' }));
+    expect(isDisabled(screen, 'Sync recipes')).toBe(true);
+    expect(isDisabled(screen, 'Sign out')).toBe(true);
+    expect(isDisabled(screen, 'Cancel restart')).toBe(true);
+});
+
+it('blocks a sync and a restart while signing out', async () => {
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken: jest.fn() } as never);
+    jest.mocked(useClerk).mockReturnValue({ signOut: () => new Promise(() => {}) } as never);
+    const screen = await render(<Settings />);
+    // Not awaited: the old handler returns the sign-out promise, which never settles here.
+    void fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(isDisabled(screen, 'Sync recipes')).toBe(true));
+    expect(isDisabled(screen, 'Restart plan')).toBe(true);
 });

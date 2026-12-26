@@ -1,18 +1,12 @@
+import { LoadingScreen } from '@/components/loading-screen';
 
 import { useAuth } from '@clerk/expo';
 import { Stack } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
 
 export default function Layout() {
     const { isLoaded, isSignedIn } = useAuth();
-    console.log("Is Signed In:", isSignedIn);
 
-    if (!isLoaded) {
-        return (<View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#0000ff" />
-        </View>
-        )
-    }
+    if (!isLoaded) return <LoadingScreen />;
 
     return (
         <Stack>

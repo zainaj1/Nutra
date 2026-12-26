@@ -1,0 +1,38 @@
+# Nutra app
+
+Expo Router app (iOS, Android, web) for nutrition targets, recipe selection and groceries. TypeScript, NativeWind,
+Clerk sign-in. The backend is a separate repository; do not edit it from here.
+
+## Before writing code
+
+Read the matching skill: `nutra-clean-code` always, plus `nutra-feature-structure` (where files go),
+`nutra-screens-and-hooks` (`.tsx` and hooks) or `nutra-data-layer` (API and storage).
+Copy `src/features/pantry/` for a simple feature and `src/features/plan/` for a workflow with user actions.
+
+## Checks
+
+- `npm run check`: types, lint, tests. No warnings are allowed. Lint also enforces feature boundaries.
+- `npm test -- __tests__/<file>`: one test file while working.
+- `npm run screenshots -- <name>`: compares every screen with `screenshots/baseline/`. Run it after changing UI or
+  moving files under `src/app`. Fake data; no Clerk or backend.
+
+## Where things are
+
+| Feature | Screens in `src/app/(app)/` | Logic |
+|---|---|---|
+| auth: sign in and sign up | `(auth)/` | `src/features/auth/` |
+| setup: body metrics, goals, targets | `(tabs)/(setup)/user-*.tsx`, `setup-meals.tsx` | `src/features/setup/` |
+| plan: create a plan, accept or skip recipes | `(tabs)/(setup)/select-meals.tsx` | `src/features/plan/` |
+| recipes: Home and recipe details | `(tabs)/home.tsx` | `src/features/recipes/` |
+| pantry: groceries | `(tabs)/plan.tsx`; `pantry.tsx` redirects to it | `src/features/pantry/` |
+| settings: sync, restart, sign out | `(tabs)/settings.tsx` | `src/features/settings/` |
+
+Each feature exports its public parts from `index.ts`: read that first. Shared UI is in `components/`, shared services
+in `src/lib/`.
+
+## Good to know
+
+- API fields `recipies` and `ingridents` are misspelled in the backend contract. Keep them.
+- Refs, `active` flags and shared promises around requests prevent duplicate plans. Do not simplify them away.
+- `docs/known-issues.md` lists known bugs. Do not fix one as part of another task.
+- `learnings/` is personal study notes. Do not load it.

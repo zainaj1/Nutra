@@ -2,6 +2,8 @@ import { SetupHeader } from '@/components/design/setup-chrome';
 import colors from '@/constants/studio-colors.json';
 import { Stack } from 'expo-router';
 
+export const unstable_settings = { anchor: 'user-metrics' };
+
 export default function SetupLayout() {
     return (
         <Stack screenOptions={{

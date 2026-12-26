@@ -1,0 +1,205 @@
+// Usage: npm run screenshots -- <name>
+// Saves every screen to screenshots/<name>/ and, unless <name> is "baseline", lists those that differ from the baseline.
+// Web only, with fake data: check native layout on a simulator. Needs Google Chrome (or set CHROME_PATH).
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const BODY = 'activityLevel=MODERATELY_ACTIVE&gender=FEMALE&height=66&age=30&weight=160';
+// [file name, path, scenario in app-stub.js, accessible label or text to click first]
+const SHOTS = [
+    ['sign-in', '/sign-in', 'signed-out'],
+    ['sign-in-code', '/sign-in', 'signed-out-code'],
+    ['sign-up', '/sign-up', 'signed-out'],
+    ['sign-up-code', '/sign-up', 'signed-out-code'],
+    ['home-no-plan', '/home', 'no-plan'],
+    ['home-recipes', '/home', 'plan'],
+    ['home-error', '/home', 'service-error'],
+    ['recipe-details', '/home', 'plan', 'Chicken rice bowl'],
+    ['groceries', '/plan', 'plan'],
+    ['groceries-no-plan', '/plan', 'no-plan'],
+    ['groceries-error', '/plan', 'service-error'],
+    ['user-metrics', '/user-metrics', 'no-plan'],
+    ['user-goals', `/user-goals?${BODY}`, 'no-plan'],
+    ['user-plan', `/user-plan?${BODY}&goal-weight=145&pace=1`, 'no-plan'],
+    ['setup-meals', '/setup-meals', 'no-plan'],
+    ['select-meals', '/select-meals?generationId=plan-1', 'plan'],
+    ['select-meals-error', '/select-meals?generationId=plan-1', 'recipe-error'],
+    ['select-meals-complete', '/select-meals?generationId=plan-1', 'plan-complete'],
+    ['settings', '/settings', 'plan'],
+    ['settings-restart', '/settings', 'plan', 'Restart plan'],
+];
+const VIEWPORT = { width: 390, height: 1100, deviceScaleFactor: 1, mobile: true };
+const FIXED_TIME = Date.UTC(2026, 0, 5, 15);
+const SETTLE_MS = 700;
+const SHOT_TIMEOUT_MS = 15000;
+const PARALLEL_SHOTS = 4;
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const name = process.argv[2];
+if (!name || !/^[\w-]+$/.test(name)) {
+    console.error('Usage: npm run screenshots -- <name>   (start with "baseline")');
+    process.exit(1);
+}
+const chromePath = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const outputDir = path.join(root, 'screenshots', name);
+const baselineDir = path.join(root, 'screenshots', 'baseline');
+const workDir = mkdtempSync(path.join(tmpdir(), 'nutra-screenshots-'));
+const siteDir = path.join(workDir, 'site');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function buildSite() {
+    const result = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', siteDir], {
+        cwd: root,
+        encoding: 'utf8',
+        env: {
+            ...process.env,
+            EXPO_OVERRIDE_METRO_CONFIG: path.join(root, 'scripts/screenshots/metro.config.js'),
+            EXPO_PUBLIC_ADDRESS: 'backend.invalid',
+            EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_stub',
+        },
+    });
+    if (result.status !== 0) throw new Error(`Web build failed:\n${result.stdout}\n${result.stderr}`);
+}
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.png': 'image/png' };
+async function serveSite() {
+    const server = createServer((request, response) => {
+        const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+        const file = path.join(siteDir, path.extname(pathname) ? pathname : `${pathname}.html`);
+        if (!file.startsWith(siteDir) || !existsSync(file)) return response.writeHead(404).end();
+        response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    return server;
+}
+
+async function startChrome() {
+    const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--hide-scrollbars',
+        `--user-data-dir=${path.join(workDir, 'profile')}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    const url = await new Promise((resolve, reject) => {
+        let log = '';
+        chrome.stderr.on('data', chunk => {
+            log += chunk;
+            const match = log.match(/DevTools listening on (ws:\S+)/);
+            if (match) resolve(match[1]);
+        });
+        chrome.on('error', reject);
+        chrome.on('exit', () => reject(new Error(`Chrome stopped early:\n${log}`)));
+    });
+    return { chrome, url };
+}
+
+async function connect(url) {
+    const socket = new WebSocket(url);
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+    const pending = new Map();
+    let nextId = 0;
+    socket.onmessage = ({ data }) => {
+        const { id, result, error } = JSON.parse(data);
+        const request = pending.get(id);
+        if (!request) return;
+        pending.delete(id);
+        if (error) request.reject(new Error(error.message)); else request.resolve(result);
+    };
+    return (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+        const id = ++nextId;
+        pending.set(id, { resolve, reject });
+        socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+}
+
+const FREEZE_CLOCK = `{ const RealDate = Date; const now = () => ${FIXED_TIME};
+    window.Date = class extends RealDate { constructor(...args) { super(...(args.length ? args : [now()])); } static now() { return now(); } }; }`;
+// aria-valuemax="1" marks a spinner; the setup steps are a progress bar without it.
+const IS_READY = `document.readyState === 'complete' && document.fonts.status === 'loaded'
+    && document.body.innerText.trim().length > 20 && !document.querySelector('[aria-busy="true"], [role="progressbar"][aria-valuemax="1"]')`;
+const IS_STILL = `document.getAnimations().every(animation => animation.playState === 'finished')`;
+// Tabs stay mounted, so only look at elements that are on screen.
+const click = target => `(() => {
+    const visible = [...document.querySelectorAll('[aria-label], [role="button"], button')].filter(item => item.getClientRects().length);
+    const target = ${JSON.stringify(target)};
+    const match = visible.find(item => item.getAttribute('aria-label') === target) ?? visible.find(item => item.innerText.includes(target));
+    match?.click();
+    return Boolean(match);
+})()`;
+
+async function takeShot(send, origin, [file, route, scenario, clickTarget]) {
+    // A new browser context per shot keeps storage from leaking between screens.
+    const { browserContextId } = await send('Target.createBrowserContext');
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    const call = (method, params) => send(method, params, sessionId);
+    const evaluate = async expression => (await call('Runtime.evaluate', { expression })).result.value;
+    try {
+        await call('Page.enable');
+        await call('Emulation.setDeviceMetricsOverride', VIEWPORT);
+        await call('Emulation.setTimezoneOverride', { timezoneId: 'UTC' });
+        await call('Page.addScriptToEvaluateOnNewDocument', { source: FREEZE_CLOCK });
+        await call('Page.navigate', { url: `${origin}${route}${route.includes('?') ? '&' : '?'}shot=${scenario}` });
+        const waitUntil = async (condition, problem) => {
+            const deadline = performance.now() + SHOT_TIMEOUT_MS;
+            while (!await evaluate(condition)) {
+                if (performance.now() > deadline) throw new Error(`${file}: ${problem}`);
+                await wait(100);
+            }
+        };
+        await waitUntil(IS_READY, 'the screen did not finish loading');
+        await wait(SETTLE_MS);
+        if (clickTarget) {
+            if (!await evaluate(click(clickTarget))) throw new Error(`${file}: nothing to click named "${clickTarget}"`);
+            await wait(SETTLE_MS);
+            await waitUntil(IS_STILL, 'an animation did not finish');
+            await wait(SETTLE_MS);
+        }
+        const { data } = await call('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(path.join(outputDir, `${file}.png`), Buffer.from(data, 'base64'));
+    } finally {
+        await send('Target.disposeBrowserContext', { browserContextId });
+    }
+}
+
+function reportDifferences() {
+    if (name === 'baseline') return;
+    if (!existsSync(baselineDir)) return console.log('No baseline to compare with.');
+    const differs = ([file]) => {
+        const baseline = path.join(baselineDir, `${file}.png`);
+        return !existsSync(baseline) || !readFileSync(baseline).equals(readFileSync(path.join(outputDir, `${file}.png`)));
+    };
+    const changed = SHOTS.filter(differs).map(([file]) => file);
+    console.log(changed.length ? `Different from baseline: ${changed.join(', ')}` : 'All screens match the baseline.');
+}
+
+let server, chrome;
+try {
+    console.log('Building the web app with stubbed data...');
+    buildSite();
+    server = await serveSite();
+    const browser = await startChrome();
+    chrome = browser.chrome;
+    const send = await connect(browser.url);
+    rmSync(outputDir, { recursive: true, force: true });
+    mkdirSync(outputDir, { recursive: true });
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const queue = [...SHOTS];
+    await Promise.all(Array.from({ length: PARALLEL_SHOTS }, async () => {
+        while (queue.length) await takeShot(send, origin, queue.shift());
+    }));
+    console.log(`Saved ${SHOTS.length} screenshots to screenshots/${name}/`);
+    reportDifferences();
+} catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+} finally {
+    server?.close();
+    if (chrome) {
+        const exited = new Promise(resolve => chrome.once('exit', resolve));
+        chrome.kill();
+        await exited;
+    }
+    rmSync(workDir, { recursive: true, force: true, maxRetries: 5 });
+}
+process.exit();
