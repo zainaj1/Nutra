@@ -4,8 +4,8 @@ import colors from '@/constants/studio-colors.json';
 import { useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import GenericButton from './components/generic-button';
-import SetupContinueButton from './components/setup-continue-button';
+import GenericButton from '@/src/features/setup/components/option-tile';
+import SetupContinueButton from '@/components/setup-continue-button';
 
 
 

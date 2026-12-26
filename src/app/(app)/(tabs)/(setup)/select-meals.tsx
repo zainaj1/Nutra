@@ -5,7 +5,7 @@ import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import SetupContinueButton from './components/setup-continue-button';
+import SetupContinueButton from '@/components/setup-continue-button';
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'dessert'];
 

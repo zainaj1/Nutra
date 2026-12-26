@@ -12,11 +12,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import SetupContinueButton from './components/setup-continue-button';
-import TargetDivider from './components/target-divider';
-import TargetRow from './components/target-row';
-import { ActivityLevel, Gender, User, UserGoal } from './domain/user';
-import UserPlan from './domain/user-plan';
+import SetupContinueButton from '@/components/setup-continue-button';
+import TargetDivider from '@/src/features/setup/components/target-divider';
+import TargetRow from '@/src/features/setup/components/target-row';
+import { ActivityLevel, Gender, User, UserGoal } from '@/src/features/setup/domain/user';
+import UserPlan from '@/src/features/setup/domain/user-plan';
 
 
 

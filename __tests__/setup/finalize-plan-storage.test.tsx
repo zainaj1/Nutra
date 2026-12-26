@@ -1,17 +1,17 @@
 import { useAuth } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
-import { fileStorage } from '../src/lib/file-storage';
-import FinalizePlan from '../src/app/(app)/(tabs)/(setup)/user-plan';
+import { fileStorage } from '../../src/lib/file-storage';
+import FinalizePlan from '../../src/app/(app)/(tabs)/(setup)/user-plan';
 
 const mockPush = jest.fn();
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
-jest.mock('../src/lib/file-storage', () => ({ fileStorage: { write: jest.fn() } }));
+jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { write: jest.fn() } }));
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ pace: '1' }), useRouter: () => ({ push: mockPush }) }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: ({ children }: any) => children }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ children }: any) => children, SafeAreaView: ({ children }: any) => children }));
-jest.mock('../components/design/glass-surface', () => ({ __esModule: true, default: ({ children }: any) => children }));
-jest.mock('../src/app/(app)/(tabs)/(setup)/domain/user-plan', () => ({ __esModule: true, default: {
+jest.mock('../../components/design/glass-surface', () => ({ __esModule: true, default: ({ children }: any) => children }));
+jest.mock('../../src/features/setup/domain/user-plan', () => ({ __esModule: true, default: {
     from: () => ({ planCalories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, totalWeeksToReachGoal: 0, get_json: () => ({}) }),
 } }));
 

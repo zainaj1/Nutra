@@ -11,10 +11,10 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import setupColors from '@/constants/studio-colors.json';
-import EditBox from './components/edit-box';
-import PaceSlider from './components/pace-slider';
-import SetupContinueButton from './components/setup-continue-button';
-import { ActivityLevel, Gender } from './domain/user';
+import EditBox from '@/src/features/setup/components/edit-box';
+import PaceSlider from '@/src/features/setup/components/pace-slider';
+import SetupContinueButton from '@/components/setup-continue-button';
+import { ActivityLevel, Gender } from '@/src/features/setup/domain/user';
 
 export default function UserGoals() {
     const activtyLevel = useLocalSearchParams().activityLevel as ActivityLevel;

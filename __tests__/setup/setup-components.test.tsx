@@ -3,12 +3,12 @@
 import { cleanup, fireEvent, render } from '@testing-library/react-native/pure';
 import { useState } from 'react';
 
-import ActivityButton from '../src/app/(app)/(tabs)/(setup)/components/activity-button';
-import WeightBox from '../src/app/(app)/(tabs)/(setup)/components/edit-box';
-import GenderButton from '../src/app/(app)/(tabs)/(setup)/components/gender-button';
-import HeightPicker from '../src/app/(app)/(tabs)/(setup)/components/height-picker';
-import PaceSlider from '../src/app/(app)/(tabs)/(setup)/components/pace-slider';
-import WeightPicker from '../src/app/(app)/(tabs)/(setup)/components/weight-picker';
+import ActivityButton from '../../src/features/setup/components/activity-button';
+import WeightBox from '../../src/features/setup/components/edit-box';
+import GenderButton from '../../src/features/setup/components/gender-button';
+import HeightPicker from '../../src/features/setup/components/height-picker';
+import PaceSlider from '../../src/features/setup/components/pace-slider';
+import WeightPicker from '../../src/features/setup/components/weight-picker';
 
 // The native picker and slider have no queryable content under Jest.
 jest.mock('@expo/ui/community/picker', () => {

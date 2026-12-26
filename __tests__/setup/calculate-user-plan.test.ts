@@ -1,13 +1,13 @@
 /// <reference types="jest" />
 
-import CalculateUserPlan from '../../src/app/(app)/(tabs)/(setup)/domain/calculate-user-plan';
+import CalculateUserPlan from '../../src/features/setup/domain/calculate-user-plan';
 import {
   ActivityLevel,
   activityMultiplier,
   Gender,
   User,
   UserGoal,
-} from '../../src/app/(app)/(tabs)/(setup)/domain/user';
+} from '../../src/features/setup/domain/user';
 
 const CALORIES_PER_POUND = 3500;
 const DAYS_PER_WEEK = 7;
