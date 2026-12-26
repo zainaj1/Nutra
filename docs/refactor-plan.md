@@ -198,7 +198,7 @@ The riskiest phase: this code creates plans and spends AI credits. Split it over
 
 Behaviour that must survive, all covered by tests: one plan per intent across re-renders, StrictMode and remounts;
 the key saved before the request; no automatic retry; an accepted or skipped recipe never offered again; a failed
-accept keeps the recipe.
+accept keeps the recipe; accept and skip name the `recipe_id` on screen; a lost reply recovers by reloading the plan.
 
 **Done when:** `select-meals.tsx` is under 60 lines, the hook is under 200, and the feature has no `any`.
 
@@ -294,4 +294,3 @@ Not part of the refactor. Fix separately, with the owner's agreement.
 - Sign-in with `needs_second_factor` opens the code screen without sending a code.
 - "Prefer not to say" uses the male calorie formula.
 - "Sedentary" is preselected, so targets can rest on an activity level nobody chose.
-- After a timeout, "Try again" can start a second generation. This needs a backend change.

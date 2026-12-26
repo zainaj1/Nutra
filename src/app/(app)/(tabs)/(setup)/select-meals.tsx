@@ -128,12 +128,15 @@ function SelectMealsContent() {
     const [needsRecipe, setNeedsRecipe] = useState(false);
     const pendingRefresh = useRef<{ nextRecipe: any } | null>(null);
     const isPlanComplete = isCompletedPlan(planResponse);
-    async function refreshPlan(url: string) {
-        const planResult = await authenticatedFetch(getToken, url);
-        if (!planResult.ok) {
-            throw new Error(await responseError(planResult, 'Could not refresh your plan. Please try again.'));
-        }
-        const updatedPlan = await planResult.json();
+
+    async function loadPlan(id: string) {
+        const response = await authenticatedFetch(getToken, apiUrl(`/plan_generations/${encodeURIComponent(id)}`));
+        if (!response.ok) throw new Error(await responseError(response, 'Could not refresh your plan. Please try again.'));
+        return response.json();
+    }
+
+    async function refreshPlan() {
+        const updatedPlan = await loadPlan(planResponse.generation_id);
         setPlanResponse(updatedPlan);
         const nextRecipe = isCompletedPlan(updatedPlan) ? null : pendingRefresh.current?.nextRecipe ?? null;
         setCurrentRecipe(nextRecipe);
@@ -155,13 +158,24 @@ function SelectMealsContent() {
             const url = apiUrl(`/plan_generations/${encodeURIComponent(planResponse.generation_id)}`);
             const response = await authenticatedFetch(getToken, `${url}/candidates/${action}`, {
                 method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                // Without this, a retry could decide on a newer recipe the user has not seen.
+                body: JSON.stringify({ recipe_id: currentRecipe.recipe_id }),
             });
             if (!response.ok) {
                 const { code, message } = await readRecipeError(response, `Could not ${action} this recipe. Please try again.`);
+                if (code === 'plan_completed') {
+                    // An earlier attempt finished the plan but its reply was lost.
+                    pendingRefresh.current = { nextRecipe: null };
+                    setNeedsRefresh(true);
+                    setCurrentRecipe(null);
+                    await refreshPlan();
+                    return;
+                }
                 setRecipeError(message);
                 // A rejection is saved before its replacement is generated, so the
                 // old recipe may already be gone when the server fails.
-                if (code === 'no_active_candidate' || (action === 'reject' && response.status >= 500)) {
+                if (code === 'no_active_candidate' || code === 'generation_in_progress' || (action === 'reject' && response.status >= 500)) {
                     setCurrentRecipe(null);
                     setNeedsRecipe(true);
                 }
@@ -175,7 +189,7 @@ function SelectMealsContent() {
             const nextRecipe = await response.json();
             // The server returns the accepted recipe itself when the next one is unavailable.
             pendingRefresh.current.nextRecipe = nextRecipe?.status === 'ACCEPTED' ? null : nextRecipe;
-            await refreshPlan(url);
+            await refreshPlan();
         } catch (error) {
             setRecipeError(
                 error instanceof SessionExpiredError
@@ -198,7 +212,10 @@ function SelectMealsContent() {
         setIsUpdatingRecipe(true);
         setRecipeError(null);
         try {
-            setCurrentRecipe(await requestCandidate(getToken, planResponse.generation_id));
+            // An earlier choice may have been saved without the app hearing back.
+            const plan = await loadPlan(planResponse.generation_id);
+            setPlanResponse(plan);
+            if (!isCompletedPlan(plan)) setCurrentRecipe(await requestCandidate(getToken, plan.generation_id));
             setNeedsRecipe(false);
         } catch (error) {
             setRecipeError(error instanceof TypeError
@@ -216,8 +233,7 @@ function SelectMealsContent() {
         setIsUpdatingRecipe(true);
         setRecipeError(null);
         try {
-            const url = apiUrl(`/plan_generations/${encodeURIComponent(planResponse.generation_id)}`);
-            await refreshPlan(url);
+            await refreshPlan();
         } catch (error) {
             setRecipeError(error instanceof SessionExpiredError
                 ? error.message
