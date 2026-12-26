@@ -2,12 +2,16 @@ import { useSignIn } from '@clerk/expo';
 import { useState } from 'react';
 import { useFinishAuthNavigation } from './use-finish-auth-navigation';
 
+/** A new device, or two-step verification: `SignInVerification` takes over and emails a code. */
+function needsCode(status: string) {
+    return status === 'needs_client_trust' || status === 'needs_second_factor';
+}
+
 export function useSignInForm() {
-    const { signIn, errors, fetchStatus } = useSignIn();
+    const { signIn, errors } = useSignIn();
     const navigate = useFinishAuthNavigation();
     const [emailAddress, setEmailAddress] = useState('');
     const [password, setPassword] = useState('');
-    const [code, setCode] = useState('');
 
     async function submit() {
         const { error } = await signIn.password({ emailAddress, password });
@@ -17,32 +21,17 @@ export function useSignInForm() {
         }
         if (signIn.status === 'complete') {
             await signIn.finalize({ navigate });
-        } else if (signIn.status === 'needs_client_trust') {
-            // A new device: confirm it with a code sent by email.
-            const canEmailCode = signIn.supportedSecondFactors.some(factor => factor.strategy === 'email_code');
-            if (canEmailCode) await signIn.mfa.sendEmailCode();
-        } else if (signIn.status !== 'needs_second_factor') {
+        } else if (!needsCode(signIn.status)) {
             console.error('Sign-in is not complete:', signIn.status);
         }
-    }
-
-    async function verify() {
-        await signIn.mfa.verifyEmailCode({ code });
-        if (signIn.status === 'complete') await signIn.finalize({ navigate });
-        else console.error('Sign-in is not complete:', signIn.status);
     }
 
     return {
         emailAddress, setEmailAddress,
         password, setPassword,
-        code, setCode,
         errors: errors.fields,
-        isFetching: fetchStatus === 'fetching',
-        needsCode: signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor',
+        needsCode: needsCode(signIn.status),
         submit: () => { void submit(); },
-        verify: () => { void verify(); },
-        sendNewCode: () => { void signIn.mfa.sendEmailCode(); },
-        startOver: () => { void signIn.reset(); },
     };
 }
 

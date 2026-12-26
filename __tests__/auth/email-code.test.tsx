@@ -1,7 +1,9 @@
 /// <reference types="jest" />
 
 import * as Clerk from '@clerk/expo';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
+
+import { StrictMode } from 'react';
 
 import { mockRouter } from '../../jest.setup';
 import SignIn from '../../src/app/(app)/(auth)/sign-in';
@@ -28,7 +30,7 @@ function mockSignIn(overrides: object) {
     password: jest.fn().mockResolvedValue({ error: null }),
     finalize: finalizeWith({}),
     reset: jest.fn(),
-    mfa: { sendEmailCode: jest.fn(), verifyEmailCode: jest.fn() },
+    mfa: { sendEmailCode: jest.fn().mockResolvedValue({ error: null }), verifyEmailCode: jest.fn() },
     ...overrides,
   };
   jest.mocked(Clerk.useSignIn).mockReturnValue({ signIn, errors: { fields: {} }, fetchStatus: 'idle' } as never);
@@ -79,14 +81,62 @@ describe('signing in', () => {
     expect(signIn.finalize).not.toHaveBeenCalled();
   });
 
-  it('emails a code when the device is new', async () => {
+  it.each(['needs_client_trust', 'needs_second_factor'])('emails one code when the page opens with %s', async (status) => {
+    const signIn = mockSignIn({ status });
+    const screen = await render(<StrictMode><SignIn /></StrictMode>);
+    await screen.rerender(<StrictMode><SignIn /></StrictMode>);
+
+    expect(signIn.mfa.sendEmailCode).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/We sent a code/)).toBeTruthy();
+  });
+
+  it('emails a code after the password step asks for one', async () => {
     const signIn = mockSignIn({});
-    signIn.password.mockImplementation(async () => { signIn.status = 'needs_client_trust'; return { error: null }; });
-    const { getByText } = await render(<SignIn />);
+    signIn.password.mockImplementation(async () => { signIn.status = 'needs_second_factor'; return { error: null }; });
+    const screen = await render(<SignIn />);
+    await fireEvent.press(screen.getByText('Sign In'));
+    expect(signIn.mfa.sendEmailCode).not.toHaveBeenCalled();
 
-    await fireEvent.press(getByText('Sign In'));
+    // Clerk re-renders the page when the status changes.
+    await screen.rerender(<SignIn key="after-password" />);
 
-    await waitFor(() => expect(signIn.mfa.sendEmailCode).toHaveBeenCalledTimes(1));
+    expect(signIn.mfa.sendEmailCode).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts down before another code can be requested', async () => {
+    jest.useFakeTimers();
+    try {
+      const signIn = mockSignIn({ status: 'needs_client_trust' });
+      const { getByRole, getByText } = await render(<SignIn />);
+      const resend = () => getByRole('button', { name: 'I need a new code' });
+
+      expect(getByText('New code in 0:30')).toBeTruthy();
+      await fireEvent.press(resend());
+      expect(signIn.mfa.sendEmailCode).toHaveBeenCalledTimes(1);
+
+      await act(async () => { jest.advanceTimersByTime(21_000); });
+      expect(getByText('New code in 0:09')).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(9_000); });
+
+      await fireEvent.press(resend());
+      expect(signIn.mfa.sendEmailCode).toHaveBeenCalledTimes(2);
+      expect(getByText('New code in 0:30')).toBeTruthy();
+    } finally {
+      await cleanup();
+      jest.useRealTimers();
+    }
+  });
+
+  it('says when the code could not be sent and lets the user ask again at once', async () => {
+    const signIn = mockSignIn({ status: 'needs_client_trust' });
+    signIn.mfa.sendEmailCode.mockResolvedValueOnce({ error: { message: 'Too many requests' } });
+    const { getByRole, getByText } = await render(<SignIn />);
+    expect(getByText(/could not send a code/)).toBeTruthy();
+
+    await fireEvent.press(getByRole('button', { name: 'I need a new code' }));
+
+    expect(signIn.mfa.sendEmailCode).toHaveBeenCalledTimes(2);
+    expect(getByText(/We sent a code/)).toBeTruthy();
   });
 
   it('checks the emailed code, then goes home', async () => {
@@ -101,16 +151,14 @@ describe('signing in', () => {
     expect(signIn.mfa.verifyEmailCode).toHaveBeenCalledWith({ code: '123456' });
   });
 
-  it('does not finish with a wrong code, and can resend or start over', async () => {
+  it('does not finish with a wrong code, and can start over', async () => {
     const signIn = mockSignIn({ status: 'needs_client_trust' });
     const { getByText } = await render(<SignIn />);
 
     await fireEvent.press(getByText('Verify'));
-    await fireEvent.press(getByText('I need a new code'));
     await fireEvent.press(getByText('Start over'));
 
     expect(signIn.finalize).not.toHaveBeenCalled();
-    expect(signIn.mfa.sendEmailCode).toHaveBeenCalledTimes(1);
     expect(signIn.reset).toHaveBeenCalledTimes(1);
   });
 

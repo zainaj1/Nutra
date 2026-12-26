@@ -6,7 +6,7 @@ import { Text, View } from 'react-native';
 
 export default function SignIn() {
     const form = useSignInForm();
-    if (form.needsCode) return <AuthPage><SignInVerification form={form} /></AuthPage>;
+    if (form.needsCode) return <AuthPage><SignInVerification /></AuthPage>;
 
     return (
         <AuthPage>

@@ -70,7 +70,11 @@ const user = { username: 'sam', firstName: 'Sam', primaryEmailAddress: { emailAd
 const subscribe = () => () => {};
 const noErrors = { fields: {} };
 const needsCode = scenario === 'signed-out-code';
-const signIn = { status: needsCode ? 'needs_client_trust' : 'needs_identifier', supportedSecondFactors: [] };
+const signIn = {
+    status: needsCode ? 'needs_client_trust' : 'needs_identifier', supportedSecondFactors: [],
+    // Never settles, so the page stays on "Sending" and the countdown cannot change between screenshots.
+    mfa: { sendEmailCode: () => new Promise(() => {}) },
+};
 const signUp = {
     status: 'missing_requirements',
     unverifiedFields: needsCode ? ['email_address'] : [],
