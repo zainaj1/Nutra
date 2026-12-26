@@ -12,3 +12,36 @@ export function isMacros(value: unknown): value is Macros {
         && isNonnegativeNumber(value.carbohydrates)
         && (value.calories == null || isNonnegativeNumber(value.calories));
 }
+
+export type Plan = {
+    generation_id: string;
+    status?: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+    accepted_recipe_count: number;
+    required_recipe_count: number;
+};
+
+/** A recipe offered for the plan, waiting for the user to accept or skip it. */
+export type Candidate = {
+    recipe_id: string;
+    name: string;
+    status?: 'IN_PROGRESS' | 'ACCEPTED' | 'REJECTED';
+    meal_slot?: string;
+    image?: string;
+    /** True when the recipe is above the planned macros. */
+    over?: boolean;
+    cookingDetails: { cookTime: string; difficulty: number };
+    nutritionPerServing: Macros;
+};
+
+// These check only what the app relies on, so the backend can add or change other fields.
+export function isPlan(value: unknown): value is Plan {
+    return isObject(value) && typeof value.generation_id === 'string' && value.generation_id !== ''
+        && isNonnegativeNumber(value.accepted_recipe_count) && isNonnegativeNumber(value.required_recipe_count);
+}
+
+export function isCandidate(value: unknown): value is Candidate {
+    return isObject(value) && typeof value.recipe_id === 'string' && value.recipe_id !== ''
+        && typeof value.name === 'string' && isMacros(value.nutritionPerServing)
+        && isObject(value.cookingDetails) && typeof value.cookingDetails.cookTime === 'string'
+        && isNonnegativeNumber(value.cookingDetails.difficulty);
+}
