@@ -22,30 +22,47 @@ const ERROR_MESSAGES = new Map([
     ['idempotency_key_conflict', 'This request key was already used with different requirements. Please start a new plan.'],
     ['candidate_generation_failed', 'We couldn’t create a recipe this time. Please try again shortly.'],
     ['batch_allocation_conflict', 'This recipe no longer fits your plan’s nutrition targets. Skip it to get another one.'],
+    ['no_active_candidate', 'That recipe is no longer available. Your accepted recipes are saved.'],
 ]);
 
 async function responseError(response: Response, fallback: string) {
-    if (response.status === 401) return 'Your session has expired. Please sign in again.';
+    return (await readError(response, fallback)).message;
+}
+
+async function readError(response: Response, fallback: string): Promise<{ code?: string; message: string }> {
+    let code: string | undefined;
+    if (response.status === 401) return { message: 'Your session has expired. Please sign in again.' };
     // APIs may return JSON errors, validation arrays, or a non-JSON error page.
     try {
         const body = await response.json();
+        if (typeof body.error === 'string') code = body.error;
         const knownMessage = ERROR_MESSAGES.get(body.error);
-        if (knownMessage) return knownMessage;
+        if (knownMessage) return { code, message: knownMessage };
         // body.error is a code for the app, never text for the user.
         const detail = body.detail ?? body.message ?? (response.status < 500 ? body.reason : undefined);
-        if (typeof detail === 'string' && detail.trim()) return detail;
+        if (typeof detail === 'string' && detail.trim()) return { code, message: detail };
         if (Array.isArray(detail)) {
             const messages = detail
                 .map((item) => typeof item?.msg === 'string' ? item.msg : null)
                 .filter(Boolean);
-            if (messages.length) return messages.join('\n');
+            if (messages.length) return { code, message: messages.join('\n') };
         }
     } catch {
         // Keep the fallback when the server does not provide a usable message.
     }
-    if (response.status === 429) return 'Too many requests. Please wait a moment and try again.';
-    if (response.status >= 500) return 'The recipe service is temporarily unavailable. Please try again shortly.';
-    return fallback;
+    if (response.status === 429) return { code, message: 'Too many requests. Please wait a moment and try again.' };
+    if (response.status >= 500) return { code, message: 'The recipe service is temporarily unavailable. Please try again shortly.' };
+    return { code, message: fallback };
+}
+
+/** Return the plan's active recipe, or create one if it has none. */
+async function requestCandidate(getToken: Parameters<typeof authenticatedFetch>[0], generationId: string): Promise<any> {
+    const url = `https://${process.env.EXPO_PUBLIC_ADDRESS}/api/plan_generations/${encodeURIComponent(generationId)}/candidates`;
+    const response = await authenticatedFetch(getToken, url, { method: 'POST' });
+    if (!response.ok) throw new Error(await responseError(response, 'Could not load your recipe.'));
+    const candidate = await response.json();
+    if (!candidate?.recipe_id) throw new Error('The server did not return a valid recipe.');
+    return candidate;
 }
 
 
@@ -125,6 +142,8 @@ function SelectMealsContent() {
     const [recipeError, setRecipeError] = useState<string | null>(null);
     const recipeRequestInFlight = useRef(false);
     const [needsRefresh, setNeedsRefresh] = useState(false);
+    // The plan has no recipe to show; the user must ask for one.
+    const [needsRecipe, setNeedsRecipe] = useState(false);
     const pendingRefresh = useRef<{ nextRecipe: any } | null>(null);
     const isPlanComplete = isCompletedPlan(planResponse);
     async function refreshPlan(url: string) {
@@ -134,11 +153,12 @@ function SelectMealsContent() {
         }
         const updatedPlan = await planResult.json();
         setPlanResponse(updatedPlan);
-        setCurrentRecipe(
-            isCompletedPlan(updatedPlan)
-                ? null
-                : pendingRefresh.current?.nextRecipe ?? null
-        );
+        const nextRecipe = isCompletedPlan(updatedPlan) ? null : pendingRefresh.current?.nextRecipe ?? null;
+        setCurrentRecipe(nextRecipe);
+        if (!nextRecipe && !isCompletedPlan(updatedPlan)) {
+            setNeedsRecipe(true);
+            setRecipeError('Your choice was saved, but the next recipe isn’t ready yet.');
+        }
         pendingRefresh.current = null;
         setNeedsRefresh(false);
     }
@@ -155,7 +175,14 @@ function SelectMealsContent() {
                 method: 'POST',
             });
             if (!response.ok) {
-                setRecipeError(await responseError(response, `Could not ${action} this recipe. Please try again.`));
+                const { code, message } = await readError(response, `Could not ${action} this recipe. Please try again.`);
+                setRecipeError(message);
+                // A rejection is saved before its replacement is generated, so the
+                // old recipe may already be gone when the server fails.
+                if (code === 'no_active_candidate' || (action === 'reject' && response.status >= 500)) {
+                    setCurrentRecipe(null);
+                    setNeedsRecipe(true);
+                }
                 return;
             }
 
@@ -163,7 +190,9 @@ function SelectMealsContent() {
             pendingRefresh.current = { nextRecipe: null };
             setNeedsRefresh(true);
             setCurrentRecipe(null);
-            pendingRefresh.current.nextRecipe = await response.json();
+            const nextRecipe = await response.json();
+            // The server returns the accepted recipe itself when the next one is unavailable.
+            pendingRefresh.current.nextRecipe = nextRecipe?.status === 'ACCEPTED' ? null : nextRecipe;
             await refreshPlan(url);
         } catch (error) {
             setRecipeError(
@@ -175,6 +204,24 @@ function SelectMealsContent() {
                             ? 'Could not connect to the recipe service. Check your connection and try again.'
                             : 'Could not update your recipe. Please try again.'
             );
+        } finally {
+            recipeRequestInFlight.current = false;
+            setIsUpdatingRecipe(false);
+        }
+    }
+
+    async function retryRecipe() {
+        if (!planResponse || recipeRequestInFlight.current) return;
+        recipeRequestInFlight.current = true;
+        setIsUpdatingRecipe(true);
+        setRecipeError(null);
+        try {
+            setCurrentRecipe(await requestCandidate(getToken, planResponse.generation_id));
+            setNeedsRecipe(false);
+        } catch (error) {
+            setRecipeError(error instanceof TypeError
+                ? 'Could not connect to the recipe service. Check your connection and try again.'
+                : error instanceof Error ? error.message : 'Could not load your recipe.');
         } finally {
             recipeRequestInFlight.current = false;
             setIsUpdatingRecipe(false);
@@ -225,15 +272,10 @@ function SelectMealsContent() {
                 if (plan.status === 'CANCELLED') throw new Error('This plan has been cancelled.');
                 if (isCompletedPlan(plan)) return;
 
-                const response = await authenticatedFetch(getToken, `${baseUrl}/${encodeURIComponent(plan.generation_id)}/candidates`, {
-                    method: 'POST',
-                });
-                if (!response.ok) {
-                    throw new Error(await responseError(response, 'Could not load your recipe.'));
-                }
-                const candidate = await response.json();
-                if (!candidate?.recipe_id) throw new Error('The server did not return a valid recipe.');
-                setCurrentRecipe(candidate);
+                // Cleared on success, so a failure below offers a retry.
+                setNeedsRecipe(true);
+                setCurrentRecipe(await requestCandidate(getToken, plan.generation_id));
+                setNeedsRecipe(false);
             } catch (error) {
                 // Keep the guard set: failures require user action, never a render retry.
                 setRecipeError(error instanceof Error ? error.message : 'Could not load your recipes.');
@@ -337,6 +379,15 @@ function SelectMealsContent() {
                                     className="mt-3 self-start rounded-xl bg-red-100 px-4 py-3"
                                 >
                                     <Text className="font-semibold text-red-800">Refresh plan</Text>
+                                </TouchableOpacity>
+                            ) : needsRecipe ? (
+                                <TouchableOpacity
+                                    accessibilityRole="button"
+                                    disabled={isUpdatingRecipe}
+                                    onPress={retryRecipe}
+                                    className="mt-3 self-start rounded-xl bg-red-100 px-4 py-3"
+                                >
+                                    <Text className="font-semibold text-red-800">Try again</Text>
                                 </TouchableOpacity>
                             ) : currentRecipe ? (
                                 <Text className="mt-2 text-red-800">Your recipe is still here. You can try accepting or rejecting it again.</Text>

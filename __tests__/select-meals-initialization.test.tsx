@@ -292,3 +292,66 @@ it('explains how to replace a recipe that no longer fits the plan', async () => 
     await waitFor(() => expect(screen.getByText(/no longer fits your plan’s nutrition targets/)).toBeTruthy());
     expect(screen.queryByText('batch_allocation_conflict')).toBeNull();
 });
+
+const nextRecipe = { ...recipe, recipe_id: 'recipe_2', name: 'Salmon' };
+
+it.each([
+    ['skipping when the replacement fails', 'Reject recipe', 502, { error: 'candidate_generation_failed' }],
+    ['skipping when the request times out upstream', 'Reject recipe', 524, {}],
+    ['accepting a recipe that is no longer active', 'Accept recipe', 409, { error: 'no_active_candidate' }],
+])('clears the old recipe and offers a new one after %s', async (_label, button, status, body) => {
+    const candidates = [recipe, nextRecipe];
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (/\/(accept|reject)$/.test(url)) return response(body, status);
+        return response(url.endsWith('/candidates') ? candidates.shift() : plan);
+    });
+    const screen = await render(<SelectMeals />);
+    await fireEvent.press(await waitFor(() => screen.getByRole('button', { name: button })));
+    await waitFor(() => expect(screen.getByText('Try again')).toBeTruthy());
+    expect(screen.queryByText('Chicken')).toBeNull();
+    expect(screen.queryByText(/Your recipe is still here/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accept recipe' })).toBeNull();
+
+    await fireEvent.press(screen.getByText('Try again'));
+    await waitFor(() => expect(screen.getByText('Salmon')).toBeTruthy());
+    expect(screen.queryByText('Try again')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('does not show an accepted recipe again when the next one is unavailable', async () => {
+    const candidates = [recipe, nextRecipe];
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (url.endsWith('/accept')) return response({ ...recipe, status: 'ACCEPTED' });
+        if (url.endsWith('/candidates')) return response(candidates.shift());
+        return response(candidates.length === 2 ? plan : { ...plan, accepted_recipe_count: 1 });
+    });
+    const screen = await render(<SelectMeals />);
+    await fireEvent.press(await waitFor(() => screen.getByRole('button', { name: 'Accept recipe' })));
+    await waitFor(() => expect(screen.getByText('1 out of 6')).toBeTruthy());
+    expect(screen.queryByText('Chicken')).toBeNull();
+    await fireEvent.press(screen.getByText('Try again'));
+    await waitFor(() => expect(screen.getByText('Salmon')).toBeTruthy());
+});
+
+it('keeps the recipe when accepting fails and it is still active', async () => {
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (url.endsWith('/accept')) return response({}, 503);
+        return response(url.endsWith('/candidates') ? recipe : plan);
+    });
+    const screen = await render(<SelectMeals />);
+    await fireEvent.press(await waitFor(() => screen.getByRole('button', { name: 'Accept recipe' })));
+    await waitFor(() => expect(screen.getByText(/Your recipe is still here/)).toBeTruthy());
+    expect(screen.getByText('Chicken')).toBeTruthy();
+    expect(screen.queryByText('Try again')).toBeNull();
+});
+
+it('keeps offering a retry when loading the recipe fails repeatedly', async () => {
+    const results = [response({}, 503), response({}, 503), response(recipe)];
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) =>
+        url.endsWith('/candidates') ? results.shift()! : response(plan));
+    const screen = await render(<SelectMeals />);
+    await fireEvent.press(await waitFor(() => screen.getByText('Try again')));
+    await fireEvent.press(await waitFor(() => screen.getByText('Try again')));
+    await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+    expect(results).toHaveLength(0);
+});
