@@ -20,11 +20,12 @@ export function useHomeRecipes(requestedPlanId?: string) {
     const seenSync = useRef(userId ? getLatestRecipeSync(userId) : undefined);
     const syncedResult = useRef<HomeRecipes | null>(null);
     const initialLoad = useRef<Promise<HomeRecipes> | null>(null);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         if (!isLoaded || !isSignedIn || !userId) return;
         // Retain the same promise through renders and StrictMode effect replay.
-        // Failures are retained too: no polling or automatic retries.
+        // Failures are retained too: no polling, and only `retry` asks again.
         let active = true;
         const apply = (result: HomeRecipes) => {
             if (!active) return;
@@ -52,12 +53,19 @@ export function useHomeRecipes(requestedPlanId?: string) {
                 if (!active || syncedResult.current) return;
                 setState({
                     kind: 'error',
-                    message: error instanceof Error ? error.message : 'Could not load your recipes. Please reload the app to try again.',
+                    message: error instanceof Error ? error.message : 'Could not load your recipes. Please try again.',
                 });
             });
         }
         return () => { active = false; unsubscribe(); };
-    }, [getToken, isLoaded, isSignedIn, userId, requestedPlanId]);
+    }, [getToken, isLoaded, isSignedIn, userId, requestedPlanId, attempt]);
 
-    return { state, selectedRecipe, openRecipe: setSelectedRecipe, closeRecipe: () => setSelectedRecipe(null) };
+    function retry() {
+        if (state.kind !== 'error') return;
+        initialLoad.current = null;
+        setState({ kind: 'loading' });
+        setAttempt(value => value + 1);
+    }
+
+    return { state, retry, selectedRecipe, openRecipe: setSelectedRecipe, closeRecipe: () => setSelectedRecipe(null) };
 }

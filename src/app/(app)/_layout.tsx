@@ -10,12 +10,14 @@ export default function Layout() {
 
     return (
         <Stack>
-            <Stack.Protected guard={isSignedIn}>
+            {/* Without redirectTo, the router sends signed-out users to sign-in: it picks by file order, not by the order here. */}
+            <Stack.Protected guard={isSignedIn} redirectTo="/welcome">
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 <Stack.Screen name="pantry" options={{ headerShown: false }} />
             </Stack.Protected>
 
             <Stack.Protected guard={!isSignedIn}>
+                <Stack.Screen name="(auth)/welcome" options={{ headerShown: false }} />
                 <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
                 <Stack.Screen name="(auth)/sign-up" options={{ headerShown: false }} />
             </Stack.Protected>

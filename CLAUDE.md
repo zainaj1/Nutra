@@ -20,8 +20,9 @@ Copy `src/features/pantry/` for a simple feature and `src/features/plan/` for a 
 
 | Feature | Screens in `src/app/(app)/` | Logic |
 |---|---|---|
-| auth: sign in and sign up | `(auth)/` | `src/features/auth/` |
+| auth: welcome, sign in and sign up | `(auth)/` | `src/features/auth/` |
 | setup: body metrics, goals, targets | `(tabs)/(setup)/user-*.tsx`, `setup-meals.tsx` | `src/features/setup/` |
+| preferences: allergies, diets, exclusions, likes | `(tabs)/(setup)/food-preferences.tsx` | `src/features/preferences/` |
 | plan: create a plan, accept or skip recipes | `(tabs)/(setup)/select-meals.tsx` | `src/features/plan/` |
 | recipes: Home and recipe details | `(tabs)/home.tsx` | `src/features/recipes/` |
 | pantry: groceries | `(tabs)/plan.tsx`; `pantry.tsx` redirects to it | `src/features/pantry/` |

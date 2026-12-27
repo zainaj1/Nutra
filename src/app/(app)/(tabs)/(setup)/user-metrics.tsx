@@ -2,25 +2,44 @@ import { PageHeading } from '@/components/design/setup-chrome';
 import { SetupPage } from '@/components/design/setup-page';
 import { LoadingScreen } from '@/components/loading-screen';
 import { SetupContinueButton } from '@/components/setup-continue-button';
-import { ActivitySelector, AGE_LIMITS, GenderSelector, HeightPicker, useUserMetricsForm, WeightPicker } from '@/src/features/setup';
+import {
+    ActivitySelector, AGE_LIMITS, buildTargetsParams, GenderSelector, HeightPicker, isMinor, PlanBlockedNotice,
+    PlanWithoutTargetsButton, SaveError, useFinalizePlan, useUserMetricsForm, WeightPicker,
+} from '@/src/features/setup';
 import { useAuth } from '@clerk/expo';
+import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
 const AGE_OPTIONS = Array.from({ length: AGE_LIMITS.max - AGE_LIMITS.min + 1 }, (_, index) => `${AGE_LIMITS.min + index}`);
 
 export default function UserMetrics() {
     const { isLoaded } = useAuth();
+    const router = useRouter();
     const form = useUserMetricsForm();
+    const { planWithoutTargets, isSaving, saveError } = useFinalizePlan(withoutTargets => router.push({
+        pathname: '/(app)/(tabs)/(setup)/food-preferences', params: buildTargetsParams(withoutTargets),
+    }));
     if (!isLoaded) return <LoadingScreen />;
 
-    const continueButton = (
-        <SetupContinueButton
-            href={{ pathname: '/(app)/(tabs)/(setup)/user-goals', params: form.user }}
-            disabled={!form.canContinue}
-        />
+    const isUnderage = isMinor(form.user.age);
+    const footer = (
+        <>
+            <SaveError message={saveError} />
+            {isUnderage ? (
+                <SetupContinueButton label={isSaving ? 'Saving...' : 'Continue without targets'} disabled={isSaving} onPress={planWithoutTargets} />
+            ) : (
+                <>
+                    <SetupContinueButton
+                        href={{ pathname: '/(app)/(tabs)/(setup)/user-goals', params: form.user }}
+                        disabled={!form.canContinue || isSaving}
+                    />
+                    <PlanWithoutTargetsButton isSaving={isSaving} onPress={planWithoutTargets} />
+                </>
+            )}
+        </>
     );
     return (
-        <SetupPage footer={continueButton}>
+        <SetupPage footer={footer}>
             <PageHeading title="A little about you" subtitle="A few details to make your plan feel like you." />
             <View className="flex-row items-center justify-between gap-2 mb-6">
                 <WeightPicker weight={form.weight} setWeight={form.setWeight} className="flex-1 h-48 min-w-0" />
@@ -33,6 +52,7 @@ export default function UserMetrics() {
                     className="flex-1 h-48 min-w-0"
                 />
             </View>
+            {isUnderage && <View className="mb-6"><PlanBlockedNotice reason="minor" /></View>}
             <View className="mb-6">
                 <SectionLabel text="Gender" />
                 <GenderSelector value={form.user.gender} onChange={form.setGender} />

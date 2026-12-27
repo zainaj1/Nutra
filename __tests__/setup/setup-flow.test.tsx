@@ -1,19 +1,21 @@
 import { useAuth } from '@clerk/expo';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
+import { act, cleanup, fireEvent, render, renderHook, waitFor } from '@testing-library/react-native/pure';
 import SetupMeals from '../../src/app/(app)/(tabs)/(setup)/setup-meals';
 import UserGoals from '../../src/app/(app)/(tabs)/(setup)/user-goals';
 import UserMetrics from '../../src/app/(app)/(tabs)/(setup)/user-metrics';
 import FinalizePlan from '../../src/app/(app)/(tabs)/(setup)/user-plan';
+import { useFinalizePlan } from '../../src/features/setup/hooks/use-finalize-plan';
 import { fileStorage } from '../../src/lib/file-storage';
 
 const mockNavigate = jest.fn();
+const mockDismissTo = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
 jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { write: jest.fn() } }));
 jest.mock('expo-router', () => ({
     Link: ({ href, children }: any) => require('react').cloneElement(children, { onPress: () => mockNavigate(href) }),
     useLocalSearchParams: () => mockParams,
-    useRouter: () => ({ push: mockNavigate }),
+    useRouter: () => ({ push: mockNavigate, dismissTo: mockDismissTo }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: ({ children }: any) => children }));
@@ -78,6 +80,74 @@ it('saves the calculated targets locally and sends them with the backend spellin
     expect(JSON.parse(options.body)).toEqual({ protien: 139, fats: 51, carbs: 208 });
 });
 
+it('saves maintenance targets without a countdown', async () => {
+    mockParams = { ...metrics, 'goal-weight': '160', pace: '1' };
+    globalThis.fetch = jest.fn().mockResolvedValue({ ok: true });
+    const screen = await render(<FinalizePlan />);
+    expect(screen.getByText('Maintain your weight')).toBeTruthy();
+    expect(screen.queryByText(/weeks to goal/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Setup my Meals' }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
+    const { plan } = JSON.parse(jest.mocked(fileStorage.write).mock.calls[0][1]);
+    expect(plan.planCalories).toBeCloseTo(2350.86);
+    expect(plan.totalWeeksToReachGoal).toBe(0);
+});
+
+it.each([
+    ['a minor', { age: '17' }, 'Targets are for adults'],
+    ['a low goal weight', { 'goal-weight': '110' }, 'Choose a different goal'],
+    ['too few calories', { activityLevel: 'SEDENTARY', pace: '2' }, 'This target is too low'],
+    ['an out-of-range weight', { 'goal-weight': '20' }, 'Check your weights'],
+    ['missing details', { height: '' }, 'Some details are missing'],
+])('offers no targets or save button on a direct plan link for %s', async (_label, answers, title) => {
+    mockParams = { ...metrics, 'goal-weight': '150', pace: '1', ...answers };
+    const screen = await render(<FinalizePlan />);
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.queryByText('kcal per day')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Setup my Meals' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change my answers' }));
+    expect(mockDismissTo).toHaveBeenCalledWith('/(app)/(tabs)/(setup)/user-metrics');
+});
+
+it('writes nothing when asked to save a blocked plan', async () => {
+    const fetchMock = jest.fn();
+    globalThis.fetch = fetchMock;
+    const onSaved = jest.fn();
+    const { result } = await renderHook(() => useFinalizePlan(onSaved));
+    await act(async () => {
+        result.current.finalizePlan(
+            { activityLevel: 'SEDENTARY', gender: 'OTHER', height: 71, age: 17, weight: 160 },
+            { goalWeight: 150, pace: 1 },
+        );
+    });
+    expect(fileStorage.write).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+});
+
+it('checks goals as they are typed, before they are saved in the box', async () => {
+    mockParams = metrics;
+    const screen = await render(<UserGoals />);
+    const isContinueDisabled = () => screen.getByRole('button', { name: 'Continue' }).props.accessibilityState.disabled;
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit Goal Weight' }));
+
+    await fireEvent.changeText(screen.getByDisplayValue('150'), '500');
+    expect(screen.getByText('Check your weights')).toBeTruthy();
+    expect(isContinueDisabled()).toBe(true);
+
+    await fireEvent.changeText(screen.getByDisplayValue('500'), '110');
+    expect(screen.getByText('Choose a different goal')).toBeTruthy();
+    expect(screen.queryByText('Expected Pace:')).toBeNull();
+    expect(isContinueDisabled()).toBe(true);
+
+    await fireEvent.changeText(screen.getByDisplayValue('110'), '160');
+    expect(screen.getByText('Maintain your weight')).toBeTruthy();
+    expect(screen.queryByText('Pace')).toBeNull();
+    expect(screen.queryByText('Expected Pace:')).toBeNull();
+    expect(screen.queryByText('Choose a different goal')).toBeNull();
+    expect(isContinueDisabled()).toBe(false);
+});
+
 it('describes the chosen days and meals in calendar order and passes them on', async () => {
     const screen = await render(<SetupMeals />);
     for (const name of ['Wednesday', 'Monday', 'Sunday', 'dinner', 'breakfast', 'Sunday']) {
@@ -87,6 +157,6 @@ it('describes the chosen days and meals in calendar order and passes them on', a
     expect(screen.getByText('2 days of breakfast, dinner for 1. Your week is taking shape.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Find my recipes' }));
     expect(mockNavigate).toHaveBeenCalledWith({
-        pathname: '/(app)/(tabs)/(setup)/select-meals', params: { cookDayCount: 2, people: 1, meals: 'dinnerbreakfast' },
+        pathname: '/(app)/(tabs)/(setup)/select-meals', params: { cookDayCount: 2, people: 1, meals: 'dinnerbreakfast', mealsPerDay: 3 },
     });
 });

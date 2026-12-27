@@ -2,13 +2,18 @@ import { PageHeading } from '@/components/design/setup-chrome';
 import { SetupPage } from '@/components/design/setup-page';
 import { SetupContinueButton } from '@/components/setup-continue-button';
 import {
-    buildMealParams, CookingDaysCard, MealOptionList, PeopleStepper, useMealPreferences, WeekSummary,
+    buildMealParams, CookingDaysCard, MealOptionList, MealsPerDayStepper, parseWithoutTargets, PeopleStepper,
+    useMealPreferences, WeekSummary,
 } from '@/src/features/setup';
+import { useLocalSearchParams } from 'expo-router';
 import { Text } from 'react-native';
 
 export default function SetupMeals() {
+    const withoutTargets = parseWithoutTargets(useLocalSearchParams());
     const form = useMealPreferences();
-    const preferences = { cookDayCount: form.cookingDays.length, people: form.people, meals: form.meals };
+    const preferences = {
+        cookDayCount: form.cookingDays.length, people: form.people, meals: form.meals, mealsPerDay: form.mealsPerDay, withoutTargets,
+    };
 
     const continueButton = (
         <SetupContinueButton
@@ -26,7 +31,10 @@ export default function SetupMeals() {
             <PeopleStepper people={form.people} onAdd={form.addPerson} onRemove={form.removePerson} />
             <SectionLabel text="Meals to plan" />
             <MealOptionList selectedMeals={form.meals} onToggle={form.toggleMeal} />
-            <WeekSummary {...preferences} />
+            <SectionLabel text="Your usual day" />
+            <MealsPerDayStepper mealsPerDay={form.mealsPerDay} plannedMealCount={form.meals.length}
+                onAdd={form.addMealPerDay} onRemove={form.removeMealPerDay} />
+            <WeekSummary cookDayCount={preferences.cookDayCount} people={form.people} meals={form.meals} />
         </SetupPage>
     );
 }

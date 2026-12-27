@@ -7,6 +7,7 @@ const ALLOWED_FEATURE_IMPORTS = {
   auth: [],
   plan: [],
   setup: [],
+  preferences: [],
   pantry: ['plan'],
   recipes: ['plan'],
   settings: ['plan', 'recipes'],

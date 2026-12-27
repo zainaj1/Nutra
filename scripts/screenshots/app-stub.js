@@ -28,6 +28,11 @@ const groceries = [
     { name: 'olive oil', quantity: 3, unit: 'tbsp' },
 ];
 
+const preferences = {
+    allergies: ['tree_nuts', 'milk'], diets: [], excluded_ingredients: ['Mushrooms'],
+    liked_ingredients: ['Chicken', 'berries'], favourite_cuisines: ['Mediterranean'],
+};
+
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { 'Content-Type': 'application/json' },
 });
@@ -40,11 +45,15 @@ function respond(path) {
     };
     if (scenario === 'service-error') return json({ error: 'unavailable', reason: 'stub' }, 503);
     if (path.endsWith('/active_plan_generation')) {
-        return scenario === 'no-plan' ? json({ reason: 'No active plan' }, 404) : json(plan);
+        return scenario.startsWith('no-plan') ? json({ reason: 'No active plan' }, 404)
+            : json(scenario === 'unfinished-plan' ? plan : { ...plan, status: 'COMPLETED', accepted_recipe_count: 3 });
     }
     if (path.endsWith('/recipies')) return json(recipes);
     if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: groceries });
+    if (path.endsWith('/user_macros/status')) return json({ targets: scenario === 'no-plan-new' ? 'not_chosen' : 'on' });
+    if (path.endsWith('/preferences')) return json(preferences);
     if (path.endsWith('/candidates')) {
+        if (scenario === 'none-fit') return json({ error: 'no_recipe_fits_preferences' }, 409);
         return scenario === 'recipe-error' ? json({ error: 'candidate_generation_failed' }, 502)
             : json({ ...recipes[1], over: true });
     }

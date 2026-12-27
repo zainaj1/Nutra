@@ -3,13 +3,24 @@ import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/li
 import { isObject } from '@/src/lib/type-guards';
 import { parsePlanId } from '../domain/plan-id';
 
-/** Return the ID of the signed-in user's current plan, or null when they have none. */
-export async function loadActivePlanId(getToken: GetToken, signal?: AbortSignal): Promise<string | null> {
+export type ActivePlan = {
+    id: string;
+    /** True while recipes are still being chosen: there is no plan for this week yet. */
+    isUnfinished: boolean;
+};
+
+/** Return this week's plan or, without one, the plan the user was still choosing. Null when they have neither. */
+export async function loadActivePlan(getToken: GetToken, signal?: AbortSignal): Promise<ActivePlan | null> {
     const response = await authenticatedFetch(getToken, apiUrl('/plan_generations/active_plan_generation'), { signal });
     if (response.status === 401) throw new SessionExpiredError();
     // This endpoint uses 404 to mean the user has no active plan.
     if (response.status === 404 || response.status === 204) return null;
-    if (!response.ok) throw new Error('Could not load your meal plan. Please reload the app to try again.');
+    if (!response.ok) throw new Error('Could not load your meal plan. Please try again.');
     const plan: unknown = await response.json();
-    return isObject(plan) ? parsePlanId(plan.generation_id) : null;
+    const id = isObject(plan) ? parsePlanId(plan.generation_id) : null;
+    return id && isObject(plan) ? { id, isUnfinished: plan.status === 'IN_PROGRESS' } : null;
+}
+
+export async function loadActivePlanId(getToken: GetToken, signal?: AbortSignal): Promise<string | null> {
+    return (await loadActivePlan(getToken, signal))?.id ?? null;
 }

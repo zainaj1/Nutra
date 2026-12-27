@@ -17,6 +17,7 @@ const CALORIES_PER_POUND = 3500;
 const DAYS_PER_WEEK = 7;
 const WEIGHT_LOSS_DIRECTION = -1;
 const WEIGHT_GAIN_DIRECTION = 1;
+const MAINTENANCE_DIRECTION = 0;
 
 function getGenderCalorieAdjustment(user: User) {
     return user.gender === "FEMALE"
@@ -37,7 +38,12 @@ function calculateTdee(user: User, bmr: number) {
     return bmr * activityMultiplier[user.activityLevel];
 }
 
+export function isMaintenanceGoal(user: User, userGoal: UserGoal): boolean {
+    return userGoal.goalWeight === user.weight;
+}
+
 function getGoalDirection(user: User, userGoal: UserGoal) {
+    if (isMaintenanceGoal(user, userGoal)) return MAINTENANCE_DIRECTION;
     return userGoal.goalWeight < user.weight
         ? WEIGHT_LOSS_DIRECTION
         : WEIGHT_GAIN_DIRECTION;

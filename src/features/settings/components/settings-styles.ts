@@ -1,7 +1,7 @@
 import colors from '@/constants/studio-colors.json';
 import { StyleSheet } from 'react-native';
 
-/** Text and row styles shared by the settings page and its restart dialog. */
+/** Text and row styles shared by the settings page and its dialogs. */
 export const settingsStyles = StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 },
     rowTitle: { fontSize: 15, fontWeight: '600', color: colors.textMain },

@@ -8,7 +8,8 @@ export function useSignOut(runningActionRef: RunningActionRef, onSignedOut: () =
     const [signOutError, setSignOutError] = useState<string | null>(null);
 
     async function leave() {
-        if (isSigningOut || runningActionRef.current === 'restart') return;
+        const isChangingPlan = runningActionRef.current === 'end' || runningActionRef.current === 'restart';
+        if (isSigningOut || isChangingPlan) return;
         setIsSigningOut(true);
         setSignOutError(null);
         try {

@@ -1,10 +1,12 @@
 import { SetupPage } from '@/components/design/setup-page';
 import { SetupContinueButton } from '@/components/setup-continue-button';
 import { RecipeSelection, useRecipeSelection } from '@/src/features/plan';
+import { usePreferencesChange } from '@/src/features/preferences';
+import { useSyncRecipesOnLeave } from '@/src/features/recipes';
 import { parseMealPreferences } from '@/src/features/setup';
 import { firstParam } from '@/src/lib/route-params';
 import { useAuth } from '@clerk/expo';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
 export default function SelectMeals() {
@@ -14,12 +16,22 @@ export default function SelectMeals() {
 }
 
 function SelectMealsContent() {
+    const router = useRouter();
     const params = useLocalSearchParams();
-    const { cookDayCount, people, meals } = parseMealPreferences(params);
-    const { state, accept, skip, retry } = useRecipeSelection({
+    useSyncRecipesOnLeave();
+    const { cookDayCount, people, meals, mealsPerDay, withoutTargets } = parseMealPreferences(params);
+    const { state, accept, skip, recover, recheck } = useRecipeSelection({
         planId: firstParam(params.generationId),
-        requirements: { cook_days: cookDayCount, number_of_people: people, meals },
+        requirements: {
+            cook_days: cookDayCount,
+            number_of_people: people,
+            meals,
+            meals_per_day: mealsPerDay,
+            without_targets: withoutTargets || undefined,
+        },
     });
+
+    usePreferencesChange(recheck);
 
     const confirmButton = state.kind === 'complete' && (
         <SetupContinueButton
@@ -36,7 +48,8 @@ function SelectMealsContent() {
                     {state.plan ? `${state.plan.accepted_recipe_count} out of ${state.plan.required_recipe_count}` : 'Loading...'}
                 </Text>
             </View>
-            <RecipeSelection state={state} onAccept={accept} onSkip={skip} onRetry={retry} />
+            <RecipeSelection state={state} onAccept={accept} onSkip={skip} onRecover={recover}
+                onEditPreferences={() => router.push({ pathname: '/(app)/(tabs)/(setup)/food-preferences', params: { edit: 'true' } })} />
         </SetupPage>
     );
 }

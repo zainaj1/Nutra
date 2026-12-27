@@ -58,7 +58,9 @@ describe('app pages', () => {
     jest.mocked(Clerk.useUser).mockReturnValue({ user: null } as never);
     jest.mocked(useSignInWithGoogle).mockReturnValue({ startGoogleAuthenticationFlow: jest.fn() } as never);
     // The signed-in user has no active plan.
-    jest.mocked(authenticatedFetch).mockResolvedValue({ ok: false, status: 404 } as Response);
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => (url.endsWith('/user_macros/status')
+      ? { ok: true, status: 200, json: async () => ({ targets: 'not_chosen' }) }
+      : { ok: false, status: 404 }) as Response);
   });
 
   afterEach(async () => {
@@ -70,7 +72,7 @@ describe('app pages', () => {
     const home = await render(<Home />);
     const plan = await render(<Plan />);
 
-    await waitFor(() => expect(home.getByRole('button', { name: 'Create My Plan' })).toBeTruthy());
+    await waitFor(() => expect(home.getByRole('button', { name: 'Create my plan' })).toBeTruthy());
     await waitFor(() => expect(plan.getByText('No meal plan yet')).toBeTruthy());
   });
 
@@ -102,7 +104,7 @@ describe('app pages', () => {
   });
 
   it('shows goal pace direction and keeps an empty goal from continuing', async () => {
-    mockParams = { weight: '160' };
+    mockParams = { activityLevel: 'MODERATELY_ACTIVE', weight: '160', height: '71', gender: 'FEMALE', age: '25' };
     const { getByDisplayValue, getByRole, getByText } = await render(<UserGoals />);
     const continueState = () => getByRole('button', { name: 'Continue' }).props.accessibilityState;
 

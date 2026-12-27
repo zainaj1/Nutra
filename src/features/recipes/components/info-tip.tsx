@@ -1,33 +1,21 @@
+import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
 import { Text, View } from 'react-native';
 
-export function InfoTip({
-    label,
-    description,
-    icon,
-    color
-}: {
-    label: string;
-    description: string;
-    icon: React.ComponentProps<typeof Ionicons>['name'];
-    color: string
-}) {
+type InfoTipProps = { label: string; description: string; icon: ComponentProps<typeof Ionicons>['name'] };
+
+export function InfoTip({ label, description, icon }: InfoTipProps) {
     return (
-        <View className="flex-row items-start rounded-2xl border border-gray-100 bg-white gap-2 px-4 py-4 ">
-            <Ionicons
-                name={icon}
-                color={color}
-                size={24}
-            ></Ionicons>
-            <View className="flex-col items-left">
-                <Text className="text-left font-bold text-black text-sm">
-                    {label}
-                </Text>
-                <Text className="text-left text-black/50 text-xs">
-                    {description}
-                </Text>
+        <View className="flex-row items-center gap-4 rounded-2xl border border-studio-border bg-white p-4">
+            <View className="w-11 h-11 rounded-xl bg-studio-soft items-center justify-center">
+                <Ionicons name={icon} size={22} color={colors.primary} />
+            </View>
+            {/* flex-1 wraps long text inside the card. */}
+            <View className="flex-1">
+                <Text className="text-sm font-bold text-studio-main">{label}</Text>
+                <Text className="text-xs text-studio-muted mt-1">{description}</Text>
             </View>
         </View>
     );
 }
-

@@ -6,7 +6,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlassSurface from './glass-surface';
 
-export function SetupHeader({ step }: { step: number }) {
+export function SetupHeader({ step, stepCount }: { step: number; stepCount: number }) {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     return (
@@ -18,11 +18,11 @@ export function SetupHeader({ step }: { step: number }) {
                         <Ionicons name="chevron-back" size={20} color={colors.textMain} />
                     </TouchableOpacity>
                 </GlassSurface>
-                <Text style={styles.step}>Step {step} of 5</Text>
+                <Text style={styles.step}>Step {step} of {stepCount}</Text>
                 <View style={{ width: 44 }} />
             </View>
-            <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 5, now: step }} style={styles.progress}>
-                {[1, 2, 3, 4, 5].map(value => <View key={value} style={[styles.segment, value <= step && styles.filled]} />)}
+            <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: stepCount, now: step }} style={styles.progress}>
+                {Array.from({ length: stepCount }, (_, index) => index + 1).map(value => <View key={value} style={[styles.segment, value <= step && styles.filled]} />)}
             </View>
         </View>
     );

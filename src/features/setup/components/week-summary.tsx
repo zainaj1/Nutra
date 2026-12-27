@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { MEAL_OPTIONS } from '../domain/meal-options';
 import type { MealPreferences } from '../domain/setup-params';
 
-export function WeekSummary({ cookDayCount, people, meals }: MealPreferences) {
+export function WeekSummary({ cookDayCount, people, meals }: Pick<MealPreferences, 'cookDayCount' | 'people' | 'meals'>) {
     const mealNames = MEAL_OPTIONS.map(option => option.name).filter(name => meals.includes(name)).join(', ');
     return (
         <View className="flex-row gap-3 bg-studio-soft border border-studio-border rounded-2xl p-4">

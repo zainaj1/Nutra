@@ -6,7 +6,10 @@ import FinalizePlan from '../../src/app/(app)/(tabs)/(setup)/user-plan';
 const mockPush = jest.fn();
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
 jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { write: jest.fn() } }));
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ pace: '1' }), useRouter: () => ({ push: mockPush }) }));
+const mockParams = {
+    activityLevel: 'MODERATELY_ACTIVE', weight: '160', height: '71', gender: 'FEMALE', age: '25', 'goal-weight': '150', pace: '1',
+};
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: mockPush }) }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: ({ children }: any) => children }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ children }: any) => children, SafeAreaView: ({ children }: any) => children }));
@@ -39,7 +42,7 @@ it('awaits persistence and submission before navigating, blocking repeated press
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
     await act(async () => { finishRequest({ ok: true }); });
-    expect(mockPush).toHaveBeenCalledWith('/(app)/(tabs)/(setup)/setup-meals');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/(setup)/food-preferences', params: {} });
 });
 
 it.each(['storage', 'server'])('shows a retryable error for a %s failure', async failure => {

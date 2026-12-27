@@ -1,8 +1,27 @@
 import { randomUUID } from 'expo-crypto';
 import { fileStorage } from '@/src/lib/file-storage';
 
-export type PlanRequirements = { cook_days: number; number_of_people: number; meals: string[] };
+export type PlanRequirements = {
+    cook_days: number;
+    number_of_people: number;
+    meals: string[];
+    /** Missing from requests saved before the app asked. */
+    meals_per_day?: number;
+    /**
+     * Kept on the device and never sent: the server reads the user's saved choice. It stops a request
+     * made with targets from being resumed after the user turned them off, and the reverse.
+     */
+    without_targets?: true;
+};
 export type PlanCreationIntent = { key: string; requirements?: PlanRequirements; planId?: string };
+
+/** The saved request cannot be used for this plan; only starting a new one helps. */
+export class NewPlanRequiredError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'NewPlanRequiredError';
+    }
+}
 
 function intentFilename(baseUrl: string, userId: string) {
     return `plan-intent-${encodeURIComponent(userId)}-${encodeURIComponent(baseUrl)}.json`;
@@ -31,13 +50,14 @@ async function readIntent(filename: string): Promise<PlanCreationIntent | undefi
             || (intent.requirements !== undefined && (!intent.requirements
                 || !Number.isInteger(intent.requirements.cook_days)
                 || !Number.isInteger(intent.requirements.number_of_people)
+                || (intent.requirements.meals_per_day != null && !Number.isInteger(intent.requirements.meals_per_day))
                 || !Array.isArray(intent.requirements.meals)
                 || !intent.requirements.meals.every((meal: unknown) => typeof meal === 'string')))) {
             throw new Error('Invalid intent');
         }
         return intent;
     } catch {
-        throw new Error('Could not read your saved plan request. Please start a new plan.');
+        throw new NewPlanRequiredError('Could not read your saved plan request. Please start a new plan.');
     }
 }
 
@@ -55,12 +75,28 @@ export function startNewPlanIntent(baseUrl: string, userId: string): Promise<Pla
 export function getPlanIntent(baseUrl: string, userId: string, requirements: PlanRequirements): Promise<PlanCreationIntent> {
     const filename = intentFilename(baseUrl, userId);
     return updateIntent(filename, async () => {
-        const intent = await readIntent(filename) ?? { key: randomUUID() };
-        if (intent.requirements && JSON.stringify(intent.requirements) !== JSON.stringify(requirements)) {
-            throw new Error('These requirements differ from your saved request. Start a new plan to change them.');
-        }
-        if (!intent.requirements) return persist(filename, { ...intent, requirements });
-        return intent;
+        return claimIntent(filename, await readIntent(filename) ?? { key: randomUUID() }, requirements);
+    });
+}
+
+/** Give a new intent its requirements. One that already has others belongs to another plan. */
+async function claimIntent(filename: string, intent: PlanCreationIntent, requirements: PlanRequirements) {
+    if (!intent.requirements) return persist(filename, { ...intent, requirements });
+    if (JSON.stringify(intent.requirements) !== JSON.stringify(requirements)) {
+        throw new NewPlanRequiredError('These requirements differ from your saved request. Start a new plan to change them.');
+    }
+    return intent;
+}
+
+/** Replace a finished plan's request with a new one. A request that already replaced it is used instead. */
+export function replacePlanIntent(
+    baseUrl: string, userId: string, finishedKey: string, requirements: PlanRequirements,
+): Promise<PlanCreationIntent> {
+    const filename = intentFilename(baseUrl, userId);
+    return updateIntent(filename, async () => {
+        const current = await readIntent(filename);
+        const intent = current && current.key !== finishedKey ? current : { key: randomUUID() };
+        return claimIntent(filename, intent, requirements);
     });
 }
 

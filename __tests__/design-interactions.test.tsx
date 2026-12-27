@@ -1,3 +1,4 @@
+import { endCurrentPlan } from '../src/features/settings/api/end-current-plan';
 import { restartPlan } from '../src/features/settings/api/restart-plan';
 import { syncRecipes } from '../src/features/recipes/api/recipe-sync';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
@@ -7,6 +8,7 @@ import SetupMeals from '../src/app/(app)/(tabs)/(setup)/setup-meals';
 import Settings from '../src/app/(app)/(tabs)/settings';
 
 jest.mock('../src/features/settings/api/restart-plan', () => ({ restartPlan: jest.fn() }));
+jest.mock('../src/features/settings/api/end-current-plan', () => ({ endCurrentPlan: jest.fn() }));
 const mockReset = jest.fn();
 jest.mock('../src/features/recipes/api/recipe-sync', () => ({ syncRecipes: jest.fn() }));
 const mockNavigate = jest.fn();
@@ -19,6 +21,7 @@ jest.mock('expo-router', () => ({
         return React.cloneElement(children, { onPress: () => mockNavigate(href) });
     },
     useRouter: () => ({ replace: mockReplace }),
+    useLocalSearchParams: () => ({}),
     useNavigation: () => ({ reset: mockReset }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -43,7 +46,7 @@ it('requires a cooking day and meal, then passes the selected requirements to re
     await fireEvent.press(screen.getByRole('button', { name: 'More people' }));
     expect(next().props.accessibilityState.disabled).toBe(false);
     await fireEvent.press(next());
-    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/(setup)/select-meals', params: { cookDayCount: 1, people: 2, meals: 'dinner' } });
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/(setup)/select-meals', params: { cookDayCount: 1, people: 2, meals: 'dinner', mealsPerDay: 3 } });
     await fireEvent.press(screen.getByRole('button', { name: 'Monday' }));
     expect(next().props.accessibilityState.disabled).toBe(true);
 });
@@ -184,4 +187,36 @@ it('blocks a sync and a restart while signing out', async () => {
     void fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(isDisabled(screen, 'Sync recipes')).toBe(true));
     expect(isDisabled(screen, 'Restart plan')).toBe(true);
+});
+
+it('ends the plan only after confirmation, then returns to Home', async () => {
+    const getToken = jest.fn();
+    let finish!: () => void;
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken } as never);
+    jest.mocked(endCurrentPlan).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'End current plan' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel ending plan' }));
+    expect(endCurrentPlan).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'End current plan' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm ending plan' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm ending plan' }));
+    expect(endCurrentPlan).toHaveBeenCalledTimes(1);
+    expect(endCurrentPlan).toHaveBeenCalledWith('user-1', getToken);
+    for (const name of ['Sync recipes', 'Restart plan', 'Sign out']) expect(isDisabled(screen, name)).toBe(true);
+    expect(mockReset).not.toHaveBeenCalled();
+    await act(async () => { finish(); });
+    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'home' }] });
+    expect(restartPlan).not.toHaveBeenCalled();
+});
+
+it('explains why a plan could not be ended', async () => {
+    jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken: jest.fn() } as never);
+    jest.mocked(endCurrentPlan).mockRejectedValueOnce(new Error('You have no current plan to end.'));
+    const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'End current plan' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm ending plan' }));
+    await waitFor(() => expect(screen.getByText('You have no current plan to end.')).toBeTruthy());
+    expect(mockReset).not.toHaveBeenCalled();
 });

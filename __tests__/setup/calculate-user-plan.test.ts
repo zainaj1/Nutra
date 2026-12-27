@@ -70,7 +70,7 @@ function calculateWeeklyPaceCalories(goal: UserGoal) {
 function calculateExpectedPlan(user: User, goal: UserGoal) {
   const bmr = calculateExpectedBmr(user);
   const tdee = bmr * activityMultiplier[user.activityLevel];
-  const direction = goal.goalWeight < user.weight ? -1 : 1;
+  const direction = Math.sign(goal.goalWeight - user.weight);
   const planCalories = tdee + calculateWeeklyPaceCalories(goal) * direction;
 
   return {
@@ -110,6 +110,15 @@ describe('calculateUserPlan', () => {
 
     expect(plan.planCalories).toBeCloseTo(expected.planCalories);
     expect(plan.planCalories).toBeGreaterThan(plan.tdee);
+  });
+
+  it('keeps plan calories at TDEE when the weights match, whatever the pace', () => {
+    const user = buildUser({ weight: 160, height: 71, age: 25, gender: 'OTHER', activityLevel: 'SEDENTARY' });
+
+    const plan = calculateUserPlan(user, buildGoal({ goalWeight: 160, pace: 1 }));
+
+    expect(plan.planCalories).toBe(plan.tdee);
+    expect(Math.round(plan.planCalories)).toBe(1907);
   });
 
   it('uses the female equation adjustment when gender is female', () => {

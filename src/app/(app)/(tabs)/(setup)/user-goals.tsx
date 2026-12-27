@@ -3,27 +3,37 @@ import { SetupPage } from '@/components/design/setup-page';
 import { LoadingScreen } from '@/components/loading-screen';
 import { SetupContinueButton } from '@/components/setup-continue-button';
 import colors from '@/constants/studio-colors.json';
-import { buildPlanParams, EditBox, ExpectedPaceCard, PaceSlider, parseUser, useGoalsForm } from '@/src/features/setup';
-import { firstParam } from '@/src/lib/route-params';
+import {
+    buildPlanParams, buildTargetsParams, EditBox, ExpectedPaceCard, MaintenanceCard, PaceSlider, parseUser, PlanBlockedNotice, PlanWithoutTargetsButton,
+    SaveError, useFinalizePlan, useGoalsForm,
+} from '@/src/features/setup';
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
 export default function UserGoals() {
-    const params = useLocalSearchParams();
+    const metrics = parseUser(useLocalSearchParams());
     const { isLoaded } = useAuth();
-    const form = useGoalsForm(firstParam(params.weight) ?? '');
+    const router = useRouter();
+    const form = useGoalsForm(metrics);
+    const { planWithoutTargets, isSaving, saveError } = useFinalizePlan(withoutTargets => router.push({
+        pathname: '/(app)/(tabs)/(setup)/food-preferences', params: buildTargetsParams(withoutTargets),
+    }));
     if (!isLoaded) return <LoadingScreen />;
 
-    const continueButton = (
-        <SetupContinueButton
-            href={{ pathname: '/(app)/(tabs)/(setup)/user-plan', params: buildPlanParams(parseUser(params), form) }}
-            disabled={!form.canContinue}
-        />
+    const footer = (
+        <>
+            <SaveError message={saveError} />
+            <SetupContinueButton
+                href={{ pathname: '/(app)/(tabs)/(setup)/user-plan', params: buildPlanParams(metrics, form) }}
+                disabled={form.blockReason !== null || isSaving}
+            />
+            <PlanWithoutTargetsButton isSaving={isSaving} onPress={planWithoutTargets} />
+        </>
     );
     return (
-        <SetupPage footer={continueButton}>
+        <SetupPage footer={footer}>
             <PageHeading title="What's your goal?" subtitle="Choose what you’d like to work towards. Small steps, at your pace." />
             <View className="flex-row items-center justify-between gap-2 mb-6">
                 <EditBox title="Current Weight" value={form.weight} setValue={form.setWeight} specialCharacters="lb" className="flex-1 min-w-0" />
@@ -32,15 +42,19 @@ export default function UserGoals() {
                 </View>
                 <EditBox title="Goal Weight" value={form.goalWeight} setValue={form.setGoalWeight} specialCharacters="lb" className="flex-1 min-w-0" />
             </View>
-            <View className="mb-4">
-                <View className="rounded-2xl bg-studio-card px-4 pt-3 pb-4 shadow-sm shadow-studio-border">
-                    <Text className="text-lg font-bold text-studio-main mb-1">Pace</Text>
-                    <View className="px-2">
-                        <PaceSlider value={form.pace} onValueChange={form.setPace} />
+            {form.isMaintenance ? <MaintenanceCard /> : (
+                <View className="mb-4">
+                    <View className="rounded-2xl bg-studio-card px-4 pt-3 pb-4 shadow-sm shadow-studio-border">
+                        <Text className="text-lg font-bold text-studio-main mb-1">Pace</Text>
+                        <View className="px-2">
+                            <PaceSlider value={form.pace} onValueChange={form.setPace} />
+                        </View>
                     </View>
                 </View>
-            </View>
-            <ExpectedPaceCard pace={form.pace} isWeightLoss={form.isWeightLoss} />
+            )}
+            {/* Below the slider, so it does not move while being dragged into a blocked pace. */}
+            {form.blockReason && <PlanBlockedNotice reason={form.blockReason} />}
+            {!form.blockReason && !form.isMaintenance && <ExpectedPaceCard pace={form.pace} isWeightLoss={form.isWeightLoss} />}
         </SetupPage>
     );
 }

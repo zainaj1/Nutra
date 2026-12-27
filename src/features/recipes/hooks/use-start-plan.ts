@@ -3,13 +3,13 @@ import { apiUrl } from '@/src/lib/api-client';
 import { useAuth } from '@clerk/expo';
 import { useRef, useState } from 'react';
 
-/** Save a new plan request, then call `onStarted`. Repeated presses are ignored while saving. */
-export function useStartPlan(onStarted: () => void) {
+/** Save a new plan request, then call its `onStarted`. Repeated presses are ignored while saving. */
+export function useStartPlan() {
     const { userId } = useAuth();
     const [startError, setStartError] = useState<string | null>(null);
     const isStarting = useRef(false);
 
-    async function startPlan() {
+    async function startPlan(onStarted: () => void) {
         if (!userId || isStarting.current) return;
         isStarting.current = true;
         try {

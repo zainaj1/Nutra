@@ -1,18 +1,14 @@
-import colors from '@/constants/studio-colors.json';
-import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
+import { formatGreeting } from '../domain/greeting';
 
-export function HomeHeader({ username }: { username?: string | null }) {
-    const displayName = username ? username.charAt(0).toUpperCase() + username.slice(1) : '';
-    const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-
+export function HomeHeader({ firstName }: { firstName?: string | null }) {
+    const now = new Date();
     return (
-        <View className="flex-col items-start gap-2 pb-8">
-            <Text className="text-lg text-gray-400 font-bold"> {today} </Text>
-            <View className="flex-row">
-                <Text className="text-2xl font-bold"> Good Morning {displayName}</Text>
-                <Ionicons name="hand-right" color={colors.yellow} size={24} />
-            </View>
+        <View className="gap-1 pb-6">
+            <Text className="text-base text-studio-muted">
+                {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            </Text>
+            <Text accessibilityRole="header" className="text-3xl font-bold text-studio-main">{formatGreeting(now, firstName)}</Text>
         </View>
     );
 }

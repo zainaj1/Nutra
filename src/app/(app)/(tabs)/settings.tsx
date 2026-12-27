@@ -2,7 +2,7 @@ import { PageHeading } from '@/components/design/setup-chrome';
 import { LoadingScreen } from '@/components/loading-screen';
 import colors from '@/constants/studio-colors.json';
 import {
-    ProfileCard, RestartPlanDialog, SettingsNotice, SettingsRow, SignOutButton, useSettingsActions,
+    ConfirmDialog, ProfileCard, SettingsNotice, SettingsRow, SignOutButton, useSettingsActions,
 } from '@/src/features/settings';
 import { useAuth, useUser } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,7 +24,7 @@ function SettingsContent() {
     const navigation = useNavigation<NavigationProp<{ home: undefined }>>();
     const actions = useSettingsActions({
         // Reset the tab navigator, discarding nested setup stacks and all old params.
-        onRestarted: () => navigation.reset({ index: 0, routes: [{ name: 'home' }] }),
+        onPlanCleared: () => navigation.reset({ index: 0, routes: [{ name: 'home' }] }),
         onSignedOut: () => router.replace('/'),
     });
     if (!isLoaded) return <LoadingScreen />;
@@ -43,9 +43,12 @@ function SettingsContent() {
                     description="Refresh Home with the recipes currently saved on the server."
                     disabled={!actions.canChangePlan} busy={actions.isSyncing} onPress={actions.sync} />
                 <SettingsNotice message={actions.syncMessage} error={actions.syncError} />
+                <SettingsRow icon="flag-outline" title="End current plan" accessibilityLabel="End current plan"
+                    description="Finish this week early and choose recipes for a new plan."
+                    disabled={!actions.canChangePlan} onPress={actions.endPlan.ask} />
                 <SettingsRow icon="refresh-outline" title="Restart plan" accessibilityLabel="Restart plan"
                     description="Remove your current plan and start setup again."
-                    disabled={!actions.canChangePlan} onPress={actions.askToRestart} />
+                    disabled={!actions.canChangePlan} onPress={actions.restart.ask} />
 
                 <Text style={styles.section}>ACCOUNT</Text>
                 <SettingsRow icon="mail-outline" title="Email address" description={email || 'No email address added'} />
@@ -53,8 +56,16 @@ function SettingsContent() {
                 <SettingsNotice error={actions.signOutError} />
                 <Footer />
             </ScrollView>
-            <RestartPlanDialog visible={actions.isConfirming} isRestarting={actions.isRestarting} error={actions.restartError}
-                onCancel={actions.cancelRestart} onConfirm={actions.confirmRestart} />
+            <ConfirmDialog visible={actions.endPlan.isConfirming} title="End this week’s plan?" actionName="ending plan"
+                message="Home and Groceries will no longer show this plan. You’ll return to Home and can start a new one."
+                confirmLabel="Yes, end my plan" runningLabel="Ending…"
+                isRunning={actions.endPlan.isRunning} error={actions.endPlan.error}
+                onCancel={actions.endPlan.cancel} onConfirm={actions.endPlan.confirm} />
+            <ConfirmDialog visible={actions.restart.isConfirming} title="Restart your plan?" actionName="restart"
+                message="This will remove all your current plan details, recipes, and saved setup progress. This cannot be undone. You’ll return to Home and can start a new plan from the first setup step."
+                confirmLabel="Yes, restart my plan" runningLabel="Restarting…"
+                isRunning={actions.restart.isRunning} error={actions.restart.error}
+                onCancel={actions.restart.cancel} onConfirm={actions.restart.confirm} />
         </SafeAreaView>
     );
 }

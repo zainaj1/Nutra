@@ -3,13 +3,17 @@ import { getPlanIntent, startNewPlanIntent } from '@/src/features/plan/api/plan-
 import { useAuth } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import { fileStorage } from '../../src/lib/file-storage';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StrictMode } from 'react';
+import { notePreferencesSaved } from '../../src/features/preferences/hooks/preferences-changes';
 import SelectMeals from '../../src/app/(app)/(tabs)/(setup)/select-meals';
 
+const mockPush = jest.fn();
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
 jest.mock('expo-router', () => ({
     useLocalSearchParams: jest.fn(),
+    useFocusEffect: jest.fn(),
+    useRouter: () => ({ push: mockPush }),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => `key-${Math.random()}`) }));
 jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { read: jest.fn(), write: jest.fn() } }));
@@ -461,4 +465,156 @@ it('says when a linked plan has been cancelled', async () => {
     await waitFor(() => expect(screen.getByText('This plan has been cancelled.')).toBeTruthy());
     expect(screen.queryByText('Try again')).toBeNull();
     expect(authenticatedFetch).toHaveBeenCalledTimes(1);
+});
+
+const completedPlan = { ...plan, status: 'COMPLETED', accepted_recipe_count: 6 };
+const creations = () => jest.mocked(authenticatedFetch).mock.calls.filter(([, url]) => url.endsWith('/plan_generations'));
+const creationKeys = () => creations().map(([, , options]) => (options!.headers as Record<string, string>)['Idempotency-Key']);
+const saveFinishedIntent = async () => {
+    const { key } = await getPlanIntent(baseUrl, currentUser, requirements);
+    const [name] = [...files.keys()];
+    files.set(name, JSON.stringify({ key, requirements, planId: 'generation_1' }));
+    return key;
+};
+
+it('keeps the saved plan while its week is in progress', async () => {
+    await saveFinishedIntent();
+    jest.mocked(authenticatedFetch).mockResolvedValue(response(completedPlan));
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(screen.getByText('All recipes accepted!')).toBeTruthy());
+    expect(creations()).toHaveLength(0);
+});
+
+it.each([
+    ['its week is over or it was ended', response({ reason: 'No active plan generation found' }, 404)],
+    ['another plan replaced it', response({ ...completedPlan, generation_id: 'other-plan' })],
+])('creates a new plan for the same answers when %s', async (_label, activePlan) => {
+    const finishedKey = await saveFinishedIntent();
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (url.endsWith('/active_plan_generation')) return activePlan;
+        if (url.endsWith('/candidates')) return response(recipe);
+        return response(url.endsWith('/generation_1') ? completedPlan : { ...plan, generation_id: 'generation_2' });
+    });
+    const screen = await render(<StrictMode><SelectMeals /></StrictMode>);
+    await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+    expect(creationKeys()).toEqual([expect.any(String)]);
+    expect(creationKeys()[0]).not.toBe(finishedKey);
+    expect(JSON.parse([...files.values()][0])).toEqual({ key: creationKeys()[0], requirements, planId: 'generation_2' });
+});
+
+it('offers a new plan when the answers differ from the saved request, without deleting anything', async () => {
+    const saved = await getPlanIntent(baseUrl, currentUser, { ...requirements, cook_days: 7 });
+    const screen = await render(<SelectMeals />);
+    const button = await waitFor(() => screen.getByRole('button', { name: 'Start a new plan' }));
+    expect(authenticatedFetch).not.toHaveBeenCalled();
+
+    await fireEvent.press(button);
+    await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+    expect(creationKeys()).toEqual([expect.any(String)]);
+    expect(creationKeys()[0]).not.toBe(saved.key);
+    expect(JSON.parse(creations()[0][2]!.body as string)).toEqual(requirements);
+    expect(jest.mocked(authenticatedFetch).mock.calls.some(([, , options]) => options?.method === 'DELETE')).toBe(false);
+});
+
+it('sends the meals eaten in a day, and never resumes a plan with targets after they were turned off', async () => {
+    const withTargets = await getPlanIntent(baseUrl, currentUser, { ...requirements, meals_per_day: 3 });
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+        cookDayCount: '3', people: '2', meals: 'breakfast,dinner', mealsPerDay: '3', targets: 'off',
+    });
+    const screen = await render(<SelectMeals />);
+    await fireEvent.press(await waitFor(() => screen.getByRole('button', { name: 'Start a new plan' })));
+    await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+    expect(creationKeys()).toEqual([expect.any(String)]);
+    expect(creationKeys()[0]).not.toBe(withTargets.key);
+    // The server reads the saved choice, so the local marker is not sent.
+    expect(JSON.parse(creations()[0][2]!.body as string)).toEqual({ ...requirements, meals_per_day: 3 });
+});
+
+/** Run what the screen does each time the user returns to it. */
+async function returnToScreen() {
+    const callbacks = new Set(jest.mocked(useFocusEffect).mock.calls.map(([callback]) => callback));
+    await act(async () => { callbacks.forEach(callback => { callback(); }); });
+}
+
+const editPreferences = { pathname: '/(app)/(tabs)/(setup)/food-preferences', params: { edit: 'true' } };
+
+it('checks the recipe on screen again after food preferences were saved, and only then', async () => {
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit food preferences' }));
+    expect(mockPush).toHaveBeenCalledWith(editPreferences);
+
+    const requestCount = jest.mocked(authenticatedFetch).mock.calls.length;
+    await returnToScreen();
+    expect(authenticatedFetch).toHaveBeenCalledTimes(requestCount);
+
+    notePreferencesSaved();
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) =>
+        response(url.endsWith('/candidates') ? { ...recipe, recipe_id: 'recipe_2', name: 'Bean stew' } : plan));
+    await returnToScreen();
+    await waitFor(() => expect(screen.getByText('Bean stew')).toBeTruthy());
+    expect(screen.queryByText('Chicken')).toBeNull();
+});
+
+const noRecipeFits = () => response({ error: 'no_recipe_fits_preferences', reason: 'stub' }, 409);
+
+it.each([['opening the plan', '/plan_generations'], ['loading a recipe', '/candidates']])(
+    'offers to edit preferences when nothing fits while %s, then continues', async (_label, path) => {
+        jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) =>
+            url.endsWith(path) ? noRecipeFits() : response(url.endsWith('/candidates') ? recipe : plan));
+        const screen = await render(<SelectMeals />);
+        const button = await waitFor(() => screen.getByRole('button', { name: 'Edit preferences' }));
+        expect(screen.getByText('We couldn’t find a recipe that fits everything you avoid.')).toBeTruthy();
+        await fireEvent.press(button);
+        expect(mockPush).toHaveBeenCalledWith(editPreferences);
+
+        notePreferencesSaved();
+        jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) =>
+            response(url.endsWith('/candidates') ? recipe : plan));
+        await returnToScreen();
+        await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+        expect(new Set(creationKeys()).size).toBe(1);
+    },
+);
+
+it.each([
+    ['Accept recipe', 'candidate_restricted', /no longer fits your food preferences/, 'Try again'],
+    ['Reject recipe', 'no_recipe_fits_preferences', /fits everything you avoid/, 'Edit preferences'],
+])('removes the recipe when %s answers %s', async (press, error, message, action) => {
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+    jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ error, reason: 'stub' }, 409));
+    await fireEvent.press(screen.getByRole('button', { name: press }));
+    await waitFor(() => expect(screen.getByText(message)).toBeTruthy());
+    expect(screen.queryByText('Chicken')).toBeNull();
+    expect(screen.getByRole('button', { name: action })).toBeTruthy();
+});
+
+it('retries opening the plan with one request and the same key', async () => {
+    let finishRetry!: (value: Response) => void;
+    let attempts = 0;
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (url.endsWith('/candidates')) return response(recipe);
+        return ++attempts === 1 ? response({}, 503) : new Promise<Response>(resolve => { finishRetry = resolve; });
+    });
+    const screen = await render(<SelectMeals />);
+    const button = await waitFor(() => screen.getByRole('button', { name: 'Try again' }));
+    await act(async () => {
+        button.props.onClick?.({ stopPropagation: jest.fn() });
+        button.props.onClick?.({ stopPropagation: jest.fn() });
+    });
+    await waitFor(() => expect(creations()).toHaveLength(2));
+    await act(async () => { finishRetry(response(plan)); });
+    await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+    expect(creations()).toHaveLength(2);
+    expect(creationKeys()[0]).toBe(creationKeys()[1]);
+});
+
+it('offers no retry for a linked plan that does not exist', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ generationId: 'missing-plan' });
+    jest.mocked(authenticatedFetch).mockResolvedValue(response({ reason: 'Plan generation not found' }, 404));
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(screen.getByText('Plan generation not found')).toBeTruthy());
+    expect(screen.queryByText('Try again')).toBeNull();
+    expect(screen.queryByText('Start a new plan')).toBeNull();
 });

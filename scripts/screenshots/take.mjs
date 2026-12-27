@@ -15,8 +15,12 @@ const SHOTS = [
     ['sign-in-code', '/sign-in', 'signed-out-code'],
     ['sign-up', '/sign-up', 'signed-out'],
     ['sign-up-code', '/sign-up', 'signed-out-code'],
+    ['welcome', '/', 'signed-out'],
     ['home-no-plan', '/home', 'no-plan'],
+    ['home-new-account', '/home', 'no-plan-new'],
+    ['home-new-prep', '/home', 'no-plan', 'New prep'],
     ['home-recipes', '/home', 'plan'],
+    ['home-unfinished-plan', '/home', 'unfinished-plan'],
     ['home-error', '/home', 'service-error'],
     ['recipe-details', '/home', 'plan', 'Chicken rice bowl'],
     ['groceries', '/plan', 'plan'],
@@ -25,11 +29,22 @@ const SHOTS = [
     ['user-metrics', '/user-metrics', 'no-plan'],
     ['user-goals', `/user-goals?${BODY}`, 'no-plan'],
     ['user-plan', `/user-plan?${BODY}&goal-weight=145&pace=1`, 'no-plan'],
+    ['user-plan-maintenance', `/user-plan?${BODY}&goal-weight=160&pace=1`, 'no-plan'],
+    ['user-plan-blocked', `/user-plan?${BODY}&goal-weight=100&pace=1`, 'no-plan'],
+    ['user-goals-maintenance', `/user-goals?${BODY.replace('weight=160', 'weight=150')}`, 'no-plan'],
+    ['user-goals-blocked', `/user-goals?${BODY.replace('age=30', 'age=17')}`, 'no-plan'],
+    ['user-metrics-save-error', '/user-metrics', 'service-error', 'Plan meals without targets'],
+    ['food-preferences', '/food-preferences', 'no-plan'],
+    ['food-preferences-halal', '/food-preferences?edit=true', 'no-plan', 'Halal'],
+    ['food-preferences-error', '/food-preferences', 'service-error'],
     ['setup-meals', '/setup-meals', 'no-plan'],
+    ['setup-meals-planned', '/setup-meals', 'no-plan', 'dinner'],
     ['select-meals', '/select-meals?generationId=plan-1', 'plan'],
     ['select-meals-error', '/select-meals?generationId=plan-1', 'recipe-error'],
+    ['select-meals-none-fit', '/select-meals?generationId=plan-1', 'none-fit'],
     ['select-meals-complete', '/select-meals?generationId=plan-1', 'plan-complete'],
     ['settings', '/settings', 'plan'],
+    ['settings-end-plan', '/settings', 'plan', 'End current plan'],
     ['settings-restart', '/settings', 'plan', 'Restart plan'],
 ];
 const VIEWPORT = { width: 390, height: 1100, deviceScaleFactor: 1, mobile: true };
@@ -65,10 +80,11 @@ function buildSite() {
     if (result.status !== 0) throw new Error(`Web build failed:\n${result.stdout}\n${result.stderr}`);
 }
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
 async function serveSite() {
     const server = createServer((request, response) => {
-        const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+        const requestPath = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+        const pathname = requestPath === '/' ? '/index' : requestPath;
         const file = path.join(siteDir, path.extname(pathname) ? pathname : `${pathname}.html`);
         if (!file.startsWith(siteDir) || !existsSync(file)) return response.writeHead(404).end();
         response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));

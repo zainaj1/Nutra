@@ -26,7 +26,7 @@ export async function createPlan(getToken: GetToken, requirements: PlanRequireme
     const response = await authenticatedFetch(getToken, apiUrl('/plan_generations'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
-        body: JSON.stringify(requirements),
+        body: JSON.stringify({ ...requirements, without_targets: undefined }),
     });
     await requireOk(response, 'Could not create your meal plan.');
     return readPlan(response);
@@ -39,6 +39,12 @@ export async function requestCandidate(getToken: GetToken, planId: string): Prom
     const candidate: unknown = await response.json();
     if (!isCandidate(candidate)) throw new Error('The server did not return a valid recipe.');
     return candidate;
+}
+
+/** End a completed plan before its week is over. Ending it again changes nothing. */
+export async function endPlan(getToken: GetToken, planId: string): Promise<void> {
+    const response = await authenticatedFetch(getToken, `${planUrl(planId)}/end`, { method: 'POST' });
+    await requireOk(response, 'Could not end your plan. Please try again.');
 }
 
 export type Decision = 'accept' | 'reject';

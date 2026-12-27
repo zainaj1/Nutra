@@ -1,25 +1,29 @@
 import { SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
+import { apiUrl } from '@/src/lib/api-client';
 import { useAuth } from '@clerk/expo';
 import { useEffect, useRef, useState } from 'react';
 import { loadOrCreatePlan } from '../api/load-or-create-plan';
 import { decideCandidate, loadPlan, PlanRequestError, requestCandidate, type Decision } from '../api/plan-api';
-import type { PlanRequirements } from '../api/plan-creation-intent';
+import { NewPlanRequiredError, startNewPlanIntent, type PlanRequirements } from '../api/plan-creation-intent';
 import { isPlanComplete } from '../domain/is-plan-complete';
 import type { Candidate, Plan } from '../types';
 
 const REFRESH_FAILED = 'Could not refresh your plan. Please try again.';
+
+type Recovery = 'retry' | 'start-new' | 'edit-preferences';
 
 export type RecipeSelectionState =
     | { kind: 'loading'; plan?: Plan }
     /** `error` explains why the last accept or skip failed. */
     | { kind: 'choosing'; plan: Plan; recipe: Candidate; error?: string }
     | { kind: 'updating'; plan: Plan }
-    /** There is no recipe to show; the user must ask for one. */
-    | { kind: 'needs-recipe'; plan: Plan; error: string }
+    /** There is no recipe to show; the user must ask for one, or first change what they avoid. */
+    | { kind: 'needs-recipe'; plan: Plan; error: string; noRecipeFits?: boolean }
     /** A choice was saved, but the updated plan could not be loaded. */
     | { kind: 'needs-refresh'; plan: Plan; nextRecipe: Candidate | null; error: string }
     | { kind: 'complete'; plan: Plan }
-    | { kind: 'failed'; plan?: Plan; error: string };
+    /** The plan could not be opened. Without `recovery` there is nothing the user can do here. */
+    | { kind: 'failed'; plan?: Plan; error: string; recovery?: Recovery };
 
 type RecipeSelectionOptions = {
     /** Resume this plan. Without it, the plan for `requirements` is resumed or created. */
@@ -41,32 +45,14 @@ export function useRecipeSelection({ planId, requirements }: RecipeSelectionOpti
         // The guard stays set on failure: retrying takes a user action, never a render.
         initializationStarted.current = true;
 
-        async function initialize(currentUserId: string) {
-            let plan: Plan;
-            try {
-                // Direct links resume this exact plan without creating a new intent.
-                plan = planId
-                    ? await loadPlan(getToken, planId, 'This plan is unavailable.')
-                    : await loadOrCreatePlan(getToken, currentUserId, requirements);
-            } catch (error) {
-                setState({ kind: 'failed', error: describeError(error, 'Could not load your recipes.') });
-                return;
-            }
-            if (plan.status === 'CANCELLED') {
-                setState({ kind: 'failed', plan, error: 'This plan has been cancelled.' });
-                return;
-            }
-            setState({ kind: 'loading', plan });
-            setState(await offerRecipe(getToken, plan));
-        }
-        void initialize(userId);
+        void openPlan({ getToken, userId, planId, requirements }, plan => setState({ kind: 'loading', plan })).then(setState);
     }, [isLoaded, isSignedIn, userId, getToken, planId, requirements]);
 
     /** Run one request at a time. State updates arrive too late to stop a double press, so a ref guards it. */
-    async function update(plan: Plan, work: () => Promise<RecipeSelectionState>) {
+    async function run(busyState: RecipeSelectionState, work: () => Promise<RecipeSelectionState>) {
         if (requestInFlight.current) return;
         requestInFlight.current = true;
-        setState({ kind: 'updating', plan });
+        setState(busyState);
         try {
             setState(await work());
         } finally {
@@ -77,17 +63,34 @@ export function useRecipeSelection({ planId, requirements }: RecipeSelectionOpti
     async function decide(decision: Decision) {
         if (state.kind !== 'choosing') return;
         const { plan, recipe } = state;
-        await update(plan, () => saveDecision(getToken, plan, recipe, decision));
+        await run({ kind: 'updating', plan }, () => saveDecision(getToken, plan, recipe, decision));
     }
 
-    /** Recover from `needs-recipe` or `needs-refresh`. */
+    /** Do what the current state offers: load a recipe, refresh the plan, open it again, or start a new one. */
     async function recover() {
         if (state.kind === 'needs-recipe') {
             const { plan } = state;
-            await update(plan, () => reloadAndOfferRecipe(getToken, plan));
+            await run({ kind: 'updating', plan }, () => reloadAndOfferRecipe(getToken, plan));
         } else if (state.kind === 'needs-refresh') {
             const { plan, nextRecipe } = state;
-            await update(plan, () => refreshPlan(getToken, plan, nextRecipe));
+            await run({ kind: 'updating', plan }, () => refreshPlan(getToken, plan, nextRecipe));
+        } else if (state.kind === 'failed' && state.recovery && userId) {
+            const open = state.recovery === 'start-new' ? openNewPlan : openPlan;
+            await run({ kind: 'loading' }, () => open(
+                { getToken, userId, planId, requirements }, plan => setState({ kind: 'loading', plan }),
+            ));
+        }
+    }
+
+    /** Check the recipe on screen again after the user changed their food preferences. */
+    async function recheck() {
+        if (state.kind === 'choosing' || state.kind === 'needs-recipe') {
+            const { plan } = state;
+            await run({ kind: 'updating', plan }, () => reloadAndOfferRecipe(getToken, plan));
+        } else if (state.kind === 'failed' && state.recovery === 'edit-preferences' && userId) {
+            await run({ kind: 'loading' }, () => openPlan(
+                { getToken, userId, planId, requirements }, plan => setState({ kind: 'loading', plan }),
+            ));
         }
     }
 
@@ -96,18 +99,66 @@ export function useRecipeSelection({ planId, requirements }: RecipeSelectionOpti
         state,
         accept: () => { void decide('accept'); },
         skip: () => { void decide('reject'); },
-        retry: () => { void recover(); },
+        recover: () => { void recover(); },
+        recheck: () => { void recheck(); },
     };
 }
 
 // Each step below ends in the next state to show, and handles its own failures.
+
+type OpenPlanOptions = RecipeSelectionOptions & { getToken: GetToken; userId: string };
+
+async function openPlan(
+    { getToken, userId, planId, requirements }: OpenPlanOptions, onPlanLoaded: (plan: Plan) => void,
+): Promise<RecipeSelectionState> {
+    let plan: Plan;
+    try {
+        // Direct links resume this exact plan without creating a new intent.
+        plan = planId
+            ? await loadPlan(getToken, planId, 'This plan is unavailable.')
+            : await loadOrCreatePlan(getToken, userId, requirements);
+    } catch (error) {
+        return { kind: 'failed', error: describeError(error, 'Could not load your recipes.'), recovery: findRecovery(error) };
+    }
+    if (plan.status === 'CANCELLED') return { kind: 'failed', plan, error: 'This plan has been cancelled.' };
+    onPlanLoaded(plan);
+    return offerRecipe(getToken, plan);
+}
+
+/** Forget the saved request, which belongs to another plan, and create a plan from the current answers. */
+async function openNewPlan(options: OpenPlanOptions, onPlanLoaded: (plan: Plan) => void): Promise<RecipeSelectionState> {
+    try {
+        await startNewPlanIntent(apiUrl('/plan_generations'), options.userId);
+    } catch (error) {
+        return { kind: 'failed', error: describeError(error, 'Could not save your new plan request.'), recovery: 'start-new' };
+    }
+    return openPlan(options, onPlanLoaded);
+}
+
+function findRecovery(error: unknown): Recovery | undefined {
+    if (error instanceof NewPlanRequiredError) return 'start-new';
+    if (error instanceof PlanRequestError) {
+        if (error.code === 'idempotency_key_conflict') return 'start-new';
+        if (isNoRecipeFits(error)) return 'edit-preferences';
+        if (error.status === 404) return undefined;
+    }
+    return 'retry';
+}
+
+function isNoRecipeFits(error: unknown): boolean {
+    return error instanceof PlanRequestError && error.code === 'no_recipe_fits_preferences';
+}
+
+function needsRecipe(plan: Plan, error: unknown): RecipeSelectionState {
+    return { kind: 'needs-recipe', plan, error: describeError(error, 'Could not load your recipe.'), noRecipeFits: isNoRecipeFits(error) };
+}
 
 async function offerRecipe(getToken: GetToken, plan: Plan): Promise<RecipeSelectionState> {
     if (isPlanComplete(plan)) return { kind: 'complete', plan };
     try {
         return { kind: 'choosing', plan, recipe: await requestCandidate(getToken, plan.generation_id) };
     } catch (error) {
-        return { kind: 'needs-recipe', plan, error: describeError(error, 'Could not load your recipe.') };
+        return needsRecipe(plan, error);
     }
 }
 
@@ -116,7 +167,7 @@ async function reloadAndOfferRecipe(getToken: GetToken, plan: Plan): Promise<Rec
         // An earlier choice may have been saved without the app hearing back.
         return await offerRecipe(getToken, await loadPlan(getToken, plan.generation_id, REFRESH_FAILED));
     } catch (error) {
-        return { kind: 'needs-recipe', plan, error: describeError(error, 'Could not load your recipe.') };
+        return needsRecipe(plan, error);
     }
 }
 
@@ -130,7 +181,7 @@ async function saveDecision(
         if (error instanceof PlanRequestError) {
             // An earlier attempt finished the plan but its reply was lost.
             if (error.code === 'plan_completed') return refreshPlan(getToken, plan, null);
-            if (isRecipeGone(error, decision)) return { kind: 'needs-recipe', plan, error: error.message };
+            if (isRecipeGone(error, decision)) return needsRecipe(plan, error);
         }
         const isExplained = error instanceof PlanRequestError || error instanceof SessionExpiredError || error instanceof TypeError;
         const fallback = 'Could not update your recipe. Please try again.';
@@ -140,8 +191,12 @@ async function saveDecision(
     return refreshPlan(getToken, plan, nextRecipe);
 }
 
+const RECIPE_GONE_CODES = new Set([
+    'no_active_candidate', 'generation_in_progress', 'candidate_restricted', 'no_recipe_fits_preferences',
+]);
+
 function isRecipeGone({ code, status }: PlanRequestError, decision: Decision): boolean {
-    if (code === 'no_active_candidate' || code === 'generation_in_progress') return true;
+    if (code && RECIPE_GONE_CODES.has(code)) return true;
     // A rejection is saved before its replacement is generated, so the
     // old recipe may already be gone when the server fails.
     return decision === 'reject' && status >= 500;

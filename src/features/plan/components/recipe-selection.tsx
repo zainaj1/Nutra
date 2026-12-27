@@ -1,6 +1,6 @@
 import { ErrorNotice } from '@/components/error-notice';
 import type { ComponentProps } from 'react';
-import { Text, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import type { RecipeSelectionState } from '../hooks/use-recipe-selection';
 import { CandidateActions } from './candidate-actions';
 import { CandidatePreview } from './candidate-preview';
@@ -10,24 +10,31 @@ type RecipeSelectionProps = {
     state: RecipeSelectionState;
     onAccept: () => void;
     onSkip: () => void;
-    onRetry: () => void;
+    /** Do what the state's button offers. */
+    onRecover: () => void;
+    onEditPreferences: () => void;
 };
 
 /** Show the view that matches the state of recipe selection. */
-export function RecipeSelection({ state, onAccept, onSkip, onRetry }: RecipeSelectionProps) {
+export function RecipeSelection({ state, onAccept, onSkip, onRecover, onEditPreferences }: RecipeSelectionProps) {
     switch (state.kind) {
         case 'loading': return <SelectionStatus title="Loading your recipes..." isBusy />;
         case 'updating': return <SelectionStatus title="Preparing your next recipe..." isBusy />;
         case 'complete': return <SelectionStatus title="All recipes accepted!" />;
-        case 'failed': return <Unavailable error={state.error} />;
-        case 'needs-recipe': return <Unavailable error={state.error} action={{ label: 'Try again', onPress: onRetry }} />;
-        case 'needs-refresh': return <Unavailable error={state.error} action={{ label: 'Refresh plan', onPress: onRetry }} />;
+        case 'failed': return <PlanUnavailable state={state} onRecover={onRecover} onEditPreferences={onEditPreferences} />;
+        case 'needs-recipe': return state.noRecipeFits
+            ? <NoRecipeFits error={state.error} onEditPreferences={onEditPreferences} />
+            : <Unavailable error={state.error} action={{ label: 'Try again', onPress: onRecover }} />;
+        case 'needs-refresh': return <Unavailable error={state.error} action={{ label: 'Refresh plan', onPress: onRecover }} />;
         case 'choosing': return (
             <>
                 <View className="flex-col items-center justify-center">
                     <CandidatePreview key={state.recipe.recipe_id} recipe={state.recipe} />
                     <Text className="text-xs text-studio-muted mt-5">Keep what you love. We’ll find another for the rest.</Text>
                     <CandidateActions onAccept={onAccept} onSkip={onSkip} />
+                    <TouchableOpacity accessibilityRole="button" onPress={onEditPreferences} className="mt-4 px-4 py-3">
+                        <Text className="text-sm font-semibold text-studio-primary">Edit food preferences</Text>
+                    </TouchableOpacity>
                 </View>
                 {state.error && (
                     <SelectionError error={state.error} hint="Your recipe is still here. You can try accepting or rejecting it again." />
@@ -39,11 +46,36 @@ export function RecipeSelection({ state, onAccept, onSkip, onRetry }: RecipeSele
 
 type SelectionErrorProps = { error: string } & Pick<ComponentProps<typeof ErrorNotice>, 'action' | 'hint'>;
 
-function Unavailable({ error, action }: SelectionErrorProps) {
+type PlanUnavailableProps = { state: Extract<RecipeSelectionState, { kind: 'failed' }>; onRecover: () => void; onEditPreferences: () => void };
+
+function PlanUnavailable({ state: { error, recovery }, onRecover, onEditPreferences }: PlanUnavailableProps) {
+    if (!recovery) return <Unavailable error={error} />;
+    if (recovery === 'edit-preferences') return <NoRecipeFits error={error} onEditPreferences={onEditPreferences} />;
+    if (recovery === 'retry') return <Unavailable error={error} action={{ label: 'Try again', onPress: onRecover }} />;
+    return (
+        <Unavailable
+            error={error}
+            action={{ label: 'Start a new plan', onPress: onRecover }}
+            hint="This replaces any plan you haven’t finished choosing."
+        />
+    );
+}
+
+function NoRecipeFits({ error, onEditPreferences }: { error: string; onEditPreferences: () => void }) {
+    return (
+        <Unavailable
+            error={error}
+            action={{ label: 'Edit preferences', onPress: onEditPreferences }}
+            hint="Your accepted recipes are saved. We’ll look again when you save your preferences."
+        />
+    );
+}
+
+function Unavailable({ error, action, hint }: SelectionErrorProps) {
     return (
         <>
             <SelectionStatus title="Recipe unavailable." />
-            <SelectionError error={error} action={action} />
+            <SelectionError error={error} action={action} hint={hint} />
         </>
     );
 }

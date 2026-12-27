@@ -19,6 +19,8 @@ export type HomeRecipes = {
     planSetup: boolean;
     recipes: Recipe[];
     generationId: string | null;
+    /** Set when the user still has recipes to choose, so there is no plan for this week yet. */
+    unfinishedPlanId?: string;
 };
 
 export function isRecipe(value: unknown): value is Recipe {

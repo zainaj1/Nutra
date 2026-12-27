@@ -5,6 +5,6 @@ export default function Page() {
     const { isSignedIn } = useAuth();
 
     return (
-        <Redirect href={isSignedIn ? '/home' : '/sign-in'} />
+        <Redirect href={isSignedIn ? '/home' : '/welcome'} />
     )
 }

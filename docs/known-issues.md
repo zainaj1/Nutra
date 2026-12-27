@@ -2,8 +2,6 @@
 
 Found during the December 2026 refactor and left as they were. Remove an entry when it is fixed.
 
-- Home always says "Good Morning".
-- Home's tip descriptions run past the edge of their cards on a 390-point-wide screen (seen on web).
 - Sign-up shows the **email** error under the username field, which also opens the email keyboard.
 - Clerk session tasks, such as a forced password reset, have no screen, so sign-in stops there.
 - "Prefer not to say" uses the male calorie formula.

@@ -1,10 +1,12 @@
 import { type RefObject, useEffect, useRef } from 'react';
 
+export type PlanChange = 'end' | 'restart';
+
 /**
- * The server action in progress. Sync and restart both change the plan, so only one may run.
+ * The server action in progress. Each one changes the plan or its recipe cards, so only one may run.
  * A ref, not state: a second press can arrive before the buttons re-render as disabled.
  */
-export type RunningActionRef = RefObject<'sync' | 'restart' | null>;
+export type RunningActionRef = RefObject<'sync' | PlanChange | null>;
 
 /** False after leaving the page or changing account, when a late response must be ignored. */
 export function useIsActiveRef() {
