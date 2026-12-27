@@ -1,6 +1,5 @@
-import { Sheet } from '@/components/design/sheet';
 import { ActivityIndicator, Text, TouchableOpacity } from 'react-native';
-import { SettingsNotice } from './settings-notice';
+import { Sheet } from './sheet';
 
 type ConfirmDialogProps = {
     visible: boolean;
@@ -18,13 +17,14 @@ type ConfirmDialogProps = {
 
 const BUTTON = 'min-h-[53px] flex-row items-center justify-center gap-3 rounded-button px-5 py-3';
 
+/** Asks before a change that is hard to take back. */
 export function ConfirmDialog({
     visible, title, message, actionName, confirmLabel, runningLabel, isRunning, error, onCancel, onConfirm,
 }: ConfirmDialogProps) {
     return (
         <Sheet visible={visible} title={title} onClose={onCancel} closeDisabled={isRunning}>
             <Text className="text-body text-studio-muted">{message}</Text>
-            <SettingsNotice error={error} />
+            {error && <Text accessibilityRole="alert" className="mt-3 text-supporting text-studio-error">{error}</Text>}
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Confirm ${actionName}`} disabled={isRunning}
                 accessibilityState={{ disabled: isRunning, busy: isRunning }} className={`${BUTTON} mt-6 bg-studio-primary`} onPress={onConfirm}>
                 {isRunning && <ActivityIndicator color="white" />}

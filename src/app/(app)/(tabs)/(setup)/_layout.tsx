@@ -17,6 +17,8 @@ export default function SetupLayout() {
             {STEPS.map((name, index) => (
                 <Stack.Screen key={name} name={name} options={{ header: () => <SetupHeader step={index + 1} stepCount={STEPS.length} /> }} />
             ))}
+            {/* Also opened from Today for a plan that is already locked, so it is not a numbered step. */}
+            <Stack.Screen name="plan-review" options={{ headerShown: false }} />
         </Stack>
     );
 }

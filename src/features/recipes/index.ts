@@ -1,11 +1,14 @@
 export { clearRecipeCards, syncRecipes } from './api/recipe-sync';
+export { loadPlanRecipes } from './api/recipes-api';
 export { HomeHeader } from './components/home-header';
 export { HomeRecipesView } from './components/home-recipes-view';
+export { RecipeImage } from './components/recipe-image';
 export { RecipeLibrary } from './components/recipe-library';
 export { RecipePage } from './components/recipe-page';
 export { findPageMeal } from './domain/dated-week';
+export { describeMeal } from './domain/format-recipe';
 export { useHomeRecipes } from './hooks/use-home-recipes';
 export { useRecipe } from './hooks/use-recipe';
 export { useStartPlan } from './hooks/use-start-plan';
 export { useSyncRecipesOnLeave } from './hooks/use-sync-recipes-on-leave';
-export type { Recipe } from './types';
+export type { MealOccurrence, Recipe } from './types';

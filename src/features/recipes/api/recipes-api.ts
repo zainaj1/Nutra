@@ -17,6 +17,7 @@ export async function loadHomeRecipes(getToken: GetToken, requestedPlanId?: stri
     }
     const activePlan = await loadActivePlan(getToken);
     if (!activePlan) return noPlan();
+    if (activePlan.isInReview) return { ...noPlan(), unfinishedPlanId: activePlan.id, isUnfinishedPlanInReview: true };
     if (activePlan.isUnfinished) return { ...noPlan(), unfinishedPlanId: activePlan.id };
     return loadPlanRecipes(getToken, activePlan.id);
 }

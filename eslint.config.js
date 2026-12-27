@@ -11,6 +11,7 @@ const ALLOWED_FEATURE_IMPORTS = {
   pantry: ['plan'],
   progress: ['plan'],
   recipes: ['plan', 'progress'],
+  review: ['plan', 'recipes'],
   settings: ['plan', 'recipes'],
 };
 

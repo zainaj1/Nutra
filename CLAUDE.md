@@ -24,6 +24,7 @@ Copy `src/features/pantry/` for a simple feature and `src/features/plan/` for a 
 | setup: body metrics, goals, targets | `(tabs)/(setup)/user-*.tsx`, `setup-meals.tsx` | `src/features/setup/` |
 | preferences: allergies, diets, exclusions, likes | `(tabs)/(setup)/food-preferences.tsx` | `src/features/preferences/` |
 | plan: create a plan, accept or skip recipes | `(tabs)/(setup)/select-meals.tsx` | `src/features/plan/` |
+| review: check, lock and unlock a plan | `(tabs)/(setup)/plan-review.tsx` | `src/features/review/` |
 | recipes: Today, Recipes and recipe details | `(tabs)/home.tsx`, `(tabs)/recipes.tsx`, `recipes/[planId]/[recipeId].tsx` | `src/features/recipes/` |
 | progress: logged meals, daily totals, the week | `progress.tsx`; also on Today and recipe details | `src/features/progress/` |
 | pantry: groceries | `(tabs)/plan.tsx`; `pantry.tsx` redirects to it | `src/features/pantry/` |

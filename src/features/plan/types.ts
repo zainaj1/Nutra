@@ -15,11 +15,16 @@ export function isMacros(value: unknown): value is Macros {
 
 export type Plan = {
     generation_id: string;
-    status?: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+    /** In review, every recipe is chosen and the plan waits to be locked. A completed plan is locked. */
+    status?: 'IN_PROGRESS' | 'IN_REVIEW' | 'COMPLETED' | 'CANCELLED';
     accepted_recipe_count: number;
     required_recipe_count: number;
     /** Not checked by `isPlan`: older servers and plans have no dates. */
-    requirements?: { cooking_dates?: unknown };
+    requirements?: { cooking_dates?: unknown; number_of_people?: unknown };
+    /** The recipe of the last choice, while that can still be undone. */
+    undoable_recipe_id?: string | null;
+    /** The accepted recipe that the offered one would replace. */
+    replacing_recipe_id?: string | null;
 };
 
 /** A recipe offered for the plan, waiting for the user to accept or skip it. */

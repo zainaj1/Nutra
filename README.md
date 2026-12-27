@@ -80,7 +80,19 @@ for about a minute.
 
 Recipes load once per page mount and day. Re-renders, opening recipe details and switching tabs do not fetch again, and
 there is no polling or automatic retry. Today updates without remounting when the user presses **Sync recipes** or
-**Restart plan** in Settings. Opening Today with a different `generationId`, as **Confirm plan** does, loads afresh.
+**Restart plan** in Settings, or leaves a page that changes the plan. Opening Today with a different `generationId` loads afresh.
+
+## Review and lock
+
+Choosing the last recipe opens `/plan-review?generationId=<plan-id>`. The plan then has the status `IN_REVIEW`, and each recipe can
+still be changed. **Lock plan** completes it and makes the grocery list. **Unlock** returns it to review and removes the list. Today
+shows a plan only while it is locked, and links to the plan for a later week.
+
+The app opts in by sending `review: true` when it accepts a recipe. A server without this feature ignores it and completes the plan,
+which then opens as locked. Undo takes back only the last choice; the plan names its recipe in `undoable_recipe_id`, and requests send
+that ID so that a double tap cannot undo two choices.
+
+The answers on the "Make room for good food" page are saved on the device for each user until the plan is locked.
 
 ## Meal logs and progress
 
@@ -96,8 +108,7 @@ without logs reads "No logs", because the app does not know what was eaten; it i
 
 Groceries live in the bottom navigation's **Groceries** tab. Opening the tab directly
 loads the current saved plan; no saved plan shows a link to Today to get started.
-Recipe selection shows **Confirm plan** only after all recipes are accepted,
-returning to Today. Today offers **View groceries**, which opens Groceries.
+The list exists once the plan is locked. The locked plan and Today both offer **View groceries**, which opens Groceries.
 The protected route `/plan?generationId=<plan-id>` uses the existing query-parameter convention and
 exports as a static page, allowing direct navigation and refresh for arbitrary
 plan IDs without generating individual pages at build time. Older `/pantry` links

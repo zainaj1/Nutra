@@ -33,6 +33,8 @@ export type HomeRecipes = {
     generationId: string | null;
     /** Set when the user still has recipes to choose, so there is no plan for this week yet. */
     unfinishedPlanId?: string;
+    /** Every recipe of the unfinished plan is chosen, and it only needs to be locked. */
+    isUnfinishedPlanInReview?: true;
 };
 
 export function isRecipe(value: unknown): value is Recipe {

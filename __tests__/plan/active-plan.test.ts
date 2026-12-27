@@ -33,3 +33,8 @@ it.each([['IN_PROGRESS', true], ['COMPLETED', false], [undefined, false]])('read
     respondWith(200, { generation_id: 'plan-1', status });
     await expect(loadActivePlan(jest.fn())).resolves.toEqual({ id: 'plan-1', isUnfinished });
 });
+
+it('tells a plan that waits to be locked from one that still needs recipes', async () => {
+    respondWith(200, { generation_id: 'plan-1', status: 'IN_REVIEW' });
+    await expect(loadActivePlan(jest.fn())).resolves.toEqual({ id: 'plan-1', isUnfinished: true, isInReview: true });
+});

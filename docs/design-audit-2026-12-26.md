@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T8 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T9 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`.
 
 ## Summary
@@ -24,7 +24,7 @@ Highest-impact gaps, in order:
 5. **A plan has no dates.** The app sends only the number of cooking days. Today, logging, progress and meal swaps all depend on dates.
 6. **There is no password recovery.**
 
-Next task: T9, or any other task whose dependencies are done.
+Next task: T10, or any other task whose dependencies are done.
 
 ## Scope and method
 
@@ -230,7 +230,7 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **Tests:** Batch coverage across seven days, late cooking days, month and daylight-saving boundaries, legacy intents and plans.
 - **As built:** Each batch lasts until the next cooking date, so its servings follow the chosen days. Today shows the plan's seven days, which start on
   a Monday only if the user cooks then. The app has no meal times, so "Up next" assumes breakfast ends at 11:00, lunch at 15:00 and dinner at 21:00.
-- **Left for T9:** Today shows only one plan. With next week's plan ready, this week's stays active until it ends, and nothing links to the later one.
+- **Later plans:** With next week's plan ready, this week's stays active until it ends. T9 added the link to the later one.
 
 ### T8 · Meal logs and progress (P1)
 
@@ -258,6 +258,12 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
   values: ship app support for the new status before the backend uses it. Completed plans count as locked.
 - **Acceptance:** Double-tapping Lock produces one locked plan and one list. A failed lock leaves the review editable. Undo restores the card and count.
 - **Tests:** Extend `test_overlapping_plan_requests.py`, `test_candidate_decisions.py`, contract tests and `select-meals-initialization.test.tsx`.
+- **As built:** The review is its own app feature, because it needs both `plan` and `recipes`. The app asks for a review when it accepts a recipe, so
+  the backend can be released first and older apps still complete plans. A plan keeps its old recipe until the user accepts another. Locking is refused
+  if the user has ruled out a food since. Undo covers the last choice only, and not after a replacement or a lock.
+- **Differs from the design:** A review row opens the recipe, and "Change" is a separate button, because a replacement costs a paid request and takes
+  time. The confirmation before unlocking is new.
+- **Limits:** An unlocked plan disappears from Today until it is locked again. Unlocking discards the grocery list, so T11 must keep purchases.
 
 ### T10 · Swipe decisions (P3)
 
@@ -399,7 +405,7 @@ purchase sync failure; log and undo across Today and the week.
 | D3 | Who reviews eligibility rules and health copy? | **Decided:** a dietitian, before release. T1 can proceed with the stricter behaviour | T3, T17 |
 | D4 | Free-text or fixed allergens? | **Decided:** a fixed list for common allergens plus free-text exclusions | T4 |
 | D5 | When does a week start, and what covers days before the first cooking day? | Decided in T7: the user picks days in a Monday-to-Sunday week, and the plan covers seven days from the first one | T7 |
-| D6 | Should unique recipe count be separate from days × meals? | Defer until T9; it changes the batch and budget model | T9 |
+| D6 | Should unique recipe count be separate from days × meals? | **Decided:** not now. The count stays cooking days × meals, because changing it alters the batch and budget model | — |
 | D7 | Sample week and Community | Leave out of the first release, as the handoff allows | — |
 | D8 | Sources for substitute ratios and prices | A small reviewed substitute table; show prices as unknown | T13 |
 | D9 | How does stock at home get entered? | Offer to add items when marked bought; expiry stays optional | T14 |

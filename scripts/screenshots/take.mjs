@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BODY = 'activityLevel=MODERATELY_ACTIVE&gender=FEMALE&height=66&age=30&weight=160';
-// [file name, path, scenario in app-stub.js, accessible label or text to click first]
+// [file name, path, scenario in app-stub.js, accessible label or text to click first, height for a long screen]
 const SHOTS = [
     ['sign-in', '/sign-in', 'signed-out'],
     ['sign-in-code', '/sign-in', 'signed-out-code'],
@@ -25,6 +25,8 @@ const SHOTS = [
     ['home-targets-off', '/home', 'targets-off'],
     ['home-undated-plan', '/home', 'plan-undated'],
     ['home-unfinished-plan', '/home', 'unfinished-plan'],
+    ['home-review', '/home', 'plan-review'],
+    ['home-next-plan', '/home', 'next-plan', null, 1500],
     ['home-error', '/home', 'service-error'],
     ['recipe-details', '/home', 'plan', 'Chicken rice bowl'],
     ['recipe-steps', '/recipes/plan-1/r2', 'plan', 'Steps'],
@@ -57,7 +59,11 @@ const SHOTS = [
     ['select-meals', '/select-meals?generationId=plan-1', 'plan'],
     ['select-meals-error', '/select-meals?generationId=plan-1', 'recipe-error'],
     ['select-meals-none-fit', '/select-meals?generationId=plan-1', 'none-fit'],
-    ['select-meals-complete', '/select-meals?generationId=plan-1', 'plan-complete'],
+    ['select-meals-complete', '/select-meals?generationId=plan-1', 'plan-review'],
+    ['select-meals-replace', '/select-meals?generationId=plan-1&replace=r1', 'replace'],
+    ['plan-review', '/plan-review?generationId=plan-1', 'plan-review'],
+    ['plan-locked', '/plan-review?generationId=plan-1', 'plan-locked'],
+    ['plan-unlock', '/plan-review?generationId=plan-1', 'plan-locked', 'Unlock to make changes'],
     ['settings', '/settings', 'plan'],
     ['settings-end-plan', '/settings', 'plan', 'End current plan'],
     ['settings-restart', '/settings', 'plan', 'Restart plan'],
@@ -164,7 +170,7 @@ const click = target => `(() => {
     return Boolean(match);
 })()`;
 
-async function takeShot(send, origin, [file, route, scenario, clickTarget]) {
+async function takeShot(send, origin, [file, route, scenario, clickTarget, height = VIEWPORT.height]) {
     // A new browser context per shot keeps storage from leaking between screens.
     const { browserContextId } = await send('Target.createBrowserContext');
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
@@ -173,7 +179,7 @@ async function takeShot(send, origin, [file, route, scenario, clickTarget]) {
     const evaluate = async expression => (await call('Runtime.evaluate', { expression })).result.value;
     try {
         await call('Page.enable');
-        await call('Emulation.setDeviceMetricsOverride', VIEWPORT);
+        await call('Emulation.setDeviceMetricsOverride', { ...VIEWPORT, height });
         await call('Emulation.setTimezoneOverride', { timezoneId: 'UTC' });
         await call('Page.addScriptToEvaluateOnNewDocument', { source: FREEZE_CLOCK });
         await call('Page.navigate', { url: `${origin}${route}${route.includes('?') ? '&' : '?'}shot=${scenario}` });

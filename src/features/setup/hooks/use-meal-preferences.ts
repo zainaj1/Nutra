@@ -1,19 +1,48 @@
-import { addDays, DAYS_IN_WEEK, mondayOf, weekFrom, type CalendarDay } from '@/src/lib/calendar-day';
+import { addDays, DAYS_IN_WEEK, mondayOf, toCalendarDay, weekFrom, type CalendarDay } from '@/src/lib/calendar-day';
 import { useToday } from '@/src/lib/use-today';
-import { useState } from 'react';
+import { useAuth } from '@clerk/expo';
+import { useEffect, useState } from 'react';
+import { loadPrepDraft, savePrepDraft } from '../api/prep-draft';
 import { DEFAULT_MEALS_PER_DAY, MEALS_PER_DAY_LIMITS, PEOPLE_LIMITS } from '../domain/setup-limits';
 
 const toggle = (list: string[], item: string) => list.includes(item) ? list.filter(other => other !== item) : [...list, item];
 
 export type CookingWeek = 'this' | 'next';
 
+/** The answers about the week to plan. They are kept on the device, so leaving setup loses nothing. */
 export function useMealPreferences() {
+    const { userId } = useAuth();
     const today = useToday();
     const [week, setWeek] = useState<CookingWeek>('this');
     const [chosenDates, setChosenDates] = useState<CalendarDay[]>([]);
     const [meals, setMeals] = useState<string[]>([]);
     const [people, setPeople] = useState(PEOPLE_LIMITS.min);
     const [chosenMealsPerDay, setChosenMealsPerDay] = useState(DEFAULT_MEALS_PER_DAY);
+    const [isRestored, setIsRestored] = useState(false);
+
+    useEffect(() => {
+        if (!userId) return;
+        let active = true;
+        void loadPrepDraft(userId).then(draft => {
+            if (!active) return;
+            if (draft) {
+                // An answer given while the draft was loading is newer.
+                setChosenDates(dates => dates.length > 0 ? dates : draft.cookingDates);
+                setMeals(selected => selected.length > 0 ? selected : draft.meals);
+                setPeople(count => count === PEOPLE_LIMITS.min ? draft.people : count);
+                setChosenMealsPerDay(count => count === DEFAULT_MEALS_PER_DAY ? draft.mealsPerDay : count);
+                if (draft.cookingDates.some(day => mondayOf(day) > mondayOf(toCalendarDay(new Date())))) setWeek('next');
+            }
+            setIsRestored(true);
+        });
+        return () => { active = false; };
+    }, [userId]);
+
+    useEffect(() => {
+        // Saving sooner would replace the draft with an empty form.
+        if (userId && isRestored) void savePrepDraft(userId, { cookingDates: chosenDates, meals, people, mealsPerDay: chosenMealsPerDay });
+    }, [userId, isRestored, chosenDates, meals, people, chosenMealsPerDay]);
+
     // Planning another meal can raise the count, but never lowers what the user chose.
     const mealsPerDay = Math.max(chosenMealsPerDay, meals.length);
     const monday = week === 'this' ? mondayOf(today) : addDays(mondayOf(today), DAYS_IN_WEEK);

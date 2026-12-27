@@ -43,7 +43,9 @@ const getToken = jest.fn();
 
 const isMeals = (url: string) => url.endsWith('/occurrences');
 const isStatus = (url: string) => url.endsWith('/user_macros/status');
-const planRequests = () => jest.mocked(authenticatedFetch).mock.calls.filter(([, url]) => !isStatus(url));
+/** Requests for the plan on screen, without the ones for the targets and for next week's plan. */
+const planRequests = () => jest.mocked(authenticatedFetch).mock.calls
+    .filter(([, url]) => !isStatus(url) && !url.includes('/next_plan_generation'));
 let targets: string;
 /** Answer every plan request the same way. */
 function answerPlans(data: unknown, status = 200) {
@@ -99,7 +101,7 @@ it('uses a generationId from the route without looking up the active plan', asyn
     jest.mocked(useLocalSearchParams).mockReturnValue({ generationId: 'linked-plan' });
     const screen = await render(<Home />);
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
-    expect(authenticatedFetch).toHaveBeenCalledTimes(2);
+    expect(planRequests()).toHaveLength(2);
     expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringMatching(/\/plan_generations\/linked-plan\/recipies$/));
 });
 
@@ -118,7 +120,7 @@ it('waits for auth before looking up the active plan', async () => {
     jest.mocked(useAuth).mockReturnValue({ getToken, userId: 'user-1', isLoaded: true, isSignedIn: true } as never);
     await screen.rerender(<Home />);
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
-    expect(authenticatedFetch).toHaveBeenCalledTimes(3);
+    expect(planRequests()).toHaveLength(3);
 });
 
 it.each([
@@ -276,5 +278,28 @@ it('retries a failed load once per tap', async () => {
     });
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
     // The failed lookup, then one lookup and one request each for recipes and meals.
-    expect(authenticatedFetch).toHaveBeenCalledTimes(4);
+    expect(planRequests()).toHaveLength(4);
+});
+
+it.each([
+    [{ status: 'COMPLETED', accepted_recipe_count: 4 }, 'Locked and ready', 'plan-review'],
+    [{ status: 'IN_REVIEW', accepted_recipe_count: 4 }, 'Ready to review and lock', 'plan-review'],
+    [{ status: 'IN_PROGRESS', accepted_recipe_count: 1 }, '1 of 4 recipes chosen', 'select-meals'],
+])('links to next week’s plan: %j', async (progress, description, page) => {
+    const next = { generation_id: 'next', required_recipe_count: 4, requirements: { cooking_dates: ['2026-01-19', '2026-01-22'] }, ...progress };
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (url.includes('/next_plan_generation')) return response(next);
+        return response(url.includes('/active_plan_generation') ? { generation_id: 'p1' } : isMeals(url) ? [] : [recipe]);
+    });
+    const screen = await render(<Home />);
+    await waitFor(() => expect(screen.getByText(description)).toBeTruthy());
+    await fireEvent.press(screen.getByText('Jan 19 – Jan 25'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: `/(app)/(tabs)/(setup)/${page}`, params: { generationId: 'next' } });
+});
+
+it('leads to the review when only locking is left', async () => {
+    jest.mocked(authenticatedFetch).mockResolvedValue(response({ generation_id: 'p1', status: 'IN_REVIEW' }));
+    const screen = await render(<Home />);
+    await fireEvent.press(await waitFor(() => screen.getByText('Review your plan')));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/(setup)/plan-review', params: { generationId: 'p1' } });
 });

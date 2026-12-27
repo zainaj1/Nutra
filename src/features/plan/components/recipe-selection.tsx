@@ -1,7 +1,7 @@
 import { ErrorNotice } from '@/components/error-notice';
 import type { ComponentProps } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import type { RecipeSelectionState } from '../hooks/use-recipe-selection';
+import type { RecipeSelectionState } from '../hooks/recipe-selection-steps';
 import { CandidateActions } from './candidate-actions';
 import { CandidatePreview } from './candidate-preview';
 import { SelectionStatus } from './selection-status';
@@ -19,8 +19,8 @@ type RecipeSelectionProps = {
 export function RecipeSelection({ state, onAccept, onSkip, onRecover, onEditPreferences }: RecipeSelectionProps) {
     switch (state.kind) {
         case 'loading': return <SelectionStatus title="Loading your recipes..." isBusy />;
-        case 'updating': return <SelectionStatus title="Preparing your next recipe..." isBusy />;
-        case 'complete': return <SelectionStatus title="All recipes accepted!" />;
+        case 'updating': return <SelectionStatus title={state.title ?? 'Preparing your next recipe...'} isBusy />;
+        case 'complete': return <SelectionStatus title="All recipes chosen!" />;
         case 'failed': return <PlanUnavailable state={state} onRecover={onRecover} onEditPreferences={onEditPreferences} />;
         case 'needs-recipe': return state.noRecipeFits
             ? <NoRecipeFits error={state.error} onEditPreferences={onEditPreferences} />

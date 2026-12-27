@@ -8,9 +8,10 @@ export function mealLabel(slot: string): string {
     return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
+/** A no-break space keeps the number and its unit on one line. */
 export function describeTimeAndCalories({ cookingDetails, nutritionPerServing }: Recipe): string {
     const { calories } = nutritionPerServing;
-    return calories == null ? cookingDetails.cookTime : `${cookingDetails.cookTime} · ${Math.round(calories)} kcal`;
+    return calories == null ? cookingDetails.cookTime : `${cookingDetails.cookTime} · ${Math.round(calories)}\u00a0kcal`;
 }
 
 /** "Lunch · 25 min · 446 kcal". A recipe's own slot also names its cooking batch, as in "lunch_1". */

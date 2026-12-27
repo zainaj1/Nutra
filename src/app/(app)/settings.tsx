@@ -1,9 +1,10 @@
 import { BackHeader } from '@/components/design/back-header';
+import { ConfirmDialog } from '@/components/design/confirm-dialog';
 import { ListGroup } from '@/components/design/list-group';
 import { ListRow } from '@/components/design/list-row';
 import { PageHeader } from '@/components/design/page-header';
 import { LoadingScreen } from '@/components/loading-screen';
-import { ConfirmDialog, SettingsNotice, SignOutButton, useSettingsActions } from '@/src/features/settings';
+import { SettingsNotice, SignOutButton, useSettingsActions } from '@/src/features/settings';
 import { useAuth, useUser } from '@clerk/expo';
 import { useNavigation, useRouter } from 'expo-router';
 import type { NavigationProp } from 'expo-router/react-navigation';

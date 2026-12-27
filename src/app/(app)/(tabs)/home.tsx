@@ -39,6 +39,7 @@ function HomeContent({ requestedPlanId, today }: { requestedPlanId?: string; tod
                             pathname: '/(app)/(tabs)/(setup)/food-preferences', params: buildTargetsParams(withoutTargets),
                         }))}
                         onContinuePlan={planId => router.push({ pathname: '/(app)/(tabs)/(setup)/select-meals', params: { generationId: planId } })}
+                        onReviewPlan={planId => router.push({ pathname: '/(app)/(tabs)/(setup)/plan-review', params: { generationId: planId } })}
                         onRetry={retry}
                         onViewGroceries={planId => router.push({ pathname: '/(app)/(tabs)/plan', params: { generationId: planId } })}
                     />

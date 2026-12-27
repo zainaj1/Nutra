@@ -6,7 +6,7 @@ import type { GroceryItem } from '../domain/grocery-quantity';
 export type PantryResult =
     | { kind: 'ready'; items: GroceryItem[] }
     | { kind: 'missing-plan' }
-    | { kind: 'missing-pantry'; status?: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' };
+    | { kind: 'missing-pantry'; status?: 'IN_PROGRESS' | 'IN_REVIEW' | 'COMPLETED' | 'CANCELLED' };
 
 function isGroceryItem(value: unknown): value is GroceryItem {
     return isObject(value) && typeof value.name === 'string' && typeof value.unit === 'string'

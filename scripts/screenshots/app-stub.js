@@ -53,16 +53,22 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 });
 
 function respond(path) {
-    const isComplete = scenario === 'plan-complete';
+    const isComplete = scenario === 'plan-locked';
+    const isReview = scenario === 'plan-review' || scenario === 'replace';
     const plan = {
         generation_id: 'plan-1', status: isComplete ? 'COMPLETED' : 'IN_PROGRESS',
-        accepted_recipe_count: isComplete ? 3 : 1, required_recipe_count: 3,
+        accepted_recipe_count: isComplete || isReview ? 3 : 1, required_recipe_count: 3,
+        requirements: { number_of_people: 2 }, undoable_recipe_id: isComplete ? null : 'r3', ...(isReview && { status: 'IN_REVIEW' }),
     };
     if (scenario === 'service-error') return json({ error: 'unavailable', reason: 'stub' }, 503);
     if (path.endsWith('/active_plan_generation')) {
         return scenario.startsWith('no-plan') ? json({ reason: 'No active plan' }, 404)
-            : json(scenario === 'unfinished-plan' ? plan : { ...plan, status: 'COMPLETED', accepted_recipe_count: 3 });
+            : json(scenario === 'unfinished-plan' || isReview ? plan : { ...plan, status: 'COMPLETED', accepted_recipe_count: 3 });
     }
+    if (path.endsWith('/next_plan_generation')) {
+        return json(scenario === 'next-plan' ? { ...plan, generation_id: 'plan-2', requirements: { cooking_dates: ['2026-01-12'] } } : null);
+    }
+    if (path.endsWith('/replacement')) return json(recipes[1]);
     if (path.endsWith('/recipies')) return json(recipes);
     if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);
     if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: groceries });
