@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BODY = 'activityLevel=MODERATELY_ACTIVE&gender=FEMALE&height=66&age=30&weight=160';
-// [file name, path, scenario in app-stub.js, accessible label or text to click first, height for a long screen]
+// [file name, path, scenario in app-stub.js, accessible label or text to click first, { height for a long screen, dragX }]
 const SHOTS = [
     ['sign-in', '/sign-in', 'signed-out'],
     ['sign-in-code', '/sign-in', 'signed-out-code'],
@@ -26,7 +26,7 @@ const SHOTS = [
     ['home-undated-plan', '/home', 'plan-undated'],
     ['home-unfinished-plan', '/home', 'unfinished-plan'],
     ['home-review', '/home', 'plan-review'],
-    ['home-next-plan', '/home', 'next-plan', null, 1500],
+    ['home-next-plan', '/home', 'next-plan', null, { height: 1500 }],
     ['home-error', '/home', 'service-error'],
     ['recipe-details', '/home', 'plan', 'Chicken rice bowl'],
     ['recipe-steps', '/recipes/plan-1/r2', 'plan', 'Steps'],
@@ -57,6 +57,8 @@ const SHOTS = [
     ['setup-meals-planned', '/setup-meals', 'no-plan', 'dinner'],
     ['setup-meals-dated', '/setup-meals', 'no-plan', 'Thursday, January 8'],
     ['select-meals', '/select-meals?generationId=plan-1', 'plan'],
+    ['select-meals-drag-left', '/select-meals?generationId=plan-1', 'plan', null, { dragX: -98 }],
+    ['select-meals-drag-right', '/select-meals?generationId=plan-1', 'plan', null, { dragX: 98 }],
     ['select-meals-error', '/select-meals?generationId=plan-1', 'recipe-error'],
     ['select-meals-none-fit', '/select-meals?generationId=plan-1', 'none-fit'],
     ['select-meals-complete', '/select-meals?generationId=plan-1', 'plan-review'],
@@ -170,7 +172,15 @@ const click = target => `(() => {
     return Boolean(match);
 })()`;
 
-async function takeShot(send, origin, [file, route, scenario, clickTarget, height = VIEWPORT.height]) {
+/** Drag from the middle of the screen and keep holding, so the shot shows the drag itself. */
+async function drag(call, distance) {
+    const [x, y] = [VIEWPORT.width / 2, VIEWPORT.height / 2];
+    const mouse = (type, moved) => call('Input.dispatchMouseEvent', { type, x: x + moved, y, button: 'left', buttons: 1, clickCount: 1 });
+    await mouse('mousePressed', 0);
+    for (const part of [0.25, 0.5, 0.75, 1]) await mouse('mouseMoved', distance * part);
+}
+
+async function takeShot(send, origin, [file, route, scenario, clickTarget, { height = VIEWPORT.height, dragX } = {}]) {
     // A new browser context per shot keeps storage from leaking between screens.
     const { browserContextId } = await send('Target.createBrowserContext');
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
@@ -196,6 +206,10 @@ async function takeShot(send, origin, [file, route, scenario, clickTarget, heigh
             if (!await evaluate(click(clickTarget))) throw new Error(`${file}: nothing to click named "${clickTarget}"`);
             await wait(SETTLE_MS);
             await waitUntil(IS_STILL, 'an animation did not finish');
+            await wait(SETTLE_MS);
+        }
+        if (dragX) {
+            await drag(call, dragX);
             await wait(SETTLE_MS);
         }
         const { data } = await call('Page.captureScreenshot', { format: 'png' });

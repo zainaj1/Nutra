@@ -1,10 +1,11 @@
 import { authenticatedFetch } from '@/src/lib/authenticated-fetch';
 import { getPlanIntent, startNewPlanIntent } from '@/src/features/plan/api/plan-creation-intent';
 import { useAuth } from '@clerk/expo';
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
+import { act, cleanup, fireEvent, render as renderPage, waitFor } from '@testing-library/react-native/pure';
 import { fileStorage } from '../../src/lib/file-storage';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { StrictMode } from 'react';
+import { StrictMode, type ReactElement } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { notePreferencesSaved } from '../../src/features/preferences/hooks/preferences-changes';
 import SelectMeals from '../../src/app/(app)/(tabs)/(setup)/select-meals';
 
@@ -28,6 +29,9 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/src/lib/authenticated-fetch', () => ({
     ...jest.requireActual('@/src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
 }));
+
+// Swiping needs the root view that the app's root layout provides.
+const render = (page: ReactElement) => renderPage(page, { wrapper: GestureHandlerRootView });
 
 const plan = { generation_id: 'generation_1', accepted_recipe_count: 0, required_recipe_count: 6 };
 const recipe = {

@@ -5,6 +5,7 @@ import type { RecipeSelectionState } from '../hooks/recipe-selection-steps';
 import { CandidateActions } from './candidate-actions';
 import { CandidatePreview } from './candidate-preview';
 import { SelectionStatus } from './selection-status';
+import { SwipeableCard } from './swipeable-card';
 
 type RecipeSelectionProps = {
     state: RecipeSelectionState;
@@ -29,8 +30,10 @@ export function RecipeSelection({ state, onAccept, onSkip, onRecover, onEditPref
         case 'choosing': return (
             <>
                 <View className="flex-col items-center justify-center">
-                    <CandidatePreview key={state.recipe.recipe_id} recipe={state.recipe} />
-                    <Text className="text-xs text-studio-muted mt-5">Keep what you love. We’ll find another for the rest.</Text>
+                    <SwipeableCard key={state.recipe.recipe_id} onAccept={onAccept} onSkip={onSkip}>
+                        <CandidatePreview recipe={state.recipe} />
+                    </SwipeableCard>
+                    <SwipeHint />
                     <CandidateActions onAccept={onAccept} onSkip={onSkip} />
                     <TouchableOpacity accessibilityRole="button" onPress={onEditPreferences} className="mt-4 px-4 py-3">
                         <Text className="text-sm font-semibold text-studio-primary">Edit food preferences</Text>
@@ -42,6 +45,16 @@ export function RecipeSelection({ state, onAccept, onSkip, onRecover, onEditPref
             </>
         );
     }
+}
+
+/** Hidden from screen readers, which use these gestures for themselves; the buttons do the same. */
+function SwipeHint() {
+    return (
+        <View aria-hidden className="self-stretch flex-row justify-between px-1 mt-4">
+            <Text className="text-caption text-studio-muted">← Swipe left to skip</Text>
+            <Text className="text-caption text-studio-muted">Swipe right to accept →</Text>
+        </View>
+    );
 }
 
 type SelectionErrorProps = { error: string } & Pick<ComponentProps<typeof ErrorNotice>, 'action' | 'hint'>;

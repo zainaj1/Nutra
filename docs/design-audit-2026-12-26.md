@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T9 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T10 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`.
 
 ## Summary
@@ -24,7 +24,7 @@ Highest-impact gaps, in order:
 5. **A plan has no dates.** The app sends only the number of cooking days. Today, logging, progress and meal swaps all depend on dates.
 6. **There is no password recovery.**
 
-Next task: T10, or any other task whose dependencies are done.
+Next task: T11, or any other task whose dependencies are done.
 
 ## Scope and method
 
@@ -274,6 +274,11 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** None.
 - **Acceptance:** A short drag returns; a full swipe decides once; a swipe plus a tap sends one request; vertical scrolling never decides.
 - **Tests:** Threshold function unit tests, combined swipe and tap test, device check.
+- **As built:** `swipeable-card.tsx` uses the gesture and animation packages that were already installed, so the root layout now has a
+  `GestureHandlerRootView`. With Reduce Motion on, the card stays still, the label still shows and the swipe decides at once.
+- **Differs from the design:** The labels read "Accept" and "Skip", like the app's buttons. No next card lies underneath, because the app has one recipe
+  at a time and makes the next after a decision.
+- **Limits:** Checked with touch in Chrome only. The device check on iOS and Android is still to do.
 
 ### T11 · Purchases and grocery detail (P1)
 

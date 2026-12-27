@@ -82,6 +82,12 @@ Recipes load once per page mount and day. Re-renders, opening recipe details and
 there is no polling or automatic retry. Today updates without remounting when the user presses **Sync recipes** or
 **Restart plan** in Settings, or leaves a page that changes the plan. Opening Today with a different `generationId` loads afresh.
 
+## Choosing recipes
+
+A recipe can be accepted or skipped with the buttons, or by swiping its card right or left. Both use the same handler, which sends one
+request at a time. The swipe distance and angle are in `src/features/plan/domain/swipe-decision.ts`. Jest has no native code, so
+`test-support/setup-motion.js` replaces the animation packages in tests.
+
 ## Review and lock
 
 Choosing the last recipe opens `/plan-review?generationId=<plan-id>`. The plan then has the status `IN_REVIEW`, and each recipe can
