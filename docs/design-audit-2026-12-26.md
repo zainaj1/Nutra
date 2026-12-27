@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T14, T16 to T18 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T18 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -366,6 +366,13 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** `GET` and `POST /api/recipes`, per user, with an idempotency key. Nutrition may be unknown, so do not require macros.
 - **Acceptance:** Invalid fields keep their text. Double-tapping Save creates one recipe. The locked week is unchanged.
 - **Tests:** Validation, isolation, idempotency, list refresh.
+- **As built:** `GET /api/recipes`, `PUT` and `DELETE /api/recipes/{id}` in the backend's `personal_recipes` package. The app makes the ID and
+  keeps it for a second try, as for food at home, so there is no `POST` with a key: text corrected after a lost reply still ends as one recipe.
+  Recipes shows the week, the user's own recipes and whether the plan is locked. Own recipes have checkable steps and can be deleted.
+- **Differs from the design:** Ingredients and steps are stored as the user's own lines, not as `RecipeDetails`, which would need made-up nutrition,
+  time and difficulty. There is one Create recipe button instead of two, because the corner holds Settings.
+- **Limits:** Own recipes cannot be edited, added to a plan or groceries, or logged. They are not checked against allergies. Leaving the form
+  discards its text.
 
 ### T16 · Account recovery and sign-up polish (P1)
 

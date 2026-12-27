@@ -57,6 +57,12 @@ const SHOTS = [
     ['recipe-missing', '/recipes/plan-1/gone', 'plan'],
     ['recipes', '/recipes', 'plan'],
     ['recipes-no-plan', '/recipes', 'no-plan'],
+    ['recipes-in-review', '/recipes', 'plan-review'],
+    ['recipes-error', '/recipes', 'service-error'],
+    ['recipe-new', '/recipes/new', 'plan'],
+    ['recipe-new-refused', '/recipes/new', 'plan', 'Save recipe'],
+    ['recipe-personal', '/recipes/personal/own-1', 'plan'],
+    ['recipe-personal-delete', '/recipes/personal/own-1', 'plan', 'Delete recipe'],
     ['groceries', '/plan', 'plan'],
     ['groceries-bought', '/plan', 'plan', 'Bought'],
     ['groceries-item', '/plan', 'plan', 'Details of Red onion'],
@@ -148,9 +154,10 @@ function buildSite() {
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const RECIPE_LINK = /^\/recipes\/[^/]+\/[^/]+$/;
-/** The exported page for a path. A static export has one file for all recipes. */
+/** The exported page for a path. A static export has one file for all recipes of a kind. */
 function pageFor(requestPath) {
     if (requestPath === '/') return '/index';
+    if (requestPath.startsWith('/recipes/personal/')) return '/recipes/personal/[recipeId]';
     return RECIPE_LINK.test(requestPath) ? '/recipes/[planId]/[recipeId]' : requestPath;
 }
 

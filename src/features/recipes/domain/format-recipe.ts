@@ -1,4 +1,4 @@
-import type { Recipe } from '../types';
+import type { PersonalRecipe, Recipe } from '../types';
 
 export const formatNumber = (value: number) => Number(value.toFixed(1)).toLocaleString();
 
@@ -17,4 +17,9 @@ export function describeTimeAndCalories({ cookingDetails, nutritionPerServing }:
 /** "Lunch · 25 min · 446 kcal". A recipe's own slot also names its cooking batch, as in "lunch_1". */
 export function describeMeal(recipe: Recipe, meal: string = recipe.meal_slot): string {
     return `${mealLabel(meal)} · ${describeTimeAndCalories(recipe)}`;
+}
+
+/** "Serves 2 · 1 ingredient" */
+export function describePersonalRecipe({ servings, ingredients }: PersonalRecipe): string {
+    return `Serves ${servings} · ${ingredients.length} ${ingredients.length === 1 ? 'ingredient' : 'ingredients'}`;
 }

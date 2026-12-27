@@ -41,6 +41,22 @@ export type HomeRecipes = {
     isUnfinishedPlanInReview?: true;
 };
 
+/** A recipe the user wrote. Its lines are the user's own words, so its nutrition and exact amounts are not known. */
+export type PersonalRecipe = {
+    id: string;
+    name: string;
+    servings: number;
+    ingredients: string[];
+    instructions: string[];
+};
+
+export function isPersonalRecipe(value: unknown): value is PersonalRecipe {
+    return isObject(value) && typeof value.id === 'string' && typeof value.name === 'string' && Number.isInteger(value.servings)
+        && isTextList(value.ingredients) && isTextList(value.instructions);
+}
+
+const isTextList = (value: unknown) => Array.isArray(value) && value.every(item => typeof item === 'string');
+
 export function isRecipe(value: unknown): value is Recipe {
     return isObject(value) && typeof value.recipe_id === 'string' && typeof value.name === 'string'
         && typeof value.meal_slot === 'string' && Number.isInteger(value.serving_size)

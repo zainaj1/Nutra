@@ -109,6 +109,10 @@ const groceriesWithStock = groceries.map(item => {
     const food = stock.find(({ name }) => name === item.name);
     return food ? { ...item, purchased: false, at_home: Math.min(food.quantity, item.quantity) } : item;
 });
+const personalRecipes = [
+    { id: 'own-1', name: 'Lemon couscous', servings: 2, ingredients: ['200 g couscous', '1 lemon', 'Salt to taste'], instructions: ['Boil 250 ml of water.', 'Pour it over the couscous and wait 5 minutes.', 'Stir in the lemon juice.'] },
+    { id: 'own-2', name: 'Weekend pancakes', servings: 4, ingredients: ['250 g flour'], instructions: ['Mix and fry.'] },
+];
 const previews = { servings: servingsPreview, substitute: swapPreview, trade: mealTradePreview };
 
 function respond(path, body) {
@@ -133,6 +137,7 @@ function respond(path, body) {
     if (path.endsWith('/changes/preview')) return json({ meals: [], days: [], ...previews[JSON.parse(body).kind] });
     if (path.endsWith('/replacement')) return json(recipes[1]);
     if (path.endsWith('/recipies')) return json(recipes);
+    if (path.endsWith('/api/recipes')) return json(scenario === 'no-plan' ? [] : personalRecipes);
     if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);
     if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: scenario === 'stock' ? groceriesWithStock : groceries });
     if (path.endsWith('/stock')) return json(scenario === 'stock' ? stock : []);

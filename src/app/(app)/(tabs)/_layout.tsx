@@ -10,7 +10,8 @@ const TAB_BAR_HEIGHT = 60;
 export default function Layout() {
     const insets = useSafeAreaInsets();
     return (
-        <Tabs screenOptions={{
+        // A page can open one in another tab, such as the plan from Recipes. Going back then returns to the tab it came from.
+        <Tabs backBehavior="history" screenOptions={{
             headerShown: false,
             tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border, height: TAB_BAR_HEIGHT + insets.bottom },
             tabBarLabel: TabLabel,

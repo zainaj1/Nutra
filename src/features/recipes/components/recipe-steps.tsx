@@ -4,7 +4,8 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import type { CookingSteps } from '../hooks/use-cooking-steps';
 import type { Recipe } from '../types';
 
-type RecipeStepsProps = { recipe: Recipe; cooking: CookingSteps };
+type RecipeWithSteps = Pick<Recipe, 'instructions' | 'ingridents' | 'substitutions' | 'original_servings'>;
+type RecipeStepsProps = { recipe: RecipeWithSteps; cooking: CookingSteps };
 
 /** The steps in order. Pressing one checks or unchecks it. */
 export function RecipeSteps({ recipe, cooking }: RecipeStepsProps) {
@@ -33,7 +34,7 @@ export function RecipeSteps({ recipe, cooking }: RecipeStepsProps) {
 }
 
 /** The steps are not rewritten after a swap, so say what to use instead. */
-function describeSwaps({ ingridents, substitutions = [] }: Recipe): string[] {
+function describeSwaps({ ingridents, substitutions = [] }: RecipeWithSteps): string[] {
     return substitutions.flatMap(({ position, original }) => {
         const substitute = ingridents[position];
         return substitute ? [`Use ${substitute.name} where the steps say ${original.name}. Times may differ, so check that it is cooked through.`] : [];

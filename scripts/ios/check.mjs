@@ -21,6 +21,8 @@ const SCREENS = [
     ['home-error', '/home', 'service-error'],
     ['recipe-details', '/recipes/plan-1/r2', 'plan'],
     ['recipes', '/recipes', 'plan'],
+    ['recipe-new', '/recipes/new', 'plan'],
+    ['recipe-personal', '/recipes/personal/own-1', 'plan'],
     ['groceries', '/plan', 'stock'],
     ['progress', '/progress', 'plan'],
     ['user-metrics', '/user-metrics', 'no-plan'],
