@@ -26,7 +26,7 @@ export function GenderButton({
                 className={
                     "w-full h-28 rounded-2xl items-center justify-center shadow-sm shadow-studio-border border px-2 " +
                     (selected
-                        ? "bg-studio-selected border-studio-primary"
+                        ? "bg-studio-soft border-studio-primary"
                         : "bg-studio-card border-studio-border")
                 }
                 style={{ elevation: 1 }}
@@ -43,7 +43,7 @@ export function GenderButton({
                     numberOfLines={2}
                     className={
                         "text-xs font-bold text-center " +
-                        (selected ? "text-studio-dark" : "text-studio-main")
+                        (selected ? "text-studio-primary" : "text-studio-main")
                     }
                 >
                     {label}

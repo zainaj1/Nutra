@@ -5,7 +5,7 @@ import { AuthButton } from './auth-button';
 import { AuthCard } from './auth-card';
 import { AuthTextField, FieldError } from './auth-text-field';
 
-const PLACEHOLDER_COLOR = colors.placeholder;
+const PLACEHOLDER_COLOR = colors.textMuted;
 
 export function SignUpFields({ form }: { form: SignUpForm }) {
     return (
@@ -28,9 +28,9 @@ export function SignUpFields({ form }: { form: SignUpForm }) {
                 placeholder="Create a password" placeholderTextColor={PLACEHOLDER_COLOR} secureTextEntry>
                 <FieldError error={form.errors.password} />
             </AuthTextField>
-            <Text className="text-xs text-gray-500 mb-4">Create a strong password</Text>
+            <Text className="text-xs text-studio-muted mb-4">Create a strong password</Text>
             <AuthButton label="Create Account" icon="person-add-outline" onPress={form.submit} disabled={!form.canSubmit} className="mb-1" />
-            <Text className="text-xs text-gray-500 py-4">
+            <Text className="text-xs text-studio-muted py-4">
                 By signing up, you agree to our Terms of Service and Privacy Policy.
             </Text>
         </AuthCard>

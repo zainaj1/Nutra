@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import { PageHeading } from '../components/design/setup-chrome';
+import { PageHeader } from '../components/design/page-header';
 import Plan from '../src/app/(app)/(tabs)/plan';
 
 const { renderToStaticMarkup } = jest.requireActual<{ renderToStaticMarkup(element: ReactElement): string }>('react-dom/server');
@@ -20,7 +20,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: any) => children }));
 
 it.each([
-    ['an empty optional heading', () => <PageHeading eyebrow="" title="Title" subtitle="Subtitle" />],
+    ['an empty optional subtitle', () => <PageHeader title="Title" subtitle="" />],
     ['the grocery tab with its empty generationId route parameter', () => <Plan />],
 ] as const)('does not render bare text for %s', (_label, component) => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});

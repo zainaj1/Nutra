@@ -1,3 +1,4 @@
+import colors from '@/constants/studio-colors.json';
 import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useEffect, useState, type PropsWithChildren } from 'react';
@@ -46,7 +47,7 @@ export default function GlassSurface({ children, style }: PropsWithChildren<{ st
 
 function GlassBackground({ nativeGlass, canBlur }: { nativeGlass: boolean; canBlur: boolean }) {
     if (nativeGlass) {
-        return <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="regular" colorScheme="light" tintColor="#edf5ef33" />;
+        return <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="regular" colorScheme="light" tintColor={`${colors.soft}33`} />;
     }
     if (canBlur) return <BlurView style={StyleSheet.absoluteFill} tint="light" intensity={48} />;
     return <View style={[StyleSheet.absoluteFill, styles.solid]} />;
@@ -54,5 +55,5 @@ function GlassBackground({ nativeGlass, canBlur }: { nativeGlass: boolean; canBl
 
 const styles = StyleSheet.create({
     surface: { borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', backgroundColor: 'rgba(255,255,255,0.45)' },
-    solid: { backgroundColor: '#f5f8f3' },
+    solid: { backgroundColor: colors.cream },
 });

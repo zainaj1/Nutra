@@ -29,12 +29,12 @@ export function GoogleSignInButton() {
     return (
         <TouchableOpacity
             onPress={() => { void signInWithGoogle(); }}
-            className="bg-white border-gray-300 rounded-xl py-4 px-4 mb-4 shadow-sm"
+            className="bg-white border-studio-inputBorder rounded-xl py-4 px-4 mb-4 shadow-sm"
             activeOpacity={0.8}
         >
             <View className="flex-row items-center justify-center">
                 <Ionicons name="logo-google" size={20} color="#EA4335" />
-                <Text className="text-lg ml-3 font-semibold text-gray-900"> Sign in with Google</Text>
+                <Text className="text-lg ml-3 font-semibold text-studio-main"> Sign in with Google</Text>
             </View>
         </TouchableOpacity>
     );

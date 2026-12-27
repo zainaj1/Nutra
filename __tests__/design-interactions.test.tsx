@@ -5,7 +5,7 @@ import { useAuth, useClerk, useUser } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import React from 'react';
 import SetupMeals from '../src/app/(app)/(tabs)/(setup)/setup-meals';
-import Settings from '../src/app/(app)/(tabs)/settings';
+import Settings from '../src/app/(app)/settings';
 
 jest.mock('../src/features/settings/api/restart-plan', () => ({ restartPlan: jest.fn() }));
 jest.mock('../src/features/settings/api/end-current-plan', () => ({ endCurrentPlan: jest.fn() }));
@@ -22,7 +22,7 @@ jest.mock('expo-router', () => ({
     },
     useRouter: () => ({ replace: mockReplace }),
     useLocalSearchParams: () => ({}),
-    useNavigation: () => ({ reset: mockReset }),
+    useNavigation: () => ({ reset: mockReset, getState: () => ({ key: 'stack' }) }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ children }: any) => children, SafeAreaView: ({ children }: any) => children }));
@@ -83,7 +83,7 @@ it('syncs recipes manually from Settings and reports an empty result', async () 
     jest.mocked(syncRecipes).mockResolvedValue({ recipes: [], planSetup: false, generationId: null });
     const screen = await render(<Settings />);
     await fireEvent.press(screen.getByRole('button', { name: 'Sync recipes' }));
-    await waitFor(() => expect(screen.getByText('No recipes found. Home now shows the setup page.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('No recipes found. Today now shows how to start a plan.')).toBeTruthy());
     expect(syncRecipes).toHaveBeenCalledWith('user-1', getToken);
 });
 
@@ -109,7 +109,7 @@ it('disables sync while pending and ignores completion after an account change',
     jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-2', getToken: jest.fn() } as never);
     await screen.rerender(<Settings />);
     await act(async () => { finish({ recipes: [], planSetup: false, generationId: null }); });
-    expect(screen.queryByText('No recipes found. Home now shows the setup page.')).toBeNull();
+    expect(screen.queryByText('No recipes found. Today now shows how to start a plan.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Sync recipes' }).props.accessibilityState.disabled).toBe(false);
 });
 
@@ -126,7 +126,7 @@ it('requires confirmation and allows cancelling without deleting a plan', async 
     expect(mockReset).not.toHaveBeenCalled();
 });
 
-it('waits for confirmed deletion then resets navigation to Home without old setup params', async () => {
+it('waits for confirmed deletion then resets navigation to Today without old setup params', async () => {
     let finish!: () => void;
     const getToken = jest.fn();
     jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken } as never);
@@ -140,7 +140,7 @@ it('waits for confirmed deletion then resets navigation to Home without old setu
     expect(restartPlan).toHaveBeenCalledTimes(1);
     expect(restartPlan).toHaveBeenCalledWith('user-1', getToken);
     await act(async () => { finish(); });
-    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'home' }] });
+    expect(mockReset).toHaveBeenCalledWith({ key: 'stack', index: 0, routes: [{ key: expect.any(String), name: '(tabs)' }] });
 });
 
 it('keeps confirmation open with a retryable error when restart fails', async () => {
@@ -189,7 +189,7 @@ it('blocks a sync and a restart while signing out', async () => {
     expect(isDisabled(screen, 'Restart plan')).toBe(true);
 });
 
-it('ends the plan only after confirmation, then returns to Home', async () => {
+it('ends the plan only after confirmation, then returns to Today', async () => {
     const getToken = jest.fn();
     let finish!: () => void;
     jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken } as never);
@@ -207,7 +207,7 @@ it('ends the plan only after confirmation, then returns to Home', async () => {
     for (const name of ['Sync recipes', 'Restart plan', 'Sign out']) expect(isDisabled(screen, name)).toBe(true);
     expect(mockReset).not.toHaveBeenCalled();
     await act(async () => { finish(); });
-    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'home' }] });
+    expect(mockReset).toHaveBeenCalledWith({ key: 'stack', index: 0, routes: [{ key: expect.any(String), name: '(tabs)' }] });
     expect(restartPlan).not.toHaveBeenCalled();
 });
 

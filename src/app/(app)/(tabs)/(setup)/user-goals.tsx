@@ -38,7 +38,7 @@ export default function UserGoals() {
             <View className="flex-row items-center justify-between gap-2 mb-6">
                 <EditBox title="Current Weight" value={form.weight} setValue={form.setWeight} specialCharacters="lb" className="flex-1 min-w-0" />
                 <View className="rounded-full bg-studio-soft p-2">
-                    <Ionicons name="arrow-forward-outline" size={24} color={colors.textOlive} />
+                    <Ionicons name="arrow-forward-outline" size={24} color={colors.primary} />
                 </View>
                 <EditBox title="Goal Weight" value={form.goalWeight} setValue={form.setGoalWeight} specialCharacters="lb" className="flex-1 min-w-0" />
             </View>

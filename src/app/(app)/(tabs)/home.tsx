@@ -1,4 +1,4 @@
-import { HomeHeader, HomeRecipesView, RecipeDetails, useHomeRecipes, useStartPlan } from '@/src/features/recipes';
+import { HomeHeader, HomeRecipesView, useHomeRecipes, useStartPlan } from '@/src/features/recipes';
 import { buildTargetsParams } from '@/src/features/setup';
 import { useAuth, useUser } from '@clerk/expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -15,18 +15,18 @@ export default function Home() {
 function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
     const { user } = useUser();
     const router = useRouter();
-    const { state, retry, selectedRecipe, openRecipe, closeRecipe } = useHomeRecipes(requestedPlanId);
+    const { state, retry } = useHomeRecipes(requestedPlanId);
     const { startPlan, startError } = useStartPlan();
 
     return (
         <SafeAreaProvider>
             <SafeAreaView className="flex-1 bg-studio-cream">
                 <ScrollView className="flex-1" contentContainerClassName="px-5 pt-2 pb-4" showsVerticalScrollIndicator={false}>
-                    <HomeHeader firstName={user?.firstName} />
-                    {startError && <Text accessibilityRole="alert" className="text-red-800 mb-4">{startError}</Text>}
+                    <HomeHeader firstName={user?.firstName} isWelcome={state.kind === 'ready' && !state.result.planSetup} />
+                    {startError && <Text accessibilityRole="alert" className="text-studio-error mb-4">{startError}</Text>}
                     <HomeRecipesView
                         state={state}
-                        onOpenRecipe={openRecipe}
+                        onOpenRecipe={(planId, recipeId) => router.push({ pathname: '/(app)/recipes/[planId]/[recipeId]', params: { planId, recipeId } })}
                         onSetUp={() => startPlan(() => router.replace('/(app)/(tabs)/(setup)/user-metrics'))}
                         onPlanWeek={withoutTargets => startPlan(() => router.push({
                             pathname: '/(app)/(tabs)/(setup)/food-preferences', params: buildTargetsParams(withoutTargets),
@@ -36,7 +36,6 @@ function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
                         onViewGroceries={planId => router.push({ pathname: '/(app)/(tabs)/plan', params: { generationId: planId } })}
                     />
                 </ScrollView>
-                {selectedRecipe && <RecipeDetails recipe={selectedRecipe} onClose={closeRecipe} />}
             </SafeAreaView>
         </SafeAreaProvider>
     );

@@ -1,5 +1,6 @@
 import type { GetToken } from '@/src/lib/authenticated-fetch';
 import type { HomeRecipes } from '../types';
+import { forgetRecipes } from './recipe-cache';
 import { loadHomeRecipes } from './recipes-api';
 
 type Listener = (snapshot: HomeRecipes) => void;
@@ -32,6 +33,7 @@ export function subscribeToRecipeSync(userId: string, listener: Listener): () =>
 export function clearRecipeCards(userId: string): void {
     revisions.set(userId, (revisions.get(userId) ?? 0) + 1);
     pending.delete(userId);
+    forgetRecipes(userId);
     publish(userId, { recipes: [], planSetup: false, generationId: null });
 }
 

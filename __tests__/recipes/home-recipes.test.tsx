@@ -70,6 +70,12 @@ it('loads recipes for the active backend plan when Home has no generationId', as
     expect(authenticatedFetch).toHaveBeenNthCalledWith(1, getToken, expect.stringMatching(/\/plan_generations\/active_plan_generation$/), { signal: undefined });
     expect(authenticatedFetch).toHaveBeenNthCalledWith(2, getToken, expect.stringMatching(/\/plan_generations\/generation%2F1\/recipies$/));
 
+    expect(screen.getByText('Today')).toBeTruthy();
+    expect(screen.getByText('Lunch · 30 min')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: `View recipe: ${recipe.name}` }));
+    expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/(app)/recipes/[planId]/[recipeId]', params: { planId: 'generation/1', recipeId: 'recipe-1' },
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'View groceries' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/plan', params: { generationId: 'generation/1' } });
 });

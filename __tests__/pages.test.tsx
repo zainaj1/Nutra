@@ -12,7 +12,7 @@ import UserGoals from '../src/app/(app)/(tabs)/(setup)/user-goals';
 import UserMetrics from '../src/app/(app)/(tabs)/(setup)/user-metrics';
 import Home from '../src/app/(app)/(tabs)/home';
 import Plan from '../src/app/(app)/(tabs)/plan';
-import Settings from '../src/app/(app)/(tabs)/settings';
+import Settings from '../src/app/(app)/settings';
 import { GoogleSignInButton } from '../src/features/auth/components/google-sign-in-button';
 import { authenticatedFetch } from '../src/lib/authenticated-fetch';
 

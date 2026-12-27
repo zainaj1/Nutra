@@ -14,7 +14,7 @@ export function SignUpVerification({ form }: { form: SignUpForm }) {
                 <TextInput
                     value={form.code}
                     placeholder=" Enter your verification code"
-                    placeholderTextColor={colors.placeholder}
+                    placeholderTextColor={colors.textMuted}
                     onChangeText={form.setCode}
                     keyboardType="numeric"
                 />

@@ -1,14 +1,13 @@
 import { ErrorNotice } from '@/components/error-notice';
 import type { HomeRecipesState } from '../hooks/use-home-recipes';
-import type { Recipe } from '../types';
+import { MealPlan } from './meal-plan';
 import { NoPlan, type NoPlanProps } from './no-plan';
-import { RecipeList } from './recipe-list';
 import { RecipesLoading } from './recipes-loading';
 import { UnfinishedPlanCard } from './unfinished-plan-card';
 
 type HomeRecipesViewProps = NoPlanProps & {
     state: HomeRecipesState;
-    onOpenRecipe: (recipe: Recipe) => void;
+    onOpenRecipe: (planId: string, recipeId: string) => void;
     onContinuePlan: (planId: string) => void;
     onRetry: () => void;
     onViewGroceries: (planId: string) => void;
@@ -24,12 +23,9 @@ export function HomeRecipesView({
     }
     const { planSetup, recipes, generationId, unfinishedPlanId } = state.result;
     if (unfinishedPlanId) return <UnfinishedPlanCard onContinue={() => onContinuePlan(unfinishedPlanId)} onStartNew={onSetUp} />;
-    if (!planSetup || recipes.length === 0) return <NoPlan onSetUp={onSetUp} onPlanWeek={onPlanWeek} />;
+    if (!planSetup || !generationId || recipes.length === 0) return <NoPlan onSetUp={onSetUp} onPlanWeek={onPlanWeek} />;
     return (
-        <RecipeList
-            recipes={recipes}
-            onOpenRecipe={onOpenRecipe}
-            onViewGroceries={generationId ? () => onViewGroceries(generationId) : undefined}
-        />
+        <MealPlan recipes={recipes} onOpenRecipe={recipeId => onOpenRecipe(generationId, recipeId)}
+            onViewGroceries={() => onViewGroceries(generationId)} />
     );
 }

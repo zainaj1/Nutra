@@ -17,7 +17,7 @@ export default function SignIn() {
                     <AuthButton label="Sign In" icon="log-in-outline" onPress={form.submit} />
                     <OrDivider />
                     <GoogleSignInButton />
-                    <Text className=" text-sm text-gray-500 text-center mt-4">
+                    <Text className=" text-sm text-studio-muted text-center mt-4">
                         Don&apos;t have an account?{' '}
                         <Link href="/sign-up">
                             <Text className="text-studio-primary font-semibold pb-6">Sign up</Text>
@@ -33,9 +33,9 @@ export default function SignIn() {
 function OrDivider() {
     return (
         <View className="flex-row items-center my-4">
-            <View className="flex-1 h-px bg-gray-200" />
-            <Text className="px-4 text-gray-500 text-sm">or</Text>
-            <View className="flex-1 h-px bg-gray-200" />
+            <View className="flex-1 h-px bg-studio-border" />
+            <Text className="px-4 text-studio-muted text-sm">or</Text>
+            <View className="flex-1 h-px bg-studio-border" />
         </View>
     );
 }

@@ -19,8 +19,8 @@ export function useRecipeSyncAction(runningActionRef: RunningActionRef) {
         try {
             const { recipes } = await syncRecipes(userId, getToken);
             if (isActiveRef.current) setSyncMessage(recipes.length
-                ? 'Recipes synced. Your Home cards are up to date.'
-                : 'No recipes found. Home now shows the setup page.');
+                ? 'Recipes synced. Today and Recipes are up to date.'
+                : 'No recipes found. Today now shows how to start a plan.');
         } catch {
             if (isActiveRef.current) setSyncError('Could not sync recipes. Your current cards have been kept. Please try again.');
         } finally {

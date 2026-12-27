@@ -13,17 +13,17 @@ export function SignInVerification() {
     const {
         code, setCode, codeError, isFetching, sendStatus, secondsUntilResend, canResend, sendNewCode, verify, startOver,
     } = useSignInCode();
-    const messageColor = sendStatus === 'failed' ? 'text-red-600' : 'text-studio-muted';
+    const messageColor = sendStatus === 'failed' ? 'text-studio-error' : 'text-studio-muted';
 
     return (
         <>
             <Text className="text-2xl font-bold py-3 px-6">Verify your account</Text>
             <Text accessibilityLiveRegion="polite" className={'text-sm mb-4 px-6 ' + messageColor}>{SEND_MESSAGES[sendStatus]}</Text>
             <TextInput
-                className="border border-gray-300 rounded-lg p-3 text-base bg-white mb-2"
+                className="border border-studio-inputBorder rounded-lg p-3 text-base bg-white mb-2"
                 value={code}
                 placeholder="Enter your verification code"
-                placeholderTextColor={colors.placeholder}
+                placeholderTextColor={colors.textMuted}
                 onChangeText={setCode}
                 keyboardType="numeric"
             />

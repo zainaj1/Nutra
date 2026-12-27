@@ -1,4 +1,5 @@
-import { PageHeading } from '@/components/design/setup-chrome';
+import { PageHeader } from '@/components/design/page-header';
+import { SettingsButton } from '@/components/settings-button';
 import colors from '@/constants/studio-colors.json';
 import { GroceriesLoading, GroceriesUnavailable, GroceryList, NoPlanCard, useGroceries } from '@/src/features/pantry';
 import { firstParam } from '@/src/lib/route-params';
@@ -37,7 +38,7 @@ function PlanGroceries({ planId }: { planId?: string }) {
 
     return (
         <SafeAreaView className="flex-1 bg-studio-cream">
-            <ScrollView contentContainerClassName="px-5 py-6 w-full max-w-3xl self-center">
+            <ScrollView contentContainerClassName="px-5 pt-2 pb-6 w-full max-w-3xl self-center">
                 {Boolean(activePlanId) && (
                     <TouchableOpacity
                         accessibilityRole="button"
@@ -47,7 +48,7 @@ function PlanGroceries({ planId }: { planId?: string }) {
                         <Text className="font-semibold text-studio-primary">Back to plan</Text>
                     </TouchableOpacity>
                 )}
-                <PageHeading eyebrow="Groceries" title="Groceries for your plan" subtitle="Everything you need for your selected recipes." />
+                <PageHeader title="Groceries" subtitle="Everything you need for your selected recipes." action={<SettingsButton />} />
                 {renderGroceries()}
             </ScrollView>
         </SafeAreaView>

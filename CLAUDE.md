@@ -24,15 +24,17 @@ Copy `src/features/pantry/` for a simple feature and `src/features/plan/` for a 
 | setup: body metrics, goals, targets | `(tabs)/(setup)/user-*.tsx`, `setup-meals.tsx` | `src/features/setup/` |
 | preferences: allergies, diets, exclusions, likes | `(tabs)/(setup)/food-preferences.tsx` | `src/features/preferences/` |
 | plan: create a plan, accept or skip recipes | `(tabs)/(setup)/select-meals.tsx` | `src/features/plan/` |
-| recipes: Home and recipe details | `(tabs)/home.tsx` | `src/features/recipes/` |
+| recipes: Today, Recipes and recipe details | `(tabs)/home.tsx`, `(tabs)/recipes.tsx`, `recipes/[planId]/[recipeId].tsx` | `src/features/recipes/` |
 | pantry: groceries | `(tabs)/plan.tsx`; `pantry.tsx` redirects to it | `src/features/pantry/` |
-| settings: sync, restart, sign out | `(tabs)/settings.tsx` | `src/features/settings/` |
+| settings: sync, end or restart a plan, sign out | `settings.tsx` | `src/features/settings/` |
 
 Each feature exports its public parts from `index.ts`: read that first. Shared UI is in `components/`, shared services
 in `src/lib/`.
 
 ## Good to know
 
+- Recipe details and Settings open above the tabs, so going back finds the previous page as the user left it.
+- `navigation.reset` needs the complete state (`...navigation.getState()`); Expo Router ignores a partial one.
 - API fields `recipies` and `ingridents` are misspelled in the backend contract. Keep them.
 - Refs, `active` flags and shared promises around requests prevent duplicate plans. Do not simplify them away.
 - `docs/known-issues.md` lists known bugs. Do not fix one as part of another task.

@@ -21,7 +21,7 @@ export function FoodListField({ label, hint, placeholder, value, onChange }: Foo
                 placeholderTextColor={colors.textMuted}
                 value={value}
             />
-            {error && <Text accessibilityRole="alert" className="text-red-800 text-xs mt-2">{error}</Text>}
+            {error && <Text accessibilityRole="alert" className="text-studio-error text-xs mt-2">{error}</Text>}
         </View>
     );
 }

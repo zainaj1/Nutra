@@ -26,5 +26,5 @@ export function AuthTextField({ label, icon, className, children, ...inputProps 
 }
 
 export function FieldError({ error }: { error?: { message: string } | null }) {
-    return error ? <Text className="text-red-600 text-xs -mt-2">{error.message}</Text> : null;
+    return error ? <Text className="text-studio-error text-xs -mt-2">{error.message}</Text> : null;
 }

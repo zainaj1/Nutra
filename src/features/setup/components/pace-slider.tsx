@@ -100,7 +100,7 @@ export function PaceSlider({
                             key={tick}
                             className={
                                 "w-px rounded-full " +
-                                (tick <= value ? "bg-studio-gray" : "bg-studio-border") +
+                                (tick <= value ? "bg-studio-inputBorder" : "bg-studio-border") +
                                 (majorTicks.includes(tick) ? " h-3" : " h-1.5")
                             }
                         />
@@ -113,7 +113,7 @@ export function PaceSlider({
                             key={tick}
                             className={
                                 "w-2 h-2 rounded-full " +
-                                (tick <= value ? "bg-studio-primary" : "bg-studio-gray")
+                                (tick <= value ? "bg-studio-primary" : "bg-studio-inputBorder")
                             }
                         />
                     ))}
@@ -136,7 +136,7 @@ export function PaceSlider({
                             <Text
                                 className={
                                     "text-xs font-medium text-center " +
-                                    (tick === value ? "text-studio-dark" : "text-studio-muted")
+                                    (tick === value ? "text-studio-primary" : "text-studio-muted")
                                 }
                             >
                                 {tick.toFixed(1)}

@@ -61,7 +61,7 @@ it('shows a setup entry point when the Plan tab has no active plan', async () =>
     const screen = await render(<Pantry />);
     await waitFor(() => expect(screen.getByText('No meal plan yet')).toBeTruthy());
     expect(authenticatedFetch).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Go to Home' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Go to Today' }));
     expect(mockPush).toHaveBeenCalledWith('/(app)/(tabs)/home');
 });
 
@@ -80,7 +80,7 @@ it('loads a new active plan when returning to the Plan tab', async () => {
 it('loads directly from the route, preserves duplicate rows and quantities, and returns to the same plan', async () => {
     const screen = await render(<Pantry />);
     await waitFor(() => expect(screen.getByText('Chicken breast')).toBeTruthy());
-    expect(screen.getByRole('header', { name: 'Groceries for your plan' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Groceries' })).toBeTruthy();
     expect(screen.getAllByText('Oil')).toHaveLength(3);
     for (const value of ['750 g', '12 eggs', 'Recipe total: 12 count', '100.5 ml', '1e-9 pinch', '2 ml']) expect(screen.getByText(value)).toBeTruthy();
     expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringContaining('/api/pantry_items?generation_id=plan%2F1'), expect.any(Object));

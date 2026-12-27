@@ -55,7 +55,7 @@ in `eslint.config.js`. Bugs we know about are in [known issues](docs/known-issue
 Creation sends an `Idempotency-Key` header; the JSON requirements body is unchanged.
 The app writes the key and requirements to a user/backend-specific file before
 sending a POST, then reuses that intent after retries, remounts, and app restarts.
-A storage failure stops the request. “Create My Plan” on Home starts a new intent.
+A storage failure stops the request. “Create My Plan” on Today starts a new intent.
 Changing requirements within an existing intent requires starting a new plan;
 HTTP 409 conflicts do not silently generate a replacement key.
 
@@ -63,25 +63,25 @@ Keys are local to each device. Multiple devices must receive the same intent key
 through a separate sharing/sync mechanism to refer to the same creation. Locally
 generated keys on different devices represent different intents.
 
-## Home recipes
+## Today and Recipes
 
-Home asks the backend for the signed-in user's plan: `GET /api/plan_generations/active_plan_generation`, then
+Today asks the backend for the signed-in user's plan: `GET /api/plan_generations/active_plan_generation`, then
 `GET /api/plan_generations/{generation_id}/recipies`. A `generationId` URL parameter skips the first request and
-loads that plan. Home does not read `user-plan.json`; setup writes that file for a later feature.
+loads that plan. Today does not read `user-plan.json`; setup writes that file for a later feature.
 
-Home shows the "Create My Plan" screen when there is no active plan, the plan no longer exists, or it has no
+Today shows the "Create My Plan" screen when there is no active plan, the plan no longer exists, or it has no
 recipes. Any other failure shows an error message.
 
 Recipes load once per page mount. Re-renders, opening recipe details and switching tabs do not fetch again, and
-there is no polling or automatic retry. Home updates without remounting when the user presses **Sync recipes** or
-**Restart plan** in Settings. Opening Home with a different `generationId`, as **Confirm plan** does, loads afresh.
+there is no polling or automatic retry. Today updates without remounting when the user presses **Sync recipes** or
+**Restart plan** in Settings. Opening Today with a different `generationId`, as **Confirm plan** does, loads afresh.
 
 ## Pantry
 
 Groceries live in the bottom navigation's **Groceries** tab. Opening the tab directly
-loads the current saved plan; no saved plan shows a link to Home to get started.
+loads the current saved plan; no saved plan shows a link to Today to get started.
 Recipe selection shows **Confirm plan** only after all recipes are accepted,
-returning to Home. Home offers **View groceries**, which opens Groceries.
+returning to Today. Today offers **View groceries**, which opens Groceries.
 The protected route `/plan?generationId=<plan-id>` uses the existing query-parameter convention and
 exports as a static page, allowing direct navigation and refresh for arbitrary
 plan IDs without generating individual pages at build time. Older `/pantry` links

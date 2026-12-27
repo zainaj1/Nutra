@@ -23,6 +23,10 @@ const SHOTS = [
     ['home-unfinished-plan', '/home', 'unfinished-plan'],
     ['home-error', '/home', 'service-error'],
     ['recipe-details', '/home', 'plan', 'Chicken rice bowl'],
+    ['recipe-steps', '/recipes/plan-1/r2', 'plan', 'Steps'],
+    ['recipe-missing', '/recipes/plan-1/gone', 'plan'],
+    ['recipes', '/recipes', 'plan'],
+    ['recipes-no-plan', '/recipes', 'no-plan'],
     ['groceries', '/plan', 'plan'],
     ['groceries-no-plan', '/plan', 'no-plan'],
     ['groceries-error', '/plan', 'service-error'],
@@ -81,10 +85,16 @@ function buildSite() {
 }
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const RECIPE_LINK = /^\/recipes\/[^/]+\/[^/]+$/;
+/** The exported page for a path. A static export has one file for all recipes. */
+function pageFor(requestPath) {
+    if (requestPath === '/') return '/index';
+    return RECIPE_LINK.test(requestPath) ? '/recipes/[planId]/[recipeId]' : requestPath;
+}
+
 async function serveSite() {
     const server = createServer((request, response) => {
-        const requestPath = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-        const pathname = requestPath === '/' ? '/index' : requestPath;
+        const pathname = pageFor(decodeURIComponent(new URL(request.url, 'http://localhost').pathname));
         const file = path.join(siteDir, path.extname(pathname) ? pathname : `${pathname}.html`);
         if (!file.startsWith(siteDir) || !existsSync(file)) return response.writeHead(404).end();
         response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));

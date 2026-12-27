@@ -17,7 +17,7 @@ export function CandidatePreview({ recipe }: { recipe: Candidate }) {
         <View style={styles.content}>
             <Text accessibilityRole="header" style={styles.title}>{recipe.name}</Text>
             {recipe.over === true && <View style={styles.macroNote} accessibilityLiveRegion="polite">
-                <Ionicons name="information-circle-outline" size={18} color={colors.dark} />
+                <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
                 <Text style={styles.macroNoteText}>Above planned macros</Text>
             </View>}
             <View style={styles.chips}>
@@ -26,10 +26,10 @@ export function CandidatePreview({ recipe }: { recipe: Candidate }) {
             </View>
             <View style={styles.macros}>
                 {[
-                    { label: 'Calories', value: nutrition.calories == null ? '—' : Math.round(nutrition.calories), icon: 'flame-outline', color: colors.orange },
+                    { label: 'Calories', value: nutrition.calories == null ? '—' : Math.round(nutrition.calories), icon: 'flame-outline', color: colors.primary },
                     { label: 'Protein', value: `${Math.round(nutrition.protein)}g`, icon: 'fish-outline', color: colors.primary },
-                    { label: 'Carbs', value: `${Math.round(nutrition.carbohydrates)}g`, icon: 'leaf-outline', color: colors.leaf },
-                    { label: 'Fat', value: `${Math.round(nutrition.fat)}g`, icon: 'water-outline', color: '#b77a09' },
+                    { label: 'Carbs', value: `${Math.round(nutrition.carbohydrates)}g`, icon: 'leaf-outline', color: colors.primary },
+                    { label: 'Fat', value: `${Math.round(nutrition.fat)}g`, icon: 'water-outline', color: colors.primary },
                 ].map(item => <View key={item.label} style={styles.macro}><Ionicons name={item.icon as 'flame-outline'} size={20} color={item.color} /><Text style={[styles.value, { color: item.color }]}>{item.value}</Text><Text style={styles.label}>{item.label}</Text></View>)}
             </View>
             <Text style={styles.caption}>Nutrition per serving</Text>
@@ -43,11 +43,11 @@ const styles = StyleSheet.create({
     image: { width: '100%', height: '100%' },
     illustration: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     tag: { position: 'absolute', bottom: 12, left: 16 },
-    tagText: { textTransform: 'uppercase', letterSpacing: 0.8, fontSize: 10, fontWeight: '700', color: colors.dark },
+    tagText: { textTransform: 'uppercase', letterSpacing: 0.8, fontSize: 10, fontWeight: '700', color: colors.primary },
     content: { padding: 20 },
     title: { fontSize: 24, fontWeight: '800', color: colors.textMain, lineHeight: 30, letterSpacing: -0.5 },
     macroNote: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.soft, borderRadius: 10, padding: 10, marginTop: 12 },
-    macroNoteText: { color: colors.dark, fontSize: 12, flexShrink: 1 },
+    macroNoteText: { color: colors.primary, fontSize: 12, flexShrink: 1 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14, marginBottom: 22 },
     chip: { flexDirection: 'row', gap: 5, backgroundColor: colors.cream, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7, alignItems: 'center' },
     chipText: { fontSize: 12, color: colors.textMuted },

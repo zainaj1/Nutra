@@ -1,14 +1,16 @@
-import { Text, View } from 'react-native';
+import { PageHeader } from '@/components/design/page-header';
+import { SettingsButton } from '@/components/settings-button';
 import { formatGreeting } from '../domain/greeting';
 
-export function HomeHeader({ firstName }: { firstName?: string | null }) {
+type HomeHeaderProps = { firstName?: string | null; /** Greet the user instead of naming the page. */ isWelcome: boolean };
+
+export function HomeHeader({ firstName, isWelcome }: HomeHeaderProps) {
     const now = new Date();
     return (
-        <View className="gap-1 pb-6">
-            <Text className="text-base text-studio-muted">
-                {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-            </Text>
-            <Text accessibilityRole="header" className="text-3xl font-bold text-studio-main">{formatGreeting(now, firstName)}</Text>
-        </View>
+        <PageHeader
+            title={isWelcome ? formatGreeting(now, firstName) : 'Today'}
+            subtitle={now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            action={<SettingsButton />}
+        />
     );
 }

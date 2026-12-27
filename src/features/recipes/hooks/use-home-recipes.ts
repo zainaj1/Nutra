@@ -2,7 +2,8 @@ import { useAuth } from '@clerk/expo';
 import { useEffect, useRef, useState } from 'react';
 import { getLatestRecipeSync, subscribeToRecipeSync } from '../api/recipe-sync';
 import { loadHomeRecipes } from '../api/recipes-api';
-import type { HomeRecipes, Recipe } from '../types';
+import { rememberRecipes } from '../api/recipe-cache';
+import type { HomeRecipes } from '../types';
 
 export type HomeRecipesState =
     | { kind: 'loading' }
@@ -10,13 +11,12 @@ export type HomeRecipesState =
     | { kind: 'ready'; result: HomeRecipes };
 
 /**
- * Load Home's recipes once per mount, then follow manual syncs and plan restarts.
+ * Load a plan's recipes once per mount, then follow manual syncs and plan restarts.
  * Remount with a `key` when the user or plan changes.
  */
 export function useHomeRecipes(requestedPlanId?: string) {
     const { getToken, userId, isLoaded, isSignedIn } = useAuth();
     const [state, setState] = useState<HomeRecipesState>({ kind: 'loading' });
-    const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
     const seenSync = useRef(userId ? getLatestRecipeSync(userId) : undefined);
     const syncedResult = useRef<HomeRecipes | null>(null);
     const initialLoad = useRef<Promise<HomeRecipes> | null>(null);
@@ -29,9 +29,8 @@ export function useHomeRecipes(requestedPlanId?: string) {
         let active = true;
         const apply = (result: HomeRecipes) => {
             if (!active) return;
+            rememberRecipes(userId, result);
             setState({ kind: 'ready', result });
-            // The open recipe may no longer be in the plan.
-            setSelectedRecipe(null);
         };
         const receiveSync = (result: HomeRecipes) => {
             seenSync.current = result;
@@ -67,5 +66,5 @@ export function useHomeRecipes(requestedPlanId?: string) {
         setAttempt(value => value + 1);
     }
 
-    return { state, retry, selectedRecipe, openRecipe: setSelectedRecipe, closeRecipe: () => setSelectedRecipe(null) };
+    return { state, retry };
 }

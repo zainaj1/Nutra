@@ -22,7 +22,7 @@ export function CandidateActions({ onAccept, onSkip }: { onAccept: () => void; o
                 onPress={onSkip}
                 className="bg-white border border-studio-border w-20 h-20 rounded-full items-center justify-center shadow-sm"
             >
-                <Ionicons name="close" size={28} color={colors.orange} />
+                <Ionicons name="close" size={28} color={colors.primary} />
                 <Text className="text-studio-muted text-xs font-semibold">Skip</Text>
             </TouchableOpacity>
         </View>

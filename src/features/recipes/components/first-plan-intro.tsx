@@ -15,17 +15,17 @@ const PLAN_BENEFITS: ComponentProps<typeof InfoTip>[] = [
 export function FirstPlanIntro({ onStart }: { onStart: () => void }) {
     return (
         <>
-            <View className="rounded-3xl bg-studio-primary overflow-hidden mb-6">
+            <View className="rounded-hero bg-studio-primary overflow-hidden mb-6">
                 {/* Decorative, so screen readers skip it. */}
                 <Image source={require('@/assets/images/meal-chicken.jpg')} accessible={false} style={styles.photo} resizeMode="cover" />
                 <View className="p-5 items-start">
-                    <Text className="text-xs uppercase tracking-widest font-bold text-white mb-2">Welcome to Nutra</Text>
+                    <Text className="text-xs uppercase tracking-widest font-bold text-studio-protein mb-2">Welcome to Nutra</Text>
                     <Text accessibilityRole="header" className="text-2xl font-bold text-white mb-2">Let’s plan your first week.</Text>
                     <Text className="text-base leading-6 text-white mb-5">
                         Tell us about your goals and the foods you love. We’ll put together your meals and grocery list.
                     </Text>
                     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create my plan" onPress={onStart}
-                        className="flex-row items-center gap-2 rounded-2xl bg-white px-5 py-4">
+                        className="flex-row items-center gap-2 rounded-button bg-studio-protein px-5 py-4">
                         <Text className="font-bold text-studio-primary">Create my plan</Text>
                         <Ionicons name="arrow-forward" size={18} color={colors.primary} />
                     </TouchableOpacity>

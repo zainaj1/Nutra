@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T5 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T6 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`.
 
 ## Summary
@@ -24,7 +24,7 @@ Highest-impact gaps, in order:
 5. **A plan has no dates.** The app sends only the number of cooking days. Today, logging, progress and meal swaps all depend on dates.
 6. **There is no password recovery.**
 
-Next task: T6, or any other task whose dependencies are done.
+Next task: T7, or any other task whose dependencies are done.
 
 ## Scope and method
 
@@ -214,6 +214,8 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** None. Keep the `/plan`, `/pantry` and `/select-meals` links working.
 - **Acceptance:** Settings opened from a recipe returns to that recipe and scroll position. Each tab keeps its own stack.
 - **Tests:** Navigation tests, a new screenshot baseline, and existing screen tests unchanged in behaviour.
+- **Built:** Recipe details already has the Ingredients and Steps views that T12 describes; T12 still saves checked steps. Today lists the plan's meals
+  until T7 adds dates. Scroll position still needs a check on a device.
 
 ### T7 · Dated week (P1)
 

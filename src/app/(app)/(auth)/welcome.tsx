@@ -20,7 +20,7 @@ export default function Welcome() {
                         </TouchableOpacity>
                     </Link>
                     <Link href="/sign-in" asChild>
-                        <TouchableOpacity accessibilityRole="button" className="items-center rounded-2xl bg-studio-selected px-6 py-4">
+                        <TouchableOpacity accessibilityRole="button" className="items-center rounded-2xl bg-studio-soft px-6 py-4">
                             <Text className="font-semibold text-base text-studio-primary">Log in</Text>
                         </TouchableOpacity>
                     </Link>

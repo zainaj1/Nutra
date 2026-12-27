@@ -1,4 +1,19 @@
+import type { Recipe } from '../types';
+
 export const formatNumber = (value: number) => Number(value.toFixed(1)).toLocaleString();
 
 /** Turn a backend meal slot such as "late_night-snack" into words. */
-export const mealLabel = (slot: string) => slot.replace(/[_-]/g, ' ');
+export function mealLabel(slot: string): string {
+    const words = slot.replace(/[_-]/g, ' ');
+    return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+export function describeTimeAndCalories({ cookingDetails, nutritionPerServing }: Recipe): string {
+    const { calories } = nutritionPerServing;
+    return calories == null ? cookingDetails.cookTime : `${cookingDetails.cookTime} · ${Math.round(calories)} kcal`;
+}
+
+/** "Lunch · 25 min · 446 kcal" */
+export function describeMeal(recipe: Recipe): string {
+    return `${mealLabel(recipe.meal_slot)} · ${describeTimeAndCalories(recipe)}`;
+}

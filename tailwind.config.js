@@ -11,6 +11,18 @@ module.exports = {
             colors: {
                 studio: { ...studio, main: studio.textMain, muted: studio.textMuted },
             },
+            // Named for their use, as in the v3 design tokens.
+            borderRadius: { control: "14px", button: "17px", group: "22px", hero: "24px", sheet: "30px" },
+            fontSize: {
+                "large-title": ["34px", "38px"],
+                "recipe-title": ["29px", "34px"],
+                section: ["22px", "27px"],
+                headline: ["18px", "23px"],
+                body: ["17px", "24px"],
+                label: ["16px", "21px"],
+                supporting: ["15px", "21px"],
+                caption: ["13px", "18px"],
+            },
         },
     },
     plugins: [],

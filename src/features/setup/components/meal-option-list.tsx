@@ -31,7 +31,7 @@ function MealOption({ meal, selected, onPress }: MealOptionProps) {
                 <Text className="capitalize text-base font-bold text-studio-main">{meal.name}</Text>
                 <Text className="text-xs text-studio-muted mt-1">{meal.description}</Text>
             </View>
-            <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={23} color={selected ? colors.primary : '#cdd4cc'} />
+            <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={23} color={selected ? colors.primary : colors.inputBorder} />
         </TouchableOpacity>
     );
 }
