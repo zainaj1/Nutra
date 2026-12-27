@@ -74,6 +74,15 @@ function respond(path) {
     if (path.endsWith('/next_plan_generation')) {
         return json(scenario === 'next-plan' ? { ...plan, generation_id: 'plan-2', requirements: { cooking_dates: ['2026-01-12'] } } : null);
     }
+    if (path.endsWith('/changes/preview')) {
+        return json({
+            revision: 'rev-1', recipes: [{ recipe_id: 'r2', servings_after: 3, servings_needed: 2 }],
+            groceries: [
+                { id: 'chicken', name: 'Chicken breast', unit: 'g', before: 600, after: 750, needs_more: true },
+                { id: 'rice', name: 'Brown rice', unit: 'g', before: 450, after: 525, needs_more: false },
+            ],
+        });
+    }
     if (path.endsWith('/replacement')) return json(recipes[1]);
     if (path.endsWith('/recipies')) return json(recipes);
     if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);

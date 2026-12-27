@@ -1,6 +1,7 @@
 import { useAuth } from '@clerk/expo';
 import { useEffect, useRef, useState } from 'react';
-import { getRememberedPlan, rememberRecipes } from '../api/recipe-cache';
+import { getRememberedPlan, rememberRecipes, withChangedRecipes } from '../api/recipe-cache';
+import { publishChangedRecipes } from '../api/recipe-sync';
 import { loadPlanRecipes } from '../api/recipes-api';
 import type { HomeRecipes, MealOccurrence, Recipe } from '../types';
 
@@ -39,8 +40,24 @@ export function useRecipe(planId: string, recipeId: string) {
         return () => { active = false; };
     }, [userId, planId, recipeId, isLoading]);
 
+    /** Show recipes that the server has just changed. */
+    function showChanged(changed: Recipe[]) {
+        setState(shown => shown.kind === 'ready' ? {
+            ...shown,
+            recipe: withChangedRecipes([shown.recipe], changed)[0],
+            otherRecipes: withChangedRecipes(shown.otherRecipes, changed),
+        } : shown);
+        if (userId) publishChangedRecipes(userId, tokenRef.current, planId, changed);
+    }
+
+    /** Load the plan again while this recipe stays on screen. */
+    async function refresh() {
+        const plan = await loadPlanRecipes(tokenRef.current, planId).catch(() => null);
+        if (plan) showChanged(plan.recipes);
+    }
+
     // Returning to "loading" starts a new request.
-    return { state, retry: () => setState({ kind: 'loading' }) };
+    return { state, retry: () => setState({ kind: 'loading' }), showChanged, refresh };
 }
 
 function findRecipe(plan: HomeRecipes, recipeId: string): RecipeState {

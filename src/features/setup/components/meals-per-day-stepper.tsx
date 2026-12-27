@@ -1,5 +1,5 @@
 import { MEALS_PER_DAY_LIMITS } from '../domain/setup-limits';
-import { CountStepper } from './count-stepper';
+import { CountStepper } from '@/components/design/count-stepper';
 
 type MealsPerDayStepperProps = { mealsPerDay: number; plannedMealCount: number; onAdd: () => void; onRemove: () => void };
 

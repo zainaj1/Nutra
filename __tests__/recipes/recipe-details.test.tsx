@@ -39,6 +39,7 @@ async function open({ planId = 'plan-1', shown = recipe, otherRecipes = [] as Re
     await cleanup();
     const screen = await render(
         <RecipePage planId={planId} state={{ kind: 'ready', recipe: shown, meals: [], otherRecipes }} onRetry={jest.fn()}
+            onChanged={jest.fn()} onOutdated={jest.fn()}
             renderBar={(button: ReactNode) => button} />,
     );
     await act(async () => {});

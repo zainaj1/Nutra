@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T12 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T12 and T20 are implemented, and T13 in part (batch size). Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`.
 
 ## Summary
@@ -24,7 +24,7 @@ Highest-impact gaps, in order:
 5. **A plan has no dates.** The app sends only the number of cooking days. Today, logging, progress and meal swaps all depend on dates.
 6. **There is no password recovery.**
 
-Next task: T13, or any other task whose dependencies are done.
+Next task: the rest of T13 (ingredient substitutes and meal swaps), or any other task whose dependencies are done.
 
 ## Scope and method
 
@@ -326,6 +326,12 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **Acceptance:** Cancel changes nothing. One onion becomes two shallots across both recipes together, or neither changes. Two to three servings scales
   ingredients by 1.5 with per-serving values fixed. Logged meals keep their nutrition.
 - **Tests:** Stale proposal, injected failure between writes, exclusion conflicts, purchased originals, rounding.
+- **Built so far:** The grocery list is worked out from the plan's recipes on each read, so a change saves one document and needs no transaction.
+  Only purchases are stored apart. `POST .../changes/preview` and `POST .../changes` handle batch size; the second refuses a plan whose revision
+  changed. "Edit servings" on a recipe shows the grocery changes, portions left over or short, and bought food that is no longer enough.
+- **Still to build:** Ingredient substitutes, which need a table reviewed by the dietitian, and meal swaps.
+- **Limits:** Steps are not rewritten, so they say which number of servings their amounts are for. Costs are not shown: a price source comes later
+  (D8), and should also influence which recipes are recommended.
 
 ### T14 · Stock and use soon (P3)
 
@@ -425,7 +431,7 @@ purchase sync failure; log and undo across Today and the week.
 | D5 | When does a week start, and what covers days before the first cooking day? | Decided in T7: the user picks days in a Monday-to-Sunday week, and the plan covers seven days from the first one | T7 |
 | D6 | Should unique recipe count be separate from days × meals? | **Decided:** not now. The count stays cooking days × meals, because changing it alters the batch and budget model | — |
 | D7 | Sample week and Community | Leave out of the first release, as the handoff allows | — |
-| D8 | Sources for substitute ratios and prices | A small reviewed substitute table; show prices as unknown | T13 |
+| D8 | Sources for substitute ratios and prices | **Decided:** a small substitute table that the dietitian reviews. No costs for now; an API with current sales may come later | T13 |
 | D9 | How does stock at home get entered? | Offer to add items when marked bought; expiry stays optional | T14 |
 | D10 | Where does feedback go? | Undecided | T19 |
 | D11 | Where do recipe photos come from? | Decided: generated for each offered recipe and labelled as illustrations; see T20 | Visual match for 01, 02, 05, 07 |

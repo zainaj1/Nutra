@@ -15,12 +15,15 @@ type RecipeDetailsProps = {
     otherRecipes: Recipe[];
     cooking: CookingSteps;
     section: RecipeSection;
+    onEditServings: () => void;
     onSelectSection: (section: RecipeSection) => void;
     /** Says how far down the page the sections start. */
     onSectionLayout: (top: number) => void;
 };
 
-export function RecipeDetails({ recipe, otherRecipes, cooking, section, onSelectSection, onSectionLayout }: RecipeDetailsProps) {
+export function RecipeDetails({
+    recipe, otherRecipes, cooking, section, onEditServings, onSelectSection, onSectionLayout,
+}: RecipeDetailsProps) {
     const { cookTime, difficulty } = recipe.cookingDetails;
     const facts = [mealLabel(recipe.meal_slot), cookTime, `Serves ${recipe.serving_size}`, `Difficulty ${difficulty}`];
     return (
@@ -41,8 +44,9 @@ export function RecipeDetails({ recipe, otherRecipes, cooking, section, onSelect
                     options={[{ value: 'ingredients', label: 'Ingredients' }, describeStepsTab(cooking.checkedSteps.length, recipe.instructions.length)]} />
             </View>
             {section === 'ingredients'
-                ? <RecipeIngredients ingredients={recipe.ingridents} otherRecipes={otherRecipes} servings={recipe.serving_size} />
-                : <RecipeSteps instructions={recipe.instructions} cooking={cooking} />}
+                ? <RecipeIngredients ingredients={recipe.ingridents} otherRecipes={otherRecipes} servings={recipe.serving_size}
+                    onEditServings={onEditServings} />
+                : <RecipeSteps recipe={recipe} cooking={cooking} />}
         </View>
     );
 }

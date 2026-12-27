@@ -4,14 +4,20 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import type { CookingSteps } from '../hooks/use-cooking-steps';
 import type { Recipe } from '../types';
 
-type RecipeStepsProps = { instructions: Recipe['instructions']; cooking: CookingSteps };
+type RecipeStepsProps = { recipe: Recipe; cooking: CookingSteps };
 
 /** The steps in order. Pressing one checks or unchecks it. */
-export function RecipeSteps({ instructions, cooking }: RecipeStepsProps) {
+export function RecipeSteps({ recipe, cooking }: RecipeStepsProps) {
+    const { instructions, original_servings: originalServings } = recipe;
     const { checkedSteps, isRestored, toggleStep } = cooking;
     if (instructions.length === 0) return <Text className="py-4 text-supporting text-studio-muted">No instructions provided.</Text>;
     return (
         <View>
+            {originalServings != null && (
+                <Text className="py-2 text-supporting text-studio-muted">
+                    {`Amounts and times in these steps are for ${originalServings} ${originalServings === 1 ? 'serving' : 'servings'}. Use the quantities under Ingredients.`}
+                </Text>
+            )}
             {[...instructions].sort((a, b) => a.step - b.step).map((instruction, position) => (
                 <StepRow key={`${instruction.step}-${position}`} instruction={instruction} isChecked={checkedSteps.includes(position)}
                     isDisabled={!isRestored} onToggle={() => toggleStep(position)} />

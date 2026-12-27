@@ -23,13 +23,13 @@ export default function Recipe() {
 type RecipeContentProps = { planId: string; recipeId: string; occurrenceId?: string };
 
 function RecipeContent({ planId, recipeId, occurrenceId }: RecipeContentProps) {
-    const { state, retry } = useRecipe(planId, recipeId);
+    const { state, retry, showChanged, refresh } = useRecipe(planId, recipeId);
     const today = useToday();
     const meal = state.kind === 'ready' ? findPageMeal(state.meals, occurrenceId, today) : undefined;
     return (
         <SafeAreaView className="flex-1 bg-studio-cream">
             <BackHeader title="Recipe" action={<SettingsButton />} />
-            <RecipePage planId={planId} state={state} onRetry={retry} renderBar={cookingButton => meal ? (
+            <RecipePage planId={planId} state={state} onRetry={retry} onChanged={showChanged} onOutdated={refresh} renderBar={cookingButton => meal ? (
                 <LogMealBar key={meal.occurrence_id} action={cookingButton}
                     meal={{ generation_id: planId, occurrence_id: meal.occurrence_id, day: meal.day }} />
             ) : (

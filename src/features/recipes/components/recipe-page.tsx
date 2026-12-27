@@ -2,10 +2,12 @@ import { ErrorNotice } from '@/components/error-notice';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { useCookingSteps } from '../hooks/use-cooking-steps';
+import type { Recipe } from '../types';
 import type { ReadyRecipe, RecipeState } from '../hooks/use-recipe';
 import { CookingButton } from './cooking-button';
 import { RecipeDetails, type RecipeSection } from './recipe-details';
 import { RecipesLoading } from './recipes-loading';
+import { ServingsSheet } from './servings-sheet';
 
 const PAGE_CLASS = 'px-5 pt-3 pb-10 w-full max-w-3xl self-center';
 
@@ -13,12 +15,16 @@ type RecipePageProps = {
     planId: string;
     state: RecipeState;
     onRetry: () => void;
+    /** The server has changed these recipes. */
+    onChanged: (recipes: Recipe[]) => void;
+    /** The plan on screen may no longer be the server's. */
+    onOutdated: () => void;
     /** Makes the bar below the page, around the button that switches between ingredients and steps. */
     renderBar: (cookingButton: ReactNode) => ReactNode;
 };
 
-export function RecipePage({ planId, state, onRetry, renderBar }: RecipePageProps) {
-    if (state.kind === 'ready') return <CookableRecipe planId={planId} ready={state} renderBar={renderBar} />;
+export function RecipePage({ state, onRetry, ...page }: RecipePageProps) {
+    if (state.kind === 'ready') return <CookableRecipe ready={state} {...page} />;
     return <ScrollView contentContainerClassName={PAGE_CLASS}><RecipeNotice state={state} onRetry={onRetry} /></ScrollView>;
 }
 
@@ -30,11 +36,12 @@ function RecipeNotice({ state, onRetry }: { state: Exclude<RecipeState, ReadyRec
     }
 }
 
-type CookableRecipeProps = Pick<RecipePageProps, 'planId' | 'renderBar'> & { ready: ReadyRecipe };
+type CookableRecipeProps = Omit<RecipePageProps, 'state' | 'onRetry'> & { ready: ReadyRecipe };
 
-function CookableRecipe({ planId, ready: { recipe, otherRecipes }, renderBar }: CookableRecipeProps) {
+function CookableRecipe({ planId, ready: { recipe, otherRecipes }, onChanged, onOutdated, renderBar }: CookableRecipeProps) {
     const cooking = useCookingSteps(planId, recipe.recipe_id, recipe.instructions.length);
     const [section, setSection] = useState<RecipeSection>('ingredients');
+    const [isEditingServings, setIsEditingServings] = useState(false);
     const scrollView = useRef<ComponentRef<typeof ScrollView>>(null);
     const sectionTop = useRef(0);
     const shouldShowSection = useRef(false);
@@ -55,12 +62,17 @@ function CookableRecipe({ planId, ready: { recipe, otherRecipes }, renderBar }: 
     return (
         <>
             <ScrollView ref={scrollView} contentContainerClassName={PAGE_CLASS}>
-                <RecipeDetails recipe={recipe} otherRecipes={otherRecipes} cooking={cooking} section={section} onSelectSection={setSection}
+                <RecipeDetails recipe={recipe} otherRecipes={otherRecipes} cooking={cooking} section={section}
+                    onEditServings={() => setIsEditingServings(true)} onSelectSection={setSection}
                     onSectionLayout={top => { sectionTop.current = top; }} />
             </ScrollView>
             {renderBar(section === 'ingredients'
                 ? <CookingButton label={startLabel} onPress={() => openSection('steps')} />
                 : <CookingButton label="Ingredients" onPress={() => openSection('ingredients')} />)}
+            {isEditingServings && (
+                <ServingsSheet planId={planId} recipe={recipe} onChanged={onChanged} onOutdated={onOutdated}
+                    onClose={() => setIsEditingServings(false)} />
+            )}
         </>
     );
 }

@@ -222,6 +222,8 @@ it.each(['user', 'plan'])('discards stale results when the %s changes', async ch
 it('formats quantities without trailing zeros or losing small values', () => {
     expect(formatQuantity(12.000)).toBe('12');
     expect(formatQuantity(0.0000123)).toBe('0.0000123');
+    // What scaling a batch from three servings to four can leave.
+    expect(formatQuantity(133.33333333333331)).toBe('133.33');
     expect(Number(formatQuantity(Number.MIN_VALUE))).toBe(Number.MIN_VALUE);
 });
 

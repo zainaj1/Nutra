@@ -1,6 +1,6 @@
 import type { GetToken } from '@/src/lib/authenticated-fetch';
-import type { HomeRecipes } from '../types';
-import { forgetRecipes } from './recipe-cache';
+import type { HomeRecipes, Recipe } from '../types';
+import { forgetRecipes, getRememberedPlan, rememberRecipes, withChangedRecipes } from './recipe-cache';
 import { loadHomeRecipes } from './recipes-api';
 
 type Listener = (snapshot: HomeRecipes) => void;
@@ -31,10 +31,24 @@ export function subscribeToRecipeSync(userId: string, listener: Listener): () =>
 
 /** Invalidate old sync requests so deleted cards cannot be restored by a late response. */
 export function clearRecipeCards(userId: string): void {
-    revisions.set(userId, (revisions.get(userId) ?? 0) + 1);
-    pending.delete(userId);
+    discardPendingSync(userId);
     forgetRecipes(userId);
     publish(userId, { recipes: [], meals: [], planSetup: false, generationId: null });
+}
+
+/** Show recipes that the server has just changed on every page. */
+export function publishChangedRecipes(userId: string, getToken: GetToken, planId: string, changed: Recipe[]): void {
+    // It may have read the plan before the change.
+    discardPendingSync(userId);
+    const plan = getRememberedPlan(userId, planId);
+    if (plan) rememberRecipes(userId, { ...plan, recipes: withChangedRecipes(plan.recipes, changed) });
+    // Lists keep what they show if this fails.
+    void syncRecipes(userId, getToken).catch(() => undefined);
+}
+
+function discardPendingSync(userId: string): void {
+    revisions.set(userId, (revisions.get(userId) ?? 0) + 1);
+    pending.delete(userId);
 }
 
 /** Manual sync always asks for the signed-in user's current backend plan. */

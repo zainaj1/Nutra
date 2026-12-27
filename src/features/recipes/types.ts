@@ -13,6 +13,8 @@ export type Recipe = {
     cookingDetails: { cookTime: string; difficulty: number };
     instructions: { step: number; description: string }[];
     image: string;
+    /** How many servings the recipe was written for, if the user has changed them since. */
+    original_servings?: number | null;
 };
 
 /** One meal on one day. Its ID is unique within the plan and stays the same if the recipe changes. */
@@ -40,6 +42,7 @@ export type HomeRecipes = {
 export function isRecipe(value: unknown): value is Recipe {
     return isObject(value) && typeof value.recipe_id === 'string' && typeof value.name === 'string'
         && typeof value.meal_slot === 'string' && Number.isInteger(value.serving_size)
+        && (value.original_servings == null || Number.isInteger(value.original_servings))
         && typeof value.image === 'string' && isMacros(value.nutritionPerServing)
         && isObject(value.cookingDetails) && typeof value.cookingDetails.cookTime === 'string'
         && Number.isInteger(value.cookingDetails.difficulty)

@@ -1,7 +1,7 @@
 export type GroceryAmount = { name: string; quantity: number; unit: string };
 
-// String preserves even very small numbers without imposing a decimal precision.
-export const formatQuantity = (quantity: number) => String(quantity);
+/** Changing the servings can leave many decimals. A very small amount keeps enough of them not to become 0. */
+export const formatQuantity = (quantity: number) => String(Number(quantity >= 1 ? quantity.toFixed(2) : quantity.toPrecision(3)));
 
 type ItemRule = {
     singular: string;
