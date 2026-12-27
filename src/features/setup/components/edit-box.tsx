@@ -5,26 +5,27 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
-import { FALLBACK_WEIGHT, WEIGHT_LIMITS } from '../domain/setup-limits';
+import type { Units } from '@/src/lib/units';
+import { WEIGHT_FORMS } from '../domain/body-units';
 
 type EditBoxProps = {
     title: string;
     value: string;
     setValue: (value: string) => void;
-    /** Unit shown after the value. */
-    specialCharacters?: string;
+    units: Units;
     className?: string;
 };
 
-export function EditBox({ title, value, setValue, specialCharacters, className = "w-full max-w-[180px]" }: EditBoxProps) {
+export function EditBox({ title, value, setValue, units, className = "w-full max-w-[180px]" }: EditBoxProps) {
+    const { unit, limits, defaultGoal } = WEIGHT_FORMS[units];
     const [isEditing, setIsEditing] = useState(false);
 
     const clampWeight = (value: string) => {
         const numericValue = parseFloat(value);
         if (isNaN(numericValue)) {
-            return FALLBACK_WEIGHT;
+            return String(defaultGoal);
         }
-        return Math.min(Math.max(numericValue, WEIGHT_LIMITS.min), WEIGHT_LIMITS.max).toString();
+        return Math.min(Math.max(numericValue, limits.min), limits.max).toString();
     };
 
     const handleSave = () => {
@@ -60,7 +61,7 @@ export function EditBox({ title, value, setValue, specialCharacters, className =
             ) : (
                 <View className="flex-row items-center justify-between gap-2 bg-studio-card">
                     <Text className="flex-1 text-xl font-bold text-studio-primary">
-                        {value} {specialCharacters}
+                        {value} {unit}
                     </Text>
                     <TouchableOpacity
                         activeOpacity={0.8}

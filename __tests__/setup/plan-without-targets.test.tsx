@@ -10,7 +10,7 @@ import { fixDate } from '../../test-support/fix-date';
 
 const mockNavigate = jest.fn();
 let mockParams: Record<string, string> = {};
-jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
+jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useUser: () => ({ user: {} }) }));
 jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { write: jest.fn() } }));
 jest.mock('expo-router', () => ({
     Link: ({ href, children }: any) => require('react').cloneElement(children, { onPress: () => mockNavigate(href) }),

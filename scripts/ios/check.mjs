@@ -33,6 +33,9 @@ const SCREENS = [
     ['settings-nutrition', '/settings/nutrition', 'plan'],
     ['settings-goals', '/settings/goals?activityLevel=SEDENTARY&gender=OTHER&height=71&age=25&weight=160', 'plan', '/settings/goals'],
     ['settings-planning', '/settings/planning', 'plan'],
+    ['settings-app', '/settings/app', 'plan'],
+    ['settings-account', '/settings/account', 'plan'],
+    ['metric-metrics', '/user-metrics', 'metric'],
 ];
 // Not 8081, so a running `make web` or `make ios` is left alone.
 // The next port tells the app which screen to open.

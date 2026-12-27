@@ -1,8 +1,10 @@
+export { AccountForm } from './components/account-form';
 export { AuthButton } from './components/auth-button';
 export { AuthHeader } from './components/auth-header';
 export { AuthLinkButton } from './components/auth-link-button';
 export { AuthPage } from './components/auth-page';
 export { AuthTagline } from './components/auth-tagline';
+export { ChangePassword } from './components/change-password';
 export { CodeVerification } from './components/code-verification';
 export { GoogleSignInButton } from './components/google-sign-in-button';
 export { NewPasswordForm } from './components/new-password-form';

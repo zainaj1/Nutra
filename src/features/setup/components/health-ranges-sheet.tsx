@@ -1,5 +1,7 @@
 import { Linking, Text, View } from 'react-native';
 import { formatWhole } from '@/src/lib/format-whole';
+import { useUnits } from '@/src/lib/units';
+import { formatPace, WEIGHT_FORMS } from '../domain/body-units';
 import { ESTIMATE_DISCLAIMER } from '../domain/health-copy';
 import { findAdultBmis, LOW_DAILY_CALORIES, MIN_ADULT_BMI, VERY_LOW_DAILY_CALORIES } from '../domain/plan-eligibility';
 import { PACE_LIMITS } from '../domain/setup-limits';
@@ -22,6 +24,8 @@ const TEXT = 'mb-4 text-sm leading-5 text-studio-main';
 
 /** Complete without its links, which need a connection. The dietitian has still to review the text (D3). */
 export function HealthRangesSheet({ user, goal, onClose }: { user: User; goal: UserGoal; onClose: () => void }) {
+    const units = useUnits();
+    const { unit } = WEIGHT_FORMS[units];
     const bmis = findAdultBmis(user, goal);
     const [veryLow, low] = [VERY_LOW_DAILY_CALORIES, LOW_DAILY_CALORIES].map(formatWhole);
     return (
@@ -40,8 +44,8 @@ export function HealthRangesSheet({ user, goal, onClose }: { user: User; goal: U
             </Text>
             <Text accessibilityRole="header" className={HEADING}>Pace and calorie limits</Text>
             <Text className={TEXT}>
-                The CDC describes about 1–2 lb a week as gradual adult weight loss. Slower can be appropriate too. Nutra stops
-                at {PACE_LIMITS.max}. For gradual gain, NHS guidance suggests roughly 300–500 extra kcal a day for adults.
+                The CDC describes about {units === 'metric' ? '0.5–1' : '1–2'} {unit} a week as gradual adult weight loss. Slower can be
+                appropriate too. Nutra stops at {formatPace(PACE_LIMITS.max, units)}. For gradual gain, NHS guidance suggests roughly 300–500 extra kcal a day for adults.
             </Text>
             <Text className={TEXT}>
                 Nutra withholds estimates below {veryLow} kcal a day, or for a current or goal BMI below {MIN_ADULT_BMI}. Estimates

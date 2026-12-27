@@ -3,9 +3,11 @@ import { SetupPage } from '@/components/design/setup-page';
 import { LoadingScreen } from '@/components/loading-screen';
 import { SetupContinueButton } from '@/components/setup-continue-button';
 import colors from '@/constants/studio-colors.json';
+import { useUnits, type Units } from '@/src/lib/units';
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
+import { formatPace, WEIGHT_FORMS } from '../domain/body-units';
 import type { User } from '../domain/user';
 import { useFinalizePlan } from '../hooks/use-finalize-plan';
 import { useGoalsForm } from '../hooks/use-goals-form';
@@ -24,9 +26,14 @@ type GoalsStepProps = {
 };
 
 /** The second half of calculating targets. Setup and Settings both open it. */
-export function GoalsStep({ metrics, onSaved }: GoalsStepProps) {
+export function GoalsStep(props: GoalsStepProps) {
+    const units = useUnits();
+    return <GoalsForm key={units} units={units} {...props} />;
+}
+
+function GoalsForm({ units, metrics, onSaved }: GoalsStepProps & { units: Units }) {
     const { isLoaded } = useAuth();
-    const form = useGoalsForm(metrics);
+    const form = useGoalsForm(metrics, units);
     const { finalizePlan, planWithoutTargets, isSaving, isTurningOff, saveError, changes, confirmReview, cancelReview } = useFinalizePlan(onSaved);
     if (!isLoaded) return <LoadingScreen />;
 
@@ -46,20 +53,20 @@ export function GoalsStep({ metrics, onSaved }: GoalsStepProps) {
         <SetupPage footer={footer}>
             <PageHeading title="What's your goal?" subtitle="Adjust your weight and pace to see the estimate." />
             <View className="flex-row items-center justify-between gap-2 mb-6">
-                <EditBox title="Current Weight" value={form.weight} setValue={form.setWeight} specialCharacters="lb" className="flex-1 min-w-0" />
+                <EditBox title="Current Weight" value={form.weight} setValue={form.setWeight} units={units} className="flex-1 min-w-0" />
                 <View className="rounded-full bg-studio-soft p-2">
                     <Ionicons name="arrow-forward-outline" size={24} color={colors.primary} />
                 </View>
-                <EditBox title="Goal Weight" value={form.goalWeight} setValue={form.setGoalWeight} specialCharacters="lb" className="flex-1 min-w-0" />
+                <EditBox title="Goal Weight" value={form.goalWeight} setValue={form.setGoalWeight} units={units} className="flex-1 min-w-0" />
             </View>
             {form.isMaintenance ? <MaintenanceCard /> : (
                 <View className="mb-4 rounded-2xl bg-studio-card px-4 pt-3 pb-4 shadow-sm shadow-studio-border">
                     <View className="flex-row items-baseline justify-between">
                         <Text className="text-lg font-bold text-studio-main">Pace</Text>
-                        <Text className="text-lg font-bold text-studio-main">{form.pace.toFixed(1)} lb/week</Text>
+                        <Text className="text-lg font-bold text-studio-main">{formatPace(form.pace, units)} {WEIGHT_FORMS[units].unit}/week</Text>
                     </View>
                     <View className="px-2">
-                        <PaceSlider value={form.pace} onValueChange={form.setPace} />
+                        <PaceSlider units={units} value={form.pace} onValueChange={form.setPace} />
                     </View>
                 </View>
             )}

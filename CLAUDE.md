@@ -21,7 +21,7 @@ Copy `src/features/pantry/` for a simple feature and `src/features/plan/` for a 
 
 | Feature | Screens in `src/app/(app)/` | Logic |
 |---|---|---|
-| auth: welcome, sign in, sign up, password reset | `(auth)/` | `src/features/auth/` |
+| auth: welcome, sign in, sign up, password reset, account | `(auth)/`; `settings/account.tsx`, `settings/password.tsx` | `src/features/auth/` |
 | setup: body metrics, goals, targets | `(tabs)/(setup)/user-*.tsx`, `setup-meals.tsx` | `src/features/setup/` |
 | preferences: allergies, diets, exclusions, likes | `(tabs)/(setup)/food-preferences.tsx` | `src/features/preferences/` |
 | plan: create a plan, accept or skip recipes | `(tabs)/(setup)/select-meals.tsx` | `src/features/plan/` |
@@ -29,7 +29,8 @@ Copy `src/features/pantry/` for a simple feature and `src/features/plan/` for a 
 | recipes: Today, Recipes and recipe details | `(tabs)/home.tsx`, `(tabs)/recipes.tsx`, `recipes/[planId]/[recipeId].tsx` | `src/features/recipes/` |
 | progress: logged meals, daily totals, the week | `progress.tsx`; also on Today and recipe details | `src/features/progress/` |
 | pantry: groceries, food at home | `(tabs)/plan.tsx`; `pantry.tsx` redirects to it | `src/features/pantry/` |
-| settings: sync, end or restart a plan, sign out | `settings.tsx`; `settings/*.tsx` opens forms of setup and preferences | `src/features/settings/` |
+| settings: sync, end or restart a plan, sign out, app preferences | `settings.tsx`, `settings/app.tsx`; the other `settings/*.tsx` open forms of setup, preferences and auth | `src/features/settings/` |
+| reminders: notifications on cooking days | set in `settings/app.tsx`, refreshed by `(tabs)/home.tsx` | `src/features/reminders/` |
 
 Each feature exports its public parts from `index.ts`: read that first. Shared UI is in `components/`, shared services
 in `src/lib/`.
@@ -40,6 +41,8 @@ in `src/lib/`.
 - `navigation.reset` needs the complete state (`...navigation.getState()`); Expo Router ignores a partial one.
 - Days are text such as `2026-01-12` in the user's own calendar (`src/lib/calendar-day.ts`). Never parse one with
   `new Date(day)` or make one with `toISOString`: both use UTC. Tests stop the clock with `test-support/fix-date.ts`.
+- Body weight, height and pace are kept in pounds and inches. Only `src/features/setup/domain/body-units.ts` converts them; `useUnits`
+  in `src/lib/units.ts` has the user's choice.
 - API fields `recipies` and `ingridents` are misspelled in the backend contract. Keep them.
 - Refs, `active` flags and shared promises around requests prevent duplicate plans. Do not simplify them away.
 - `docs/known-issues.md` lists known bugs. Do not fix one as part of another task.

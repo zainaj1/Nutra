@@ -68,8 +68,12 @@ function SettingsContent() {
 
                 <Text accessibilityRole="header" className="text-section font-bold text-studio-main mt-8 mb-3">Personal</Text>
                 <ListGroup>
+                    <ListRow icon="options-outline" title="App preferences" description="Units and prep reminders" showChevron
+                        onPress={() => router.push('/(app)/settings/app')} />
                     <ListRow icon="person-outline" title={user?.firstName || user?.username || 'Your account'}
-                        description={user?.primaryEmailAddress?.emailAddress || 'No email address added'} />
+                        accessibilityHint="Opens your account" showChevron
+                        description={user?.primaryEmailAddress?.emailAddress || 'No email address added'}
+                        onPress={() => router.push('/(app)/settings/account')} />
                 </ListGroup>
                 <SignOutButton disabled={!actions.canSignOut} onPress={actions.signOut.ask} />
             </ScrollView>

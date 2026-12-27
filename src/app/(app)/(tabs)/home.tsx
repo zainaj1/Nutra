@@ -1,5 +1,6 @@
 import { describeUseSoon, findUseSoon, useGroceriesToBuy, useStock, UseSoonSheet } from '@/src/features/pantry';
 import { HomeHeader, HomeRecipesView, useHomeRecipes, useStartPlan } from '@/src/features/recipes';
+import { useRefreshReminders } from '@/src/features/reminders';
 import { buildTargetsParams } from '@/src/features/setup';
 import type { CalendarDay } from '@/src/lib/calendar-day';
 import { useToday } from '@/src/lib/use-today';
@@ -23,6 +24,7 @@ function HomeContent({ requestedPlanId, today }: { requestedPlanId?: string; tod
     const { state, retry } = useHomeRecipes(requestedPlanId);
     const groceriesDescription = useGroceriesToBuy(state.kind === 'ready' ? state.result.generationId : null);
     const plan = state.kind === 'ready' ? state.result : null;
+    useRefreshReminders(plan);
     const stock = useStock({ isPaused: !plan?.generationId });
     const useSoon = findUseSoon(stock.items, today);
     const [isUseSoonOpen, setIsUseSoonOpen] = useState(false);

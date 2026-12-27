@@ -1,7 +1,8 @@
 import { isObject } from '@/src/lib/type-guards';
 
 /** The names Clerk gives the inputs it can refuse. */
-export type AuthField = 'identifier' | 'email_address' | 'username' | 'password' | 'new_password' | 'code';
+export type AuthField =
+    'identifier' | 'email_address' | 'username' | 'first_name' | 'password' | 'current_password' | 'new_password' | 'code';
 
 type ClerkProblem = { code: string; message: string; field?: string };
 
@@ -13,7 +14,7 @@ const MESSAGES: Record<string, string> = {
     verification_failed: 'Too many tries with that code. Ask for a new one.',
     too_many_requests: 'Too many tries. Wait a few minutes, then try again.',
     factor_not_found: 'This account cannot reset a password by email. If you joined with Google, sign in with Google.',
-    session_reverification_required: 'To keep your account safe, sign out and log in again, then set your password.',
+    session_reverification_required: 'To keep your account safe, sign out and log in again, then try this again.',
 };
 
 /** Clerk accepted the step but wants something the app cannot offer. The message is shown to the user. */

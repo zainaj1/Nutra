@@ -1,3 +1,4 @@
+import { KILOGRAMS_PER_POUND, METERS_PER_INCH } from './body-units';
 import { AGE_LIMITS, HEIGHT_LIMITS_INCHES, PACE_LIMITS, WEIGHT_LIMITS } from './setup-limits';
 import { activityMultiplier, type User, type UserGoal } from './user';
 import { createUserPlan, type UserPlan } from './user-plan';
@@ -20,8 +21,6 @@ export const MIN_ADULT_BMI = 18.5;
 export const VERY_LOW_DAILY_CALORIES = 1000;
 /** Targets at or below this need a clinician's review, which the app cannot offer. */
 export const LOW_DAILY_CALORIES = 1200;
-const KILOGRAMS_PER_POUND = 0.45359237;
-const METERS_PER_INCH = 0.0254;
 
 /** NaN, from a missing or unreadable answer, is never within range. */
 function isWithin(value: number, limits: { min: number; max: number }) {

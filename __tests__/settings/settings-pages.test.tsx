@@ -4,6 +4,8 @@ import { act, cleanup, fireEvent, renderRouter, screen, waitFor } from 'expo-rou
 import { Text } from 'react-native';
 import Layout from '../../src/app/(app)/_layout';
 import Settings from '../../src/app/(app)/settings';
+import AccountSettings from '../../src/app/(app)/settings/account';
+import AppSettings from '../../src/app/(app)/settings/app';
 import SettingsGoals from '../../src/app/(app)/settings/goals';
 import NutritionSettings from '../../src/app/(app)/settings/nutrition';
 import PlanningSettings from '../../src/app/(app)/settings/planning';
@@ -12,6 +14,7 @@ import { authenticatedFetch } from '../../src/lib/authenticated-fetch';
 
 // Uses the real router: some of these tests are about which pages stay mounted.
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useClerk: jest.fn(), useSession: () => ({ session: null }), useUser: jest.fn() }));
+jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { read: jest.fn(), write: jest.fn().mockResolvedValue(undefined) } }));
 jest.mock('../../src/lib/authenticated-fetch', () => ({
@@ -28,6 +31,8 @@ const routes = {
     '(app)/settings/targets': SettingsTargets,
     '(app)/settings/goals': SettingsGoals,
     '(app)/settings/planning': PlanningSettings,
+    '(app)/settings/app': AppSettings,
+    '(app)/settings/account': AccountSettings,
 };
 const signedIn = { getToken: jest.fn(), userId: 'user-1', isLoaded: true, isSignedIn: true };
 const reply = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data }) as Response;
@@ -70,7 +75,7 @@ describe('Settings', () => {
         await open('/settings');
         await waitFor(() => expect(screen.getByText('1,820 kcal · Halal · 1 allergy')).toBeTruthy());
         expect(screen.getByText('3 meals per day · 2 people')).toBeTruthy();
-        for (const [row, path] of [[/^Nutrition & diet/, '/settings/nutrition'], [/^Planning defaults/, '/settings/planning']] as const) {
+        for (const [row, path] of [[/^Nutrition & diet/, '/settings/nutrition'], [/^Planning defaults/, '/settings/planning'], [/^App preferences/, '/settings/app'], [/^Sam/, '/settings/account']] as const) {
             await act(async () => { fireEvent.press(screen.getByRole('button', { name: row })); });
             expect(screen).toHavePathname(path);
             await press('Go back');
@@ -85,7 +90,7 @@ describe('Settings', () => {
         expect(screen.getByText('What new plans start with')).toBeTruthy();
     });
 
-    it.each(['nutrition', 'targets', 'goals', 'planning'])('keeps signed-out visitors out of %s', async name => {
+    it.each(['nutrition', 'targets', 'goals', 'planning', 'app'])('keeps signed-out visitors out of %s', async name => {
         jest.mocked(useAuth).mockReturnValue({ getToken: jest.fn(), userId: null, isLoaded: true, isSignedIn: false } as never);
         await open(`/settings/${name}`);
         expect(screen).toHavePathname('/welcome');

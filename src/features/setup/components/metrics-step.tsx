@@ -2,9 +2,11 @@ import { PageHeading } from '@/components/design/setup-chrome';
 import { SetupPage } from '@/components/design/setup-page';
 import { LoadingScreen } from '@/components/loading-screen';
 import { SetupContinueButton } from '@/components/setup-continue-button';
+import { useUnits, type Units } from '@/src/lib/units';
 import { useAuth } from '@clerk/expo';
 import type { Href } from 'expo-router';
 import { Text, View } from 'react-native';
+import { HEIGHT_CM_OPTIONS, weightOptions } from '../domain/body-units';
 import { isMinor } from '../domain/plan-eligibility';
 import { AGE_LIMITS } from '../domain/setup-limits';
 import type { User } from '../domain/user';
@@ -28,9 +30,14 @@ type MetricsStepProps = {
 };
 
 /** The first half of calculating targets. Setup and Settings both open it. */
-export function MetricsStep({ goalsHref, onTargetsOff }: MetricsStepProps) {
+export function MetricsStep(props: MetricsStepProps) {
+    const units = useUnits();
+    return <MetricsForm key={units} units={units} {...props} />;
+}
+
+function MetricsForm({ units, goalsHref, onTargetsOff }: MetricsStepProps & { units: Units }) {
     const { isLoaded } = useAuth();
-    const form = useUserMetricsForm();
+    const form = useUserMetricsForm(units);
     const { planWithoutTargets, isSaving, isTurningOff, saveError } = useFinalizePlan(onTargetsOff);
     if (!isLoaded) return <LoadingScreen />;
 
@@ -55,15 +62,19 @@ export function MetricsStep({ goalsHref, onTargetsOff }: MetricsStepProps) {
         <SetupPage footer={footer}>
             <PageHeading title="A little about you" subtitle="A few details to make your plan feel like you." />
             <View className="flex-row items-center justify-between gap-2 mb-6">
-                <WeightPicker weight={form.weight} setWeight={form.setWeight} className="flex-1 h-48 min-w-0" />
+                <WeightPicker weight={form.weight} setWeight={form.setWeight} options={weightOptions(units)} className="flex-1 h-48 min-w-0" />
                 <WeightPicker title="Age" weight={form.age} setWeight={form.setAge} options={AGE_OPTIONS} pickerWidth={95} className="flex-1 h-48 min-w-0" />
-                <HeightPicker
-                    heightFeet={form.heightFeet}
-                    heightInches={form.heightInches}
-                    setHeightFeet={form.setHeightFeet}
-                    setHeightInches={form.setHeightInches}
-                    className="flex-1 h-48 min-w-0"
-                />
+                {units === 'metric' ? (
+                    <WeightPicker title="Height" weight={form.heightCm} setWeight={form.setHeightCm} options={HEIGHT_CM_OPTIONS} className="flex-1 h-48 min-w-0" />
+                ) : (
+                    <HeightPicker
+                        heightFeet={form.heightFeet}
+                        heightInches={form.heightInches}
+                        setHeightFeet={form.setHeightFeet}
+                        setHeightInches={form.setHeightInches}
+                        className="flex-1 h-48 min-w-0"
+                    />
+                )}
             </View>
             {isUnderage && <View className="mb-6"><PlanBlockedNotice reason="minor" /></View>}
             <View className="mb-6">

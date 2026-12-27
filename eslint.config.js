@@ -11,8 +11,9 @@ const ALLOWED_FEATURE_IMPORTS = {
   pantry: ['plan', 'recipes'],
   progress: ['plan'],
   recipes: ['plan', 'progress'],
+  reminders: ['plan'],
   review: ['plan', 'recipes'],
-  settings: ['plan', 'recipes'],
+  settings: ['plan', 'recipes', 'reminders'],
 };
 
 const restrictImports = (...patterns) => ({ 'no-restricted-imports': ['error', { patterns }] });

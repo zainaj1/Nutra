@@ -1,17 +1,14 @@
 import { ErrorNotice } from '@/components/error-notice';
+import { useUnits } from '@/src/lib/units';
+import { WEIGHT_FORMS } from '../domain/body-units';
 import type { PlanBlockReason } from '../domain/plan-eligibility';
-import { WEIGHT_LIMITS } from '../domain/setup-limits';
 
 const NO_TARGETS_HINT = 'You can still plan your meals without targets.';
 
-const NOTICES: Record<PlanBlockReason, { title: string; message: string; hint?: string }> = {
+const NOTICES: Record<Exclude<PlanBlockReason, 'invalid-weight'>, { title: string; message: string; hint?: string }> = {
     'invalid-details': {
         title: 'Some details are missing',
         message: 'Go back to “A little about you” and check your answers.',
-    },
-    'invalid-weight': {
-        title: 'Check your weights',
-        message: `Enter a current and goal weight between ${WEIGHT_LIMITS.min} and ${WEIGHT_LIMITS.max} lb.`,
     },
     minor: {
         title: 'Targets are for adults',
@@ -41,5 +38,9 @@ const NOTICES: Record<PlanBlockReason, { title: string; message: string; hint?: 
 };
 
 export function PlanBlockedNotice({ reason }: { reason: PlanBlockReason }) {
+    const { unit, limits } = WEIGHT_FORMS[useUnits()];
+    if (reason === 'invalid-weight') {
+        return <ErrorNotice title="Check your weights" message={`Enter a current and goal weight between ${limits.min} and ${limits.max} ${unit}.`} />;
+    }
     return <ErrorNotice {...NOTICES[reason]} />;
 }

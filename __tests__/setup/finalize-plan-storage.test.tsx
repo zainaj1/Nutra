@@ -4,7 +4,7 @@ import { fileStorage } from '../../src/lib/file-storage';
 import UserGoals from '../../src/app/(app)/(tabs)/(setup)/user-goals';
 
 const mockPush = jest.fn();
-jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
+jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useUser: () => ({ user: {} }) }));
 jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { write: jest.fn() } }));
 const mockParams = {
     activityLevel: 'MODERATELY_ACTIVE', weight: '160', height: '71', gender: 'FEMALE', age: '25',

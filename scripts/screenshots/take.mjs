@@ -105,6 +105,13 @@ const SHOTS = [
     ['settings-goals', `/settings/goals?${BODY}`, 'plan'],
     ['settings-planning', '/settings/planning', 'plan'],
     ['settings-planning-error', '/settings/planning', 'service-error'],
+    ['settings-app', '/settings/app', 'plan'],
+    ['settings-account', '/settings/account', 'plan'],
+    ['settings-password', '/settings/password', 'plan'],
+    ['metric-metrics', '/user-metrics', 'metric'],
+    ['metric-goals', `/user-goals?${BODY}`, 'metric'],
+    ['metric-paces', `/user-goals?${BODY}`, 'metric', 'Compare paces'],
+    ['metric-calculation', `/user-goals?${BODY}`, 'metric', 'Calculation'],
 ];
 const VIEWPORT = { width: 390, height: 1100, deviceScaleFactor: 1, mobile: true };
 const FIXED_TIME = Date.UTC(2026, 0, 5, 15);

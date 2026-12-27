@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { WEIGHT_PICKER } from '../domain/setup-limits';
+import { weightOptions } from '../domain/body-units';
 import { WheelPicker } from './wheel-picker';
 
 type WeightPickerProps = {
@@ -11,10 +11,7 @@ type WeightPickerProps = {
     pickerWidth?: number;
 };
 
-const defaultWeightOptions = Array.from(
-    { length: (WEIGHT_PICKER.max - WEIGHT_PICKER.min) / WEIGHT_PICKER.step + 1 },
-    (_, index) => `${WEIGHT_PICKER.min + index * WEIGHT_PICKER.step} lb`
-);
+const defaultWeightOptions = weightOptions('us');
 
 export function WeightPicker({
     weight,

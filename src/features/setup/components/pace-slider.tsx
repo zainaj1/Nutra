@@ -1,9 +1,13 @@
 import ExpoSlider from '@expo/ui/community/slider';
 import { Text, View } from 'react-native';
+import type { Units } from '@/src/lib/units';
+import { formatPace } from '../domain/body-units';
 import { PACE_LIMITS } from '../domain/setup-limits';
 import colors from '@/constants/studio-colors.json';
 
 type PaceSliderProps = {
+    /** For the scale. The value is always in pounds a week. */
+    units: Units;
     value: number;
     onValueChange: (value: number) => void;
 };
@@ -21,6 +25,7 @@ const smallTicks = [
 
 /** The slider and its scale. The screen shows the chosen pace and its unit above it. */
 export function PaceSlider({
+    units,
     value,
     onValueChange,
 }: PaceSliderProps) {
@@ -88,7 +93,7 @@ export function PaceSlider({
                                     (tick === value ? "text-studio-primary" : "text-studio-muted")
                                 }
                             >
-                                {tick.toFixed(1)}
+                                {formatPace(tick, units)}
                             </Text>
                         </View>
                     );

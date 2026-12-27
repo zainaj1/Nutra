@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T14, T16, T17 and T20 are implemented. T18 is half done: account and app preferences are left. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T14, T16 to T18 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -413,7 +413,14 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
   and the next plan that no longer fit (`POST /api/plan_generations/restriction_conflicts`); if that check fails, nothing is saved. Planning defaults
   (`/api/planning_defaults`) hold people, meals eaten per day and meals to plan. The design's planning window and leftovers are left out: days are
   picked each week (D5) and nothing in the app would use either. Its review step is left out for defaults, which change no plan.
-- **Part 2, not started (32–33):** Account and app preferences.
+- **As built, part 2 (32–33):** Account changes the first name, email and password through Clerk. A new address becomes the main one only after its code
+  is accepted; the old address stays on the account and still signs in. The design's "Reset password" is a "Change password" page that asks for the
+  current one, or "Set a password" for someone who joined with Google. App preferences holds units and prep reminders. City and usage data are left out
+  (D12). Units are kept in the Clerk account, so the backend did not change; they apply to body weight, height and pace, not to recipes or groceries.
+  Reminders are local notifications at 9 am on the cooking days of locked plans, this week's and the next. They are off by default, kept per phone,
+  removed at sign-out and not offered on the web. They are set again whenever Today loads a plan, so a change made on another device reaches this
+  phone only when the app is opened. Push notifications stay disabled in `app.json`.
+- **Needs in Clerk:** "First and last name" switched on, and email addresses that users may change. Not tried with a live account.
 
 ### T19 · Feedback (P3)
 
@@ -465,6 +472,7 @@ purchase sync failure; log and undo across Today and the week.
 | D9 | How does stock at home get entered? | Built as recommended, not yet confirmed: offer to add items when marked bought; expiry stays optional | T14 |
 | D10 | Where does feedback go? | Undecided | T19 |
 | D11 | Where do recipe photos come from? | Decided: generated for each offered recipe and labelled as illustrations; see T20 | Visual match for 01, 02, 05, 07 |
+| D12 | Should App preferences ask for a city and for usage data? | **Decided (2026-12-27):** leave both out for now, because nothing uses them. Ask for a city once there is a grocery price source (D8): local prices are its only purpose. Ask about usage data only if the app starts to collect any | T18, D8 |
 
 ## Assumptions
 

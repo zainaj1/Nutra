@@ -86,7 +86,7 @@ describe('setup form components', () => {
             setWeight(value);
             onWeightChange(value);
           }}
-          specialCharacters="lb"
+          units="us"
         />
       );
     }
@@ -146,7 +146,7 @@ describe('setup form components', () => {
     const onValueChange = jest.fn();
 
     const { getByTestId } = await render(
-      <PaceSlider value={0.5} onValueChange={onValueChange} />
+      <PaceSlider units="us" value={0.5} onValueChange={onValueChange} />
     );
 
     await fireEvent.press(getByTestId('pace-slider-control'));
