@@ -6,6 +6,7 @@ import Layout from '../../src/app/(app)/_layout';
 import Settings from '../../src/app/(app)/settings';
 import AccountSettings from '../../src/app/(app)/settings/account';
 import AppSettings from '../../src/app/(app)/settings/app';
+import FeedbackPage from '../../src/app/(app)/settings/feedback';
 import SettingsGoals from '../../src/app/(app)/settings/goals';
 import NutritionSettings from '../../src/app/(app)/settings/nutrition';
 import PlanningSettings from '../../src/app/(app)/settings/planning';
@@ -33,6 +34,7 @@ const routes = {
     '(app)/settings/planning': PlanningSettings,
     '(app)/settings/app': AppSettings,
     '(app)/settings/account': AccountSettings,
+    '(app)/settings/feedback': FeedbackPage,
 };
 const signedIn = { getToken: jest.fn(), userId: 'user-1', isLoaded: true, isSignedIn: true };
 const reply = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data }) as Response;
@@ -75,7 +77,7 @@ describe('Settings', () => {
         await open('/settings');
         await waitFor(() => expect(screen.getByText('1,820 kcal · Halal · 1 allergy')).toBeTruthy());
         expect(screen.getByText('3 meals per day · 2 people')).toBeTruthy();
-        for (const [row, path] of [[/^Nutrition & diet/, '/settings/nutrition'], [/^Planning defaults/, '/settings/planning'], [/^App preferences/, '/settings/app'], [/^Sam/, '/settings/account']] as const) {
+        for (const [row, path] of [[/^Nutrition & diet/, '/settings/nutrition'], [/^Planning defaults/, '/settings/planning'], [/^App preferences/, '/settings/app'], [/^Sam/, '/settings/account'], [/^Give feedback/, '/settings/feedback']] as const) {
             await act(async () => { fireEvent.press(screen.getByRole('button', { name: row })); });
             expect(screen).toHavePathname(path);
             await press('Go back');

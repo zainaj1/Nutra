@@ -5,6 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 /** Each feature and the only features it may import. A route may import any of them. */
 const ALLOWED_FEATURE_IMPORTS = {
   auth: [],
+  feedback: [],
   plan: [],
   setup: [],
   preferences: [],

@@ -1,10 +1,10 @@
+import { FormField } from '@/components/design/form-field';
 import { PageHeader } from '@/components/design/page-header';
 import { SetupPage } from '@/components/design/setup-page';
 import { SetupContinueButton } from '@/components/setup-continue-button';
-import colors from '@/constants/studio-colors.json';
 import { useFocusFirstError } from '@/src/lib/use-focus-first-error';
-import { useRef, type Ref } from 'react';
-import { Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { useRef } from 'react';
+import { Text, View, type TextInputInstance } from 'react-native';
 import { MAX_NAME_LENGTH } from '../domain/recipe-form';
 import { useRecipeForm } from '../hooks/use-recipe-form';
 
@@ -38,20 +38,5 @@ export function RecipeForm({ onSaved }: { onSaved: () => void }) {
                 <FormField ref={instructions} label="Instructions" placeholder="One step per line" multiline {...fieldProps('instructions')} />
             </View>
         </SetupPage>
-    );
-}
-
-type FormFieldProps = TextInputProps & { label: string; error?: string; ref: Ref<TextInputInstance> };
-
-function FormField({ label, error, multiline = false, ...inputProps }: FormFieldProps) {
-    return (
-        <View className="gap-2">
-            <Text className="text-label font-semibold text-studio-main">{label}</Text>
-            <TextInput accessibilityLabel={label} placeholderTextColor={colors.textMuted} multiline={multiline}
-                textAlignVertical={multiline ? 'top' : 'center'}
-                className={`rounded-control border bg-studio-card px-4 py-3 text-body text-studio-main ${multiline ? 'min-h-[120px]' : 'min-h-[50px]'} `
-                    + (error ? 'border-studio-error' : 'border-studio-inputBorder')} {...inputProps} />
-            {error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" className="text-supporting text-studio-error">{error}</Text>}
-        </View>
     );
 }

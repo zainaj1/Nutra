@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T18 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -434,10 +434,13 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **Screens:** 39.
 - **Evidence:** No destination exists.
 - **Change:** Form, preview and submission.
-- **Dependencies:** Blocked by decision D10. T6.
+- **Dependencies:** Decision D10. T6.
 - **API or storage:** Depends on the destination.
 - **Acceptance:** Closing the preview sends nothing. Success appears only after confirmed delivery.
 - **Tests:** Close, failure, retry and success.
+- **As built:** `PUT /api/feedback/{id}` saves the rating and comment in the `feedback` collection, with the user's ID and the time. The preview says
+  so. There is no route to read it: until there is a review tool, read the collection in the database.
+- **Differs from the design:** No rating is chosen at first, because "Easy" would be sent by people who never answered.
 
 ### T20 · Recipe photos (P2)
 
@@ -477,7 +480,7 @@ purchase sync failure; log and undo across Today and the week.
 | D7 | Sample week and Community | Leave out of the first release, as the handoff allows | — |
 | D8 | Sources for substitute ratios and prices | **Decided:** a small substitute table that the dietitian reviews. No costs for now; an API with current sales may come later | T13 |
 | D9 | How does stock at home get entered? | Built as recommended, not yet confirmed: offer to add items when marked bought; expiry stays optional | T14 |
-| D10 | Where does feedback go? | Undecided | T19 |
+| D10 | Where does feedback go? | Decided: the backend's MongoDB. A tool to review it comes later | T19 |
 | D11 | Where do recipe photos come from? | Decided: generated for each offered recipe and labelled as illustrations; see T20 | Visual match for 01, 02, 05, 07 |
 | D12 | Should App preferences ask for a city and for usage data? | **Decided (2026-12-27):** leave both out for now, because nothing uses them. Ask for a city once there is a grocery price source (D8): local prices are its only purpose. Ask about usage data only if the app starts to collect any | T18, D8 |
 

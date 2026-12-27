@@ -37,6 +37,7 @@ const SCREENS = [
     ['settings-planning', '/settings/planning', 'plan'],
     ['settings-app', '/settings/app', 'plan'],
     ['settings-account', '/settings/account', 'plan'],
+    ['settings-feedback', '/settings/feedback', 'plan'],
     ['metric-metrics', '/user-metrics', 'metric'],
 ];
 // Not 8081, so a running `make web` or `make ios` is left alone.

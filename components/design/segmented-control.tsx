@@ -3,7 +3,8 @@ import { Text, TouchableOpacity, View } from 'react-native';
 type SegmentedControlProps<Value extends string> = {
     /** `accessibilityLabel` replaces a label that reads badly aloud. */
     options: { value: Value; label: string; accessibilityLabel?: string }[];
-    selected: Value;
+    /** Null while a question has no answer. */
+    selected: Value | null;
     onSelect: (value: Value) => void;
     /** Set to name the question when the options are answers instead of views. */
     question?: string;

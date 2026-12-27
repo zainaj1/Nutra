@@ -114,6 +114,10 @@ const SHOTS = [
     ['settings-app', '/settings/app', 'plan'],
     ['settings-account', '/settings/account', 'plan'],
     ['settings-password', '/settings/password', 'plan'],
+    ['settings-feedback', '/settings/feedback', 'plan'],
+    ['settings-feedback-preview', '/settings/feedback', 'plan', ['Okay', { field: 'What could be better?', text: 'More soups, please.' }, 'Preview feedback']],
+    ['settings-feedback-sent', '/settings/feedback', 'plan', ['Okay', 'Preview feedback', 'Confirm sending feedback']],
+    ['settings-feedback-error', '/settings/feedback', 'service-error', ['Okay', 'Preview feedback', 'Confirm sending feedback']],
     ['metric-metrics', '/user-metrics', 'metric'],
     ['metric-goals', `/user-goals?${BODY}`, 'metric'],
     ['metric-paces', `/user-goals?${BODY}`, 'metric', 'Compare paces'],
@@ -256,7 +260,7 @@ async function takeShot(send, origin, [file, route, scenario, clickTarget, { hei
             const label = target.field ?? target;
             if (!await evaluate(click(label))) throw new Error(`${file}: nothing to click named "${label}"`);
             if (target.field) {
-                await evaluate(`document.querySelector('input[aria-label=${JSON.stringify(label)}]').focus()`);
+                await evaluate(`document.querySelector(':is(input, textarea)[aria-label=${JSON.stringify(label)}]').focus()`);
                 await call('Input.insertText', { text: target.text });
             }
             await wait(SETTLE_MS);

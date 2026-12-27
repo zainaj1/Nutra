@@ -74,6 +74,8 @@ function SettingsContent() {
                         accessibilityHint="Opens your account" showChevron
                         description={user?.primaryEmailAddress?.emailAddress || 'No email address added'}
                         onPress={() => router.push('/(app)/settings/account')} />
+                    <ListRow icon="chatbubble-outline" title="Give feedback" description="Tell us what could be better" showChevron
+                        onPress={() => router.push('/(app)/settings/feedback')} />
                 </ListGroup>
                 <SignOutButton disabled={!actions.canSignOut} onPress={actions.signOut.ask} />
             </ScrollView>

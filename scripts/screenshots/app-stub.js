@@ -138,6 +138,7 @@ function respond(path, body) {
     if (path.endsWith('/replacement')) return json(recipes[1]);
     if (path.endsWith('/recipies')) return json(recipes);
     if (path.endsWith('/api/recipes')) return json(scenario === 'no-plan' ? [] : personalRecipes);
+    if (path.includes('/api/feedback/')) return new Response(null, { status: 204 });
     if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);
     if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: scenario === 'stock' ? groceriesWithStock : groceries });
     if (path.endsWith('/stock')) return json(scenario === 'stock' ? stock : []);
