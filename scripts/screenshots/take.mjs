@@ -116,6 +116,7 @@ const SHOTS = [
     ['settings-planning-error', '/settings/planning', 'service-error'],
     ['settings-app', '/settings/app', 'plan'],
     ['settings-account', '/settings/account', 'plan'],
+    ['settings-account-delete', '/settings/account', 'plan', 'Delete account'],
     ['settings-password', '/settings/password', 'plan'],
     ['settings-feedback', '/settings/feedback', 'plan'],
     ['settings-feedback-preview', '/settings/feedback', 'plan', ['Okay', { field: 'What could be better?', text: 'More soups, please.' }, 'Preview feedback']],

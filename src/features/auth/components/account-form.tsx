@@ -1,7 +1,7 @@
 import { PageHeader } from '@/components/design/page-header';
 import { SetupPage } from '@/components/design/setup-page';
 import { SetupContinueButton } from '@/components/setup-continue-button';
-import { useRef } from 'react';
+import { useRef, type PropsWithChildren } from 'react';
 import { Text, type TextInputInstance } from 'react-native';
 import { fieldMessage, formMessage } from '../domain/auth-errors';
 import { useAccountForm } from '../hooks/use-account-form';
@@ -10,10 +10,10 @@ import { AuthLinkButton } from './auth-link-button';
 import { AuthError, AuthTextField } from './auth-text-field';
 import { CodeVerification } from './code-verification';
 
-type AccountFormProps = { onSaved: () => void; onChangePassword: () => void };
+type AccountFormProps = PropsWithChildren<{ onSaved: () => void; onChangePassword: () => void }>;
 
-/** The user's name and email address. A new address asks for the code sent to it. */
-export function AccountForm({ onSaved, onChangePassword }: AccountFormProps) {
+/** The user's name and email address. A new address asks for the code sent to it. `children` go below the form. */
+export function AccountForm({ onSaved, onChangePassword, children }: AccountFormProps) {
     const form = useAccountForm(onSaved);
     if (form.isVerifying) {
         return (
@@ -23,12 +23,12 @@ export function AccountForm({ onSaved, onChangePassword }: AccountFormProps) {
             </SetupPage>
         );
     }
-    return <AccountDetails form={form} onChangePassword={onChangePassword} />;
+    return <AccountDetails form={form} onChangePassword={onChangePassword}>{children}</AccountDetails>;
 }
 
-type AccountDetailsProps = { form: ReturnType<typeof useAccountForm>; onChangePassword: () => void };
+type AccountDetailsProps = PropsWithChildren<{ form: ReturnType<typeof useAccountForm>; onChangePassword: () => void }>;
 
-function AccountDetails({ form, onChangePassword }: AccountDetailsProps) {
+function AccountDetails({ form, onChangePassword, children }: AccountDetailsProps) {
     const { error, isBusy } = form;
     const nameError = fieldMessage(error, 'first_name');
     const emailError = fieldMessage(error, 'email_address');
@@ -55,6 +55,7 @@ function AccountDetails({ form, onChangePassword }: AccountDetailsProps) {
                 We send a code to a new address and switch once you enter it. You can still sign in with the old one.
             </Text>
             <AuthLinkButton label={form.hasPassword ? 'Change password' : 'Set a password'} disabled={isBusy} onPress={onChangePassword} />
+            {children}
         </SetupPage>
     );
 }

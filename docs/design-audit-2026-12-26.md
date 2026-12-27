@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T21 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T22 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -461,6 +461,15 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **Screens:** Recipe selection shows the skips left from three down. Without any, Skip is off and the page says when it returns; accepting still works.
 - **Limits:** A plan already started can be finished after a weekly limit, but not after the daily one. Undoing a skip does not give it back. A skip
   can make several new recipes, because the rest of the batch is made again, so a user with a large plan can reach 60 recipes before 10 skips.
+
+### T22 · Account deletion (added for the first release)
+
+- **Not in the design.** Apple requires it in apps where people can create an account.
+- **As built:** Settings, Account, "Delete account" asks once, then `DELETE /api/me` deletes everything saved for the user and last the Clerk account.
+  A deletion that fails halfway can be repeated. The phone then deletes its own files about the user and signs out.
+- **Kept:** What the user cost each day, without saying whose it was, because it counts towards the daily limit.
+- **Limits:** The weekly limits belong to the account, so a new account starts with a full allowance; only the daily limit then holds. A recipe
+  being made on another device during the deletion can leave a record of its count behind. Not tried with a live Clerk account.
 
 ## Verification tasks
 

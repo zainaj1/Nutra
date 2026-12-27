@@ -4,6 +4,8 @@ export interface StorageAdapter {
     read(filename: string): Promise<string | undefined>;
     /** Create or replace a file; throw StorageError on failure. */
     write(filename: string, contents: string): Promise<void>;
+    /** Delete every file whose name matches; throw StorageError on failure. */
+    deleteMatching(matches: (filename: string) => boolean): Promise<void>;
 }
 
 export type StorageErrorCode =

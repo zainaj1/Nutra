@@ -23,7 +23,16 @@ export class FileStorage {
         }
     }
 
-    private normalizeError(error: unknown, operation: 'read' | 'write'): StorageError {
+    /** Delete every file whose name matches. */
+    async deleteMatching(matches: (filename: string) => boolean): Promise<void> {
+        try {
+            await this.adapter.deleteMatching(matches);
+        } catch (error) {
+            throw this.normalizeError(error, 'delete');
+        }
+    }
+
+    private normalizeError(error: unknown, operation: 'read' | 'write' | 'delete'): StorageError {
         // Preserve adapter classifications and the original diagnostic information.
         if (error instanceof StorageError) return error;
         return new StorageError('unknown', `Failed to ${operation} file`, error);

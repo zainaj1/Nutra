@@ -38,9 +38,9 @@ export function classifyStorageFailure(error: unknown, filename?: string): Failu
     return 'unknown';
 }
 
-export function storageFailure(error: unknown, operation: 'read' | 'write', filename?: string): StorageError {
+export function storageFailure(error: unknown, operation: 'read' | 'write' | 'delete', filename?: string): StorageError {
     if (error instanceof StorageError) return error;
     const code = classifyStorageFailure(error, filename);
-    // A missing target during a write is a failure, never a successful no-op.
+    // A missing target during a write or delete is a failure, never a successful no-op.
     return new StorageError(code === 'missing' ? 'unavailable' : code, `Failed to ${operation} file`, error);
 }
