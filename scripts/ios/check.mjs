@@ -30,6 +30,7 @@ const SCREENS = [
     ['food-preferences', '/food-preferences', 'no-plan'],
     ['setup-meals', '/setup-meals', 'no-plan'],
     ['select-meals', '/select-meals?generationId=plan-1', 'plan', '/select-meals'],
+    ['select-meals-no-skips', '/select-meals?generationId=plan-1', 'no-skips', '/select-meals'],
     ['plan-review', '/plan-review?generationId=plan-1', 'plan-review', '/plan-review'],
     ['settings', '/settings', 'plan'],
     ['settings-nutrition', '/settings/nutrition', 'plan'],

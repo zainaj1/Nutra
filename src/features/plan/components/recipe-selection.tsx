@@ -1,6 +1,7 @@
 import { ErrorNotice } from '@/components/error-notice';
 import type { ComponentProps } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
+import { canSkip, describeSkipsLeft } from '../domain/usage-limits';
 import type { RecipeSelectionState } from '../hooks/recipe-selection-steps';
 import { CandidateActions } from './candidate-actions';
 import { CandidatePreview } from './candidate-preview';
@@ -27,31 +28,47 @@ export function RecipeSelection({ state, onAccept, onSkip, onRecover, onEditPref
             ? <NoRecipeFits error={state.error} onEditPreferences={onEditPreferences} />
             : <Unavailable error={state.error} action={{ label: 'Try again', onPress: onRecover }} />;
         case 'needs-refresh': return <Unavailable error={state.error} action={{ label: 'Refresh plan', onPress: onRecover }} />;
-        case 'choosing': return (
-            <>
-                <View className="flex-col items-center justify-center">
-                    <SwipeableCard key={state.recipe.recipe_id} onAccept={onAccept} onSkip={onSkip}>
-                        <CandidatePreview recipe={state.recipe} />
-                    </SwipeableCard>
-                    <SwipeHint />
-                    <CandidateActions onAccept={onAccept} onSkip={onSkip} />
-                    <TouchableOpacity accessibilityRole="button" onPress={onEditPreferences} className="mt-4 px-4 py-3">
-                        <Text className="text-sm font-semibold text-studio-primary">Edit food preferences</Text>
-                    </TouchableOpacity>
-                </View>
-                {state.error && (
-                    <SelectionError error={state.error} hint="Your recipe is still here. You can try accepting or rejecting it again." />
-                )}
-            </>
-        );
+        case 'choosing': return <RecipeChoice state={state} onAccept={onAccept} onSkip={onSkip} onEditPreferences={onEditPreferences} />;
     }
 }
 
+type RecipeChoiceProps = Pick<RecipeSelectionProps, 'onAccept' | 'onSkip' | 'onEditPreferences'> & {
+    state: Extract<RecipeSelectionState, { kind: 'choosing' }>;
+};
+
+function RecipeChoice({ state: { plan, recipe, error }, onAccept, onSkip, onEditPreferences }: RecipeChoiceProps) {
+    const isSkippable = canSkip(plan);
+    const skipsLeft = describeSkipsLeft(plan);
+    return (
+        <>
+            <View className="flex-col items-center justify-center">
+                <SwipeableCard key={recipe.recipe_id} onAccept={onAccept} onSkip={onSkip} canSkip={isSkippable}>
+                    <CandidatePreview recipe={recipe} />
+                </SwipeableCard>
+                <SwipeHint canSkip={isSkippable} />
+                <CandidateActions onAccept={onAccept} onSkip={onSkip} canSkip={isSkippable} />
+                {skipsLeft && <Text className="text-sm text-center text-studio-muted mt-4">{skipsLeft}</Text>}
+                <TouchableOpacity accessibilityRole="button" onPress={onEditPreferences} className="mt-4 px-4 py-3">
+                    <Text className="text-sm font-semibold text-studio-primary">Edit food preferences</Text>
+                </TouchableOpacity>
+            </View>
+            {error && (
+                <SelectionError
+                    error={error}
+                    hint={isSkippable
+                        ? 'Your recipe is still here. You can try accepting or rejecting it again.'
+                        : 'Your recipe is still here. You can still accept it.'}
+                />
+            )}
+        </>
+    );
+}
+
 /** Hidden from screen readers, which use these gestures for themselves; the buttons do the same. */
-function SwipeHint() {
+function SwipeHint({ canSkip: isSkippable }: { canSkip: boolean }) {
     return (
         <View aria-hidden className="self-stretch flex-row justify-between px-1 mt-4">
-            <Text className="text-caption text-studio-muted">← Swipe left to skip</Text>
+            <Text className="text-caption text-studio-muted">{isSkippable ? '← Swipe left to skip' : ''}</Text>
             <Text className="text-caption text-studio-muted">Swipe right to accept →</Text>
         </View>
     );

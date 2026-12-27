@@ -17,10 +17,15 @@ const SCROLL_OFFSET = 12;
 /** Long enough for the page to replace the card first. */
 const RECOVER_DELAY_MS = 300;
 
-type SwipeableCardProps = PropsWithChildren<{ onAccept: () => void; onSkip: () => void }>;
+type SwipeableCardProps = PropsWithChildren<{
+    onAccept: () => void;
+    onSkip: () => void;
+    /** Otherwise the card returns to its place after a swipe to the left. */
+    canSkip: boolean;
+}>;
 
 /** Lets a card be swiped right to accept or left to skip. A shortcut only: the page must also show buttons. */
-export function SwipeableCard({ onAccept, onSkip, children }: SwipeableCardProps) {
+export function SwipeableCard({ onAccept, onSkip, canSkip, children }: SwipeableCardProps) {
     const { width } = useWindowDimensions();
     const isMotionReduced = useReducedMotion();
     const offsetX = useSharedValue(0);
@@ -46,7 +51,7 @@ export function SwipeableCard({ onAccept, onSkip, children }: SwipeableCardProps
 
     function release(x: number, y: number, isCanceled: boolean) {
         const decision = isCanceled ? undefined : decisionForSwipe(x, y);
-        if (!decision) {
+        if (!decision || (decision === 'reject' && !canSkip)) {
             offsetX.set(withTiming(0, { duration: RETURN_MS }));
             offsetY.set(withTiming(0, { duration: RETURN_MS }));
             return;
@@ -97,7 +102,7 @@ export function SwipeableCard({ onAccept, onSkip, children }: SwipeableCardProps
             <Animated.View style={[styles.card, cardStyle]}>
                 {children}
                 <SwipeStamp decision="accept" offsetX={offsetX} />
-                <SwipeStamp decision="reject" offsetX={offsetX} />
+                {canSkip && <SwipeStamp decision="reject" offsetX={offsetX} />}
             </Animated.View>
         </GestureDetector>
     );

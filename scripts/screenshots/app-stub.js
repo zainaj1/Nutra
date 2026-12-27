@@ -115,13 +115,15 @@ const personalRecipes = [
 ];
 const previews = { servings: servingsPreview, substitute: swapPreview, trade: mealTradePreview };
 
+const skipAllowances = { 'few-skips': { left: 3, more_at: null }, 'no-skips': { left: 0, more_at: '2026-01-08T15:05:00Z' } };
+
 function respond(path, body) {
     const isComplete = scenario === 'plan-locked';
     const isReview = scenario === 'plan-review' || scenario === 'replace';
     const plan = {
         generation_id: 'plan-1', status: isComplete ? 'COMPLETED' : 'IN_PROGRESS',
         accepted_recipe_count: isComplete || isReview ? 3 : 1, required_recipe_count: 3,
-        requirements: { number_of_people: 2 }, undoable_recipe_id: isComplete ? null : 'r3', ...(isReview && { status: 'IN_REVIEW' }),
+        requirements: { number_of_people: 2 }, undoable_recipe_id: isComplete ? null : 'r3', skip_allowance: skipAllowances[scenario] ?? { left: 10, more_at: null }, ...(isReview && { status: 'IN_REVIEW' }),
     };
     if (scenario === 'service-error') return json({ error: 'unavailable', reason: 'stub' }, 503);
     if (path.endsWith('/active_plan_generation')) {
@@ -150,6 +152,12 @@ function respond(path, body) {
     if (path.endsWith('/planning_defaults')) return json(scenario === 'plan' ? { number_of_people: 2, meals_per_day: 3, meals: ['lunch', 'dinner'] } : null);
     if (path.endsWith('/restriction_conflicts')) return json([{ recipe_name: 'Chicken rice bowl' }, { recipe_name: 'Baked salmon with greens' }]);
     if (path.endsWith('/candidates')) {
+        if (scenario === 'daily-limit') {
+            return json({
+                error: 'daily_limit_reached', available_at: '2026-01-06T00:00:00Z',
+                reason: 'Nutra has made all the new recipes it can today. Your choices are saved.',
+            }, 429);
+        }
         if (scenario === 'none-fit') return json({ error: 'no_recipe_fits_preferences' }, 409);
         return scenario === 'recipe-error' ? json({ error: 'candidate_generation_failed' }, 502)
             : json({ ...recipes[1], over: true });

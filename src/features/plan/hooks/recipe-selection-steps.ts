@@ -6,6 +6,7 @@ import {
 } from '../api/plan-api';
 import { NewPlanRequiredError, startNewPlanIntent, type PlanRequirements } from '../api/plan-creation-intent';
 import { needsRecipe } from '../domain/is-plan-complete';
+import { isUsageLimit } from '../domain/usage-limits';
 import type { Candidate, Plan } from '../types';
 
 const REFRESH_FAILED = 'Could not refresh your plan. Please try again.';
@@ -97,7 +98,10 @@ async function offerRecipe(getToken: GetToken, plan: Plan): Promise<RecipeSelect
 async function offerReplacement(getToken: GetToken, plan: Plan, recipeId: string): Promise<RecipeSelectionState> {
     const replacing: Plan = { ...plan, replacing_recipe_id: recipeId, undoable_recipe_id: null };
     try {
-        return { kind: 'choosing', plan: replacing, recipe: await requestReplacement(getToken, plan.generation_id, recipeId) };
+        const recipe = await requestReplacement(getToken, plan.generation_id, recipeId);
+        // Replacing used a skip. Without the new count, the server still refuses one too many.
+        const updated = await loadPlan(getToken, plan.generation_id, REFRESH_FAILED).catch(() => null);
+        return { kind: 'choosing', plan: { ...replacing, skip_allowance: updated?.skip_allowance }, recipe };
     } catch (error) {
         if (error instanceof PlanRequestError && error.code === 'recipe_not_in_plan') return offerRecipe(getToken, plan);
         return withoutRecipe(replacing, error);
@@ -123,6 +127,7 @@ export async function saveDecision(
         if (error instanceof PlanRequestError) {
             // An earlier attempt finished the plan but its reply was lost.
             if (error.code === 'plan_completed') return refreshPlan(getToken, plan, null);
+            if (isUsageLimit(error.code)) return explainLimit(getToken, plan, error);
             if (isRecipeGone(error, decision)) return withoutRecipe(plan, error);
         }
         const isExplained = error instanceof PlanRequestError || error instanceof SessionExpiredError || error instanceof TypeError;
@@ -131,6 +136,12 @@ export async function saveDecision(
     }
     // The decision succeeded. Never offer the old recipe again.
     return refreshPlan(getToken, plan, nextRecipe);
+}
+
+/** A limit can be reached before or after a skip was saved, so ask the server which recipe is offered now. */
+async function explainLimit(getToken: GetToken, plan: Plan, limit: PlanRequestError): Promise<RecipeSelectionState> {
+    const current = await reloadAndOfferRecipe(getToken, plan);
+    return current.kind === 'choosing' ? { ...current, error: limit.message } : current;
 }
 
 type OfferState = Extract<RecipeSelectionState, { kind: 'choosing' | 'needs-recipe' }>;

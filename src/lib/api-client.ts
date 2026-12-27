@@ -1,5 +1,5 @@
 import { SessionExpiredError } from './authenticated-fetch';
-import { isObject } from './type-guards';
+import { isMoment, isObject } from './type-guards';
 
 /** Build a backend URL. `path` starts with a slash and has its values already encoded. */
 export function apiUrl(path: string): string {
@@ -23,7 +23,12 @@ function backendOrigin(): string {
     return address?.startsWith('http://') ? address : `https://${address}`;
 }
 
-export type ApiError = { code?: string; message: string };
+export type ApiError = {
+    code?: string;
+    message: string;
+    /** When the same request may succeed, if a limit was reached. */
+    availableAt?: string;
+};
 
 export type ApiErrorTexts = {
     fallback: string;
@@ -43,7 +48,7 @@ export async function readApiError(response: Response, texts: ApiErrorTexts): Pr
     const message = (code && texts.byCode?.get(code))
         || readDetail(details, response.status)
         || defaultMessage(response.status, texts);
-    return { code, message };
+    return { code, message, availableAt: isMoment(details.available_at) ? details.available_at : undefined };
 }
 
 function readDetail(body: Record<string, unknown>, status: number): string | undefined {

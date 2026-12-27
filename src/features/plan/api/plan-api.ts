@@ -1,6 +1,7 @@
 import { apiUrl, readApiError } from '@/src/lib/api-client';
 import { authenticatedFetch, type GetToken } from '@/src/lib/authenticated-fetch';
 import { PLAN_ERROR_MESSAGES } from '../domain/plan-error-messages';
+import { describeMoment } from '../domain/usage-limits';
 import { isCandidate, isPlan, type Candidate, type Plan } from '../types';
 import { toCalendarDay } from '@/src/lib/calendar-day';
 import type { PlanRequirements } from './plan-creation-intent';
@@ -126,10 +127,11 @@ async function readPlan(response: Response): Promise<Plan> {
 
 async function requireOk(response: Response, fallback: string): Promise<void> {
     if (response.ok) return;
-    const { code, message } = await readApiError(response, {
+    const { code, message, availableAt } = await readApiError(response, {
         fallback,
         serverError: 'The recipe service is temporarily unavailable. Please try again shortly.',
         byCode: PLAN_ERROR_MESSAGES,
     });
-    throw new PlanRequestError(message, response.status, code);
+    const explanation = availableAt ? `${message} You can try again after ${describeMoment(availableAt)}.` : message;
+    throw new PlanRequestError(explanation, response.status, code);
 }

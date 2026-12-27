@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T21 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -452,6 +452,15 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** `image` holds a path on the backend; a public photo endpoint; a Docker volume. Older recipes keep an empty `image`.
 - **Acceptance:** Nobody waits for a photo, and a failed one never affects its recipe. Fake recipes cost nothing.
 - **Tests:** Late, failed and deleted photos; loading without signing in; retries in the app.
+
+### T21 · Limits on AI spending (added for the first release)
+
+- **Not in the design.** Each new recipe costs money, so users must not be able to ask for endless ones.
+- **As built:** In any seven days a user may skip or replace 10 recipes, and starts no plan that would bring them above 60 new recipes. All users
+  together may cost an estimated $5 in a UTC day. The server counts, so restarting a plan or signing in elsewhere gives nothing back.
+- **Screens:** Recipe selection shows the skips left from three down. Without any, Skip is off and the page says when it returns; accepting still works.
+- **Limits:** A plan already started can be finished after a weekly limit, but not after the daily one. Undoing a skip does not give it back. A skip
+  can make several new recipes, because the rest of the batch is made again, so a user with a large plan can reach 60 recipes before 10 skips.
 
 ## Verification tasks
 

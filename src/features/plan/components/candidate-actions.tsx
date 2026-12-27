@@ -2,7 +2,9 @@ import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, TouchableOpacity, View } from 'react-native';
 
-export function CandidateActions({ onAccept, onSkip }: { onAccept: () => void; onSkip: () => void }) {
+type CandidateActionsProps = { onAccept: () => void; onSkip: () => void; canSkip: boolean };
+
+export function CandidateActions({ onAccept, onSkip, canSkip }: CandidateActionsProps) {
     return (
         <View className="flex-row gap-8 mt-6">
             <TouchableOpacity
@@ -19,8 +21,10 @@ export function CandidateActions({ onAccept, onSkip }: { onAccept: () => void; o
                 accessibilityRole="button"
                 accessibilityLabel="Reject recipe"
                 activeOpacity={0.75}
+                accessibilityState={{ disabled: !canSkip }}
+                disabled={!canSkip}
                 onPress={onSkip}
-                className="bg-white border border-studio-border w-20 h-20 rounded-full items-center justify-center shadow-sm"
+                className={`bg-white border border-studio-border w-20 h-20 rounded-full items-center justify-center shadow-sm ${canSkip ? '' : 'opacity-40'}`}
             >
                 <Ionicons name="close" size={28} color={colors.primary} />
                 <Text className="text-studio-muted text-xs font-semibold">Skip</Text>
