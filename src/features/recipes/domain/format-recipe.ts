@@ -13,7 +13,7 @@ export function describeTimeAndCalories({ cookingDetails, nutritionPerServing }:
     return calories == null ? cookingDetails.cookTime : `${cookingDetails.cookTime} · ${Math.round(calories)} kcal`;
 }
 
-/** "Lunch · 25 min · 446 kcal" */
-export function describeMeal(recipe: Recipe): string {
-    return `${mealLabel(recipe.meal_slot)} · ${describeTimeAndCalories(recipe)}`;
+/** "Lunch · 25 min · 446 kcal". A recipe's own slot also names its cooking batch, as in "lunch_1". */
+export function describeMeal(recipe: Recipe, meal: string = recipe.meal_slot): string {
+    return `${mealLabel(meal)} · ${describeTimeAndCalories(recipe)}`;
 }

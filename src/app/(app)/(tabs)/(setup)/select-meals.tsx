@@ -4,6 +4,7 @@ import { RecipeSelection, useRecipeSelection } from '@/src/features/plan';
 import { usePreferencesChange } from '@/src/features/preferences';
 import { useSyncRecipesOnLeave } from '@/src/features/recipes';
 import { parseMealPreferences } from '@/src/features/setup';
+import { mondayOf } from '@/src/lib/calendar-day';
 import { firstParam } from '@/src/lib/route-params';
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -19,7 +20,7 @@ function SelectMealsContent() {
     const router = useRouter();
     const params = useLocalSearchParams();
     useSyncRecipesOnLeave();
-    const { cookDayCount, people, meals, mealsPerDay, withoutTargets } = parseMealPreferences(params);
+    const { cookDayCount, cookingDates, people, meals, mealsPerDay, withoutTargets } = parseMealPreferences(params);
     const { state, accept, skip, recover, recheck } = useRecipeSelection({
         planId: firstParam(params.generationId),
         requirements: {
@@ -28,6 +29,8 @@ function SelectMealsContent() {
             meals,
             meals_per_day: mealsPerDay,
             without_targets: withoutTargets || undefined,
+            // Left out for links made before the app asked for dates.
+            ...(cookingDates && { week_start: mondayOf(cookingDates[0]), cooking_dates: cookingDates }),
         },
     });
 

@@ -491,7 +491,7 @@ it.each([
 ])('creates a new plan for the same answers when %s', async (_label, activePlan) => {
     const finishedKey = await saveFinishedIntent();
     jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
-        if (url.endsWith('/active_plan_generation')) return activePlan;
+        if (url.includes('/active_plan_generation')) return activePlan;
         if (url.endsWith('/candidates')) return response(recipe);
         return response(url.endsWith('/generation_1') ? completedPlan : { ...plan, generation_id: 'generation_2' });
     });
@@ -528,6 +528,37 @@ it('sends the meals eaten in a day, and never resumes a plan with targets after 
     expect(creationKeys()[0]).not.toBe(withTargets.key);
     // The server reads the saved choice, so the local marker is not sent.
     expect(JSON.parse(creations()[0][2]!.body as string)).toEqual({ ...requirements, meals_per_day: 3 });
+});
+
+it('sends the chosen cooking dates and the Monday of their week', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+        cookDayCount: '2', cookingDates: '2099-01-08,2099-01-06', people: '2', meals: 'breakfast,dinner',
+    });
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(screen.getByText('Chicken')).toBeTruthy());
+    expect(JSON.parse(creations()[0][2]!.body as string)).toEqual({
+        ...requirements, cook_days: 2, week_start: '2099-01-05', cooking_dates: ['2099-01-06', '2099-01-08'],
+    });
+});
+
+it.each([
+    ['this week’s plan is still active', response({ ...completedPlan, generation_id: 'this-week' }), 0],
+    ['the user ended it', response({ reason: 'No active plan generation found' }, 404), 1],
+])('decides whether to replace a finished plan for a later week when %s', async (_label, activePlan, created) => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+        cookDayCount: '1', cookingDates: '2099-01-05', people: '2', meals: 'breakfast,dinner',
+    });
+    const dated = { ...requirements, cook_days: 1, week_start: '2099-01-05', cooking_dates: ['2099-01-05'] };
+    const { key } = await getPlanIntent(baseUrl, currentUser, dated);
+    files.set([...files.keys()][0], JSON.stringify({ key, requirements: dated, planId: 'generation_1' }));
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
+        if (url.includes('/active_plan_generation')) return activePlan;
+        if (url.endsWith('/candidates')) return response(recipe);
+        return response(url.endsWith('/generation_1') ? { ...completedPlan, requirements: dated } : { ...plan, generation_id: 'generation_2' });
+    });
+    const screen = await render(<SelectMeals />);
+    await waitFor(() => expect(screen.getByText(created ? 'Chicken' : 'All recipes accepted!')).toBeTruthy());
+    expect(creations()).toHaveLength(created);
 });
 
 /** Run what the screen does each time the user returns to it. */

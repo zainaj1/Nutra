@@ -35,6 +35,8 @@ in `src/lib/`.
 
 - Recipe details and Settings open above the tabs, so going back finds the previous page as the user left it.
 - `navigation.reset` needs the complete state (`...navigation.getState()`); Expo Router ignores a partial one.
+- Days are text such as `2026-01-12` in the user's own calendar (`src/lib/calendar-day.ts`). Never parse one with
+  `new Date(day)` or make one with `toISOString`: both use UTC. Tests stop the clock with `test-support/fix-date.ts`.
 - API fields `recipies` and `ingridents` are misspelled in the backend contract. Keep them.
 - Refs, `active` flags and shared promises around requests prevent duplicate plans. Do not simplify them away.
 - `docs/known-issues.md` lists known bugs. Do not fix one as part of another task.

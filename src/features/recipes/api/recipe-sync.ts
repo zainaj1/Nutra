@@ -34,7 +34,7 @@ export function clearRecipeCards(userId: string): void {
     revisions.set(userId, (revisions.get(userId) ?? 0) + 1);
     pending.delete(userId);
     forgetRecipes(userId);
-    publish(userId, { recipes: [], planSetup: false, generationId: null });
+    publish(userId, { recipes: [], meals: [], planSetup: false, generationId: null });
 }
 
 /** Manual sync always asks for the signed-in user's current backend plan. */

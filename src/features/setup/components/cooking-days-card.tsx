@@ -1,19 +1,29 @@
+import { SegmentedControl } from '@/components/design/segmented-control';
+import { WeekStrip } from '@/components/design/week-strip';
+import { formatDay, type CalendarDay } from '@/src/lib/calendar-day';
 import { Text, View } from 'react-native';
-import { COOKING_DAYS } from '../domain/meal-options';
-import { OptionTile } from './option-tile';
+import type { CookingWeek } from '../hooks/use-meal-preferences';
 
-export function CookingDaysCard({ selectedDays, onToggle }: { selectedDays: string[]; onToggle: (day: string) => void }) {
-    const letters = COOKING_DAYS.filter(day => selectedDays.includes(day.name)).map(day => day.letter);
+const WEEKS: { value: CookingWeek; label: string }[] = [
+    { value: 'this', label: 'This week' },
+    { value: 'next', label: 'Next week' },
+];
+
+type CookingDaysCardProps = {
+    cookingWeek: { week: CookingWeek; days: CalendarDay[]; today: CalendarDay; selectedDates: CalendarDay[] };
+    onSelectWeek: (week: CookingWeek) => void;
+    onToggle: (day: CalendarDay) => void;
+};
+
+export function CookingDaysCard({ cookingWeek, onSelectWeek, onToggle }: CookingDaysCardProps) {
+    const { week, days, today, selectedDates } = cookingWeek;
+    const names = selectedDates.map(day => formatDay(day, { weekday: 'short', month: 'short', day: 'numeric' }));
     return (
-        <View className="bg-white rounded-2xl border border-studio-border p-4 mb-6">
-            <View className="flex-row justify-between gap-1 w-full">
-                {COOKING_DAYS.map(day => (
-                    <OptionTile key={day.name} label={day.letter} accessibilityLabel={day.name}
-                        selected={selectedDays.includes(day.name)} onPress={() => onToggle(day.name)} />
-                ))}
-            </View>
-            <Text className="text-xs text-studio-muted mt-4">
-                {letters.length ? `${letters.length} cooking days · ${letters.join(', ')}` : 'Choose the days you’d like to cook.'}
+        <View className="mb-6 gap-3">
+            <SegmentedControl options={WEEKS} selected={week} onSelect={onSelectWeek} />
+            <WeekStrip days={days} selectedDays={selectedDates} onPress={onToggle} isDisabled={day => day < today} />
+            <Text className="text-supporting text-studio-muted">
+                {names.length ? `Cooking on ${names.join(' · ')}` : 'Choose the days you’d like to cook.'}
             </Text>
         </View>
     );

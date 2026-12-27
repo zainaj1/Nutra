@@ -42,7 +42,7 @@ beforeEach(() => {
     jest.mocked(useAuth).mockReturnValue({ getToken, userId: 'user-1', isLoaded: true, isSignedIn: true } as never);
     jest.mocked(useClerk).mockReturnValue({ signOut: jest.fn().mockResolvedValue(undefined) } as never);
     jest.mocked(useLocalSearchParams).mockReturnValue({ generationId: 'plan/1' });
-    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => response(url.endsWith('/active_plan_generation') ? { generation_id: 'saved-plan' } : groceries));
+    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => response(url.includes('/active_plan_generation') ? { generation_id: 'saved-plan' } : groceries));
 });
 afterEach(async () => { await cleanup(); });
 

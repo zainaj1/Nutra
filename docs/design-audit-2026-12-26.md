@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T6 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T7 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`.
 
 ## Summary
@@ -24,7 +24,7 @@ Highest-impact gaps, in order:
 5. **A plan has no dates.** The app sends only the number of cooking days. Today, logging, progress and meal swaps all depend on dates.
 6. **There is no password recovery.**
 
-Next task: T7, or any other task whose dependencies are done.
+Next task: T8, or any other task whose dependencies are done.
 
 ## Scope and method
 
@@ -228,6 +228,9 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
   retries, so saved intents without dates must keep working. Older plans stay undated.
 - **Acceptance:** Choosing Monday and Thursday shows those dates. Switching days changes the meal shown. Dates follow the user's local day.
 - **Tests:** Batch coverage across seven days, late cooking days, month and daylight-saving boundaries, legacy intents and plans.
+- **As built:** Each batch lasts until the next cooking date, so its servings follow the chosen days. Today shows the plan's seven days, which start on
+  a Monday only if the user cooks then. The app has no meal times, so "Up next" assumes breakfast ends at 11:00, lunch at 15:00 and dinner at 21:00.
+- **Left for T9:** Today shows only one plan. With next week's plan ready, this week's stays active until it ends, and nothing links to the later one.
 
 ### T8 · Meal logs and progress (P1)
 
@@ -357,6 +360,17 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **Acceptance:** Closing the preview sends nothing. Success appears only after confirmed delivery.
 - **Tests:** Close, failure, retry and success.
 
+### T20 · Recipe photos (P2)
+
+- **Screens:** 01, 02, 05, 07.
+- **Evidence:** The app could show a recipe's `image`, but the backend always left it empty.
+- **Change:** Generate a low-quality photo for each offered recipe in the background and serve it at an unguessable link. Show the placeholder until
+  it loads or when it fails, and label it "AI illustration". Delete the photos of skipped recipes.
+- **Dependencies:** Decision D11.
+- **API or storage:** `image` holds a path on the backend; a public photo endpoint; a Docker volume. Older recipes keep an empty `image`.
+- **Acceptance:** Nobody waits for a photo, and a failed one never affects its recipe. Fake recipes cost nothing.
+- **Tests:** Late, failed and deleted photos; loading without signing in; retries in the app.
+
 ## Verification tasks
 
 | ID | Unknown | Smallest check |
@@ -379,13 +393,13 @@ purchase sync failure; log and undo across Today and the week.
 | D2 | How are portions sized when targets are off? | **Decided:** normal household servings. Also ask how many meals the user eats in a day, separately from how many Nutra should plan. Someone who plans one meal may want a normal share of the day (about a quarter to a third) or may eat all their calories in it | T3 |
 | D3 | Who reviews eligibility rules and health copy? | **Decided:** a dietitian, before release. T1 can proceed with the stricter behaviour | T3, T17 |
 | D4 | Free-text or fixed allergens? | **Decided:** a fixed list for common allergens plus free-text exclusions | T4 |
-| D5 | When does a week start, and what covers days before the first cooking day? | Monday start; the user chooses the first cooking date | T7 |
+| D5 | When does a week start, and what covers days before the first cooking day? | Decided in T7: the user picks days in a Monday-to-Sunday week, and the plan covers seven days from the first one | T7 |
 | D6 | Should unique recipe count be separate from days × meals? | Defer until T9; it changes the batch and budget model | T9 |
 | D7 | Sample week and Community | Leave out of the first release, as the handoff allows | — |
 | D8 | Sources for substitute ratios and prices | A small reviewed substitute table; show prices as unknown | T13 |
 | D9 | How does stock at home get entered? | Offer to add items when marked bought; expiry stays optional | T14 |
 | D10 | Where does feedback go? | Undecided | T19 |
-| D11 | Where do recipe photos come from? | Keep the neutral placeholder until a source is chosen | Visual match for 01, 02, 05, 07 |
+| D11 | Where do recipe photos come from? | Decided: generated for each offered recipe and labelled as illustrations; see T20 | Visual match for 01, 02, 05, 07 |
 
 ## Assumptions
 

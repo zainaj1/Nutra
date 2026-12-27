@@ -1,4 +1,5 @@
 import { isMacros, type Macros } from '@/src/features/plan';
+import type { CalendarDay } from '@/src/lib/calendar-day';
 import { isNonnegativeNumber, isObject } from '@/src/lib/type-guards';
 
 export type Recipe = {
@@ -14,10 +15,21 @@ export type Recipe = {
     image: string;
 };
 
+/** One meal on one day. Its ID is unique within the plan and stays the same if the recipe changes. */
+export type MealOccurrence = {
+    occurrence_id: string;
+    day: CalendarDay;
+    meal: string;
+    recipe_id: string;
+    cooking_date: CalendarDay;
+};
+
 /** The recipes to show on Home. `planSetup` is false when there is no plan with recipes. */
 export type HomeRecipes = {
     planSetup: boolean;
     recipes: Recipe[];
+    /** Every meal of the week in order. Empty for a plan without dates. */
+    meals: MealOccurrence[];
     generationId: string | null;
     /** Set when the user still has recipes to choose, so there is no plan for this week yet. */
     unfinishedPlanId?: string;

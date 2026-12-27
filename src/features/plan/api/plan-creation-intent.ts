@@ -1,4 +1,5 @@
 import { randomUUID } from 'expo-crypto';
+import type { CalendarDay } from '@/src/lib/calendar-day';
 import { fileStorage } from '@/src/lib/file-storage';
 
 export type PlanRequirements = {
@@ -12,6 +13,9 @@ export type PlanRequirements = {
      * made with targets from being resumed after the user turned them off, and the reverse.
      */
     without_targets?: true;
+    /** The Monday of the cooking week, and each day the user cooks. Missing from requests saved before the app asked. */
+    week_start?: CalendarDay;
+    cooking_dates?: CalendarDay[];
 };
 export type PlanCreationIntent = { key: string; requirements?: PlanRequirements; planId?: string };
 

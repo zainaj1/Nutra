@@ -65,14 +65,20 @@ generated keys on different devices represent different intents.
 
 ## Today and Recipes
 
-Today asks the backend for the signed-in user's plan: `GET /api/plan_generations/active_plan_generation`, then
-`GET /api/plan_generations/{generation_id}/recipies`. A `generationId` URL parameter skips the first request and
-loads that plan. Today does not read `user-plan.json`; setup writes that file for a later feature.
+Today asks the backend for the signed-in user's plan: `GET /api/plan_generations/active_plan_generation?today=<date>`, then
+`/recipies` and `/occurrences` under `GET /api/plan_generations/{generation_id}`. A `generationId` URL parameter skips the
+first request and loads that plan, unless its week is over. Today does not read `user-plan.json`; setup writes that file for a later feature.
 
 Today shows the "Create My Plan" screen when there is no active plan, the plan no longer exists, or it has no
 recipes. Any other failure shows an error message.
 
-Recipes load once per page mount. Re-renders, opening recipe details and switching tabs do not fetch again, and
+A plan with cooking dates shows its seven days, and the meals of the chosen day. A plan made before the app asked for dates
+lists all its recipes. Today follows the day on the device and loads afresh when that changes.
+
+A recipe's photo is made after the recipe is offered, so `components/recipe-photo.tsx` shows a placeholder and tries again
+for about a minute.
+
+Recipes load once per page mount and day. Re-renders, opening recipe details and switching tabs do not fetch again, and
 there is no polling or automatic retry. Today updates without remounting when the user presses **Sync recipes** or
 **Restart plan** in Settings. Opening Today with a different `generationId`, as **Confirm plan** does, loads afresh.
 

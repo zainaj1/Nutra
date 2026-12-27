@@ -12,7 +12,8 @@ export default function SetupMeals() {
     const withoutTargets = parseWithoutTargets(useLocalSearchParams());
     const form = useMealPreferences();
     const preferences = {
-        cookDayCount: form.cookingDays.length, people: form.people, meals: form.meals, mealsPerDay: form.mealsPerDay, withoutTargets,
+        cookDayCount: form.cookingDates.length, cookingDates: form.cookingDates, people: form.people, meals: form.meals,
+        mealsPerDay: form.mealsPerDay, withoutTargets,
     };
 
     const continueButton = (
@@ -25,8 +26,8 @@ export default function SetupMeals() {
     return (
         <SetupPage footer={continueButton}>
             <PageHeading title="Make room for good food" subtitle="A plan that fits your week, your table, and the meals you love." />
-            <SectionLabel text="Cooking days" />
-            <CookingDaysCard selectedDays={form.cookingDays} onToggle={form.toggleCookingDay} />
+            <SectionLabel text="When will you cook?" />
+            <CookingDaysCard cookingWeek={form.cookingWeek} onSelectWeek={form.selectWeek} onToggle={form.toggleCookingDate} />
             <SectionLabel text="Around your table" />
             <PeopleStepper people={form.people} onAdd={form.addPerson} onRemove={form.removePerson} />
             <SectionLabel text="Meals to plan" />
@@ -34,7 +35,7 @@ export default function SetupMeals() {
             <SectionLabel text="Your usual day" />
             <MealsPerDayStepper mealsPerDay={form.mealsPerDay} plannedMealCount={form.meals.length}
                 onAdd={form.addMealPerDay} onRemove={form.removeMealPerDay} />
-            <WeekSummary cookDayCount={preferences.cookDayCount} people={form.people} meals={form.meals} />
+            <WeekSummary cookingDates={form.cookingDates} people={form.people} meals={form.meals} />
         </SetupPage>
     );
 }

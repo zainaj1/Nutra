@@ -41,13 +41,14 @@ const recipe: Recipe = {
 const response = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data }) as Response;
 const getToken = jest.fn();
 
+const isMeals = (url: string) => url.endsWith('/occurrences');
 const isStatus = (url: string) => url.endsWith('/user_macros/status');
 const planRequests = () => jest.mocked(authenticatedFetch).mock.calls.filter(([, url]) => !isStatus(url));
 let targets: string;
 /** Answer every plan request the same way. */
 function answerPlans(data: unknown, status = 200) {
     jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) =>
-        isStatus(url) ? response({ targets }) : response(data, status));
+        isStatus(url) ? response({ targets }) : response(isMeals(url) && status < 400 ? [] : data, status));
 }
 
 beforeEach(() => {
@@ -57,9 +58,9 @@ beforeEach(() => {
     jest.mocked(useUser).mockReturnValue({ user: { username: 'alex' } } as never);
     jest.mocked(useLocalSearchParams).mockReturnValue({});
     jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => (
-        url.endsWith('/active_plan_generation')
+        url.includes('/active_plan_generation')
             ? response({ generation_id: 'generation/1' })
-            : response([recipe])
+            : response(isMeals(url) ? [] : [recipe])
     ));
 });
 afterEach(async () => { await cleanup(); });
@@ -67,7 +68,7 @@ afterEach(async () => { await cleanup(); });
 it('loads recipes for the active backend plan when Home has no generationId', async () => {
     const screen = await render(<Home />);
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
-    expect(authenticatedFetch).toHaveBeenNthCalledWith(1, getToken, expect.stringMatching(/\/plan_generations\/active_plan_generation$/), { signal: undefined });
+    expect(authenticatedFetch).toHaveBeenNthCalledWith(1, getToken, expect.stringMatching(/\/plan_generations\/active_plan_generation\?today=\d{4}-\d{2}-\d{2}$/), { signal: undefined });
     expect(authenticatedFetch).toHaveBeenNthCalledWith(2, getToken, expect.stringMatching(/\/plan_generations\/generation%2F1\/recipies$/));
 
     expect(screen.getByText('Today')).toBeTruthy();
@@ -98,7 +99,7 @@ it('uses a generationId from the route without looking up the active plan', asyn
     jest.mocked(useLocalSearchParams).mockReturnValue({ generationId: 'linked-plan' });
     const screen = await render(<Home />);
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
-    expect(authenticatedFetch).toHaveBeenCalledTimes(1);
+    expect(authenticatedFetch).toHaveBeenCalledTimes(2);
     expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringMatching(/\/plan_generations\/linked-plan\/recipies$/));
 });
 
@@ -117,7 +118,7 @@ it('waits for auth before looking up the active plan', async () => {
     jest.mocked(useAuth).mockReturnValue({ getToken, userId: 'user-1', isLoaded: true, isSignedIn: true } as never);
     await screen.rerender(<Home />);
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
-    expect(authenticatedFetch).toHaveBeenCalledTimes(2);
+    expect(authenticatedFetch).toHaveBeenCalledTimes(3);
 });
 
 it.each([
@@ -196,8 +197,8 @@ it.each(['empty', 'missing', 'updated'])('manual sync replaces local cards with 
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
     jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => {
         if (isStatus(url)) return response({ targets });
-        if (url.endsWith('/active_plan_generation')) return response({ generation_id: 'current-plan' }, result === 'missing' ? 404 : 200);
-        return response(result === 'empty' ? [] : [{ ...recipe, name: 'Updated recipe' }]);
+        if (url.includes('/active_plan_generation')) return response({ generation_id: 'current-plan' }, result === 'missing' ? 404 : 200);
+        return response(result === 'empty' || isMeals(url) ? [] : [{ ...recipe, name: 'Updated recipe' }]);
     });
     await act(async () => { await syncRecipes('user-1', getToken); });
     expect(screen.queryByText(recipe.name)).toBeNull();
@@ -230,9 +231,9 @@ it.each(['empty', 'updated'])('applies a sync performed while Home effects are d
     const screen = await render(<Activity mode="visible"><Home /></Activity>);
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
     await screen.rerender(<Activity mode="hidden"><Home /></Activity>);
-    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => isStatus(url) ? response({ targets }) : url.endsWith('/active_plan_generation')
+    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => isStatus(url) ? response({ targets }) : url.includes('/active_plan_generation')
         ? response({ generation_id: 'current-plan' })
-        : response(result === 'empty' ? [] : [{ ...recipe, name: 'Updated recipe' }]));
+        : response(result === 'empty' || isMeals(url) ? [] : [{ ...recipe, name: 'Updated recipe' }]));
     await act(async () => { await syncRecipes('user-1', getToken); });
     await screen.rerender(<Activity mode="visible"><Home /></Activity>);
     await waitFor(() => expect(screen.queryByText(recipe.name)).toBeNull());
@@ -244,7 +245,7 @@ it.each(['empty', 'updated'])('applies a sync performed while Home effects are d
 it.each(['detail', 'reason'])('clears cards when the recipes endpoint confirms a deleted plan (%s)', async field => {
     const screen = await render(<Home />);
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
-    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => isStatus(url) ? response({ targets }) : url.endsWith('/active_plan_generation')
+    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) => isStatus(url) ? response({ targets }) : url.includes('/active_plan_generation')
         ? response({ generation_id: 'deleted-plan' })
         : response({ [field]: 'Plan generation not found' }, 404));
     await act(async () => { await syncRecipes('user-1', getToken); });
@@ -274,6 +275,6 @@ it('retries a failed load once per tap', async () => {
         button.props.onClick?.({ stopPropagation: jest.fn() });
     });
     await waitFor(() => expect(screen.getByText(recipe.name)).toBeTruthy());
-    // The failed lookup, then one lookup and one recipe request.
-    expect(authenticatedFetch).toHaveBeenCalledTimes(3);
+    // The failed lookup, then one lookup and one request each for recipes and meals.
+    expect(authenticatedFetch).toHaveBeenCalledTimes(4);
 });

@@ -58,7 +58,7 @@ beforeEach(() => {
     jest.mocked(useUser).mockReturnValue({ user: { firstName: 'Sam' } } as never);
     jest.mocked(useClerk).mockReturnValue({ signOut: jest.fn() } as never);
     jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) =>
-        response(url.endsWith('/active_plan_generation') ? { generation_id: 'p1' } : [recipe]));
+        response(url.includes('/active_plan_generation') ? { generation_id: 'p1' } : url.endsWith('/occurrences') ? [] : [recipe]));
 });
 afterEach(async () => { await cleanup(); });
 
@@ -67,7 +67,7 @@ it('returns from Settings to the same recipe, still on its steps, and then to To
     await press('button', 'View recipe: Rice bowl');
     expect(screen).toHavePathname('/recipes/p1/r1');
     // The list already had this recipe.
-    expect(requests()).toHaveLength(2);
+    expect(requests()).toHaveLength(3);
     await press('tab', 'Steps');
     await press('button', 'Settings');
     expect(screen).toHavePathname('/settings');
@@ -81,7 +81,9 @@ it('returns from Settings to the same recipe, still on its steps, and then to To
 it('opens a recipe from a link and goes back to Today', async () => {
     await open('/recipes/p1/r1');
     await waitFor(() => expect(screen.getByText('Rice bowl')).toBeTruthy());
-    expect(requests()).toEqual([expect.stringMatching(/\/plan_generations\/p1\/recipies$/)]);
+    expect(requests()).toEqual([
+        expect.stringMatching(/\/plan_generations\/p1\/recipies$/), expect.stringMatching(/\/plan_generations\/p1\/occurrences$/),
+    ]);
     await press('button', 'Go back');
     expect(screen).toHavePathname('/home');
 });

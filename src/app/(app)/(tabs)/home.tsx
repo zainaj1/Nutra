@@ -1,5 +1,7 @@
 import { HomeHeader, HomeRecipesView, useHomeRecipes, useStartPlan } from '@/src/features/recipes';
 import { buildTargetsParams } from '@/src/features/setup';
+import type { CalendarDay } from '@/src/lib/calendar-day';
+import { useToday } from '@/src/lib/use-today';
 import { useAuth, useUser } from '@clerk/expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text } from 'react-native';
@@ -8,11 +10,12 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 export default function Home() {
     const { generationId } = useLocalSearchParams<{ generationId?: string }>();
     const { userId } = useAuth();
-    // Finishing a new plan starts a new page load even if the tab stayed mounted.
-    return <HomeContent key={JSON.stringify([userId, generationId])} requestedPlanId={generationId} />;
+    const today = useToday();
+    // Finishing a new plan, or a new day, starts a new page load even if the tab stayed mounted.
+    return <HomeContent key={JSON.stringify([userId, generationId, today])} requestedPlanId={generationId} today={today} />;
 }
 
-function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
+function HomeContent({ requestedPlanId, today }: { requestedPlanId?: string; today: CalendarDay }) {
     const { user } = useUser();
     const router = useRouter();
     const { state, retry } = useHomeRecipes(requestedPlanId);
@@ -26,6 +29,7 @@ function HomeContent({ requestedPlanId }: { requestedPlanId?: string }) {
                     {startError && <Text accessibilityRole="alert" className="text-studio-error mb-4">{startError}</Text>}
                     <HomeRecipesView
                         state={state}
+                        today={today}
                         onOpenRecipe={(planId, recipeId) => router.push({ pathname: '/(app)/recipes/[planId]/[recipeId]', params: { planId, recipeId } })}
                         onSetUp={() => startPlan(() => router.replace('/(app)/(tabs)/(setup)/user-metrics'))}
                         onPlanWeek={withoutTargets => startPlan(() => router.push({

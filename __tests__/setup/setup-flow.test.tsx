@@ -6,6 +6,7 @@ import UserMetrics from '../../src/app/(app)/(tabs)/(setup)/user-metrics';
 import FinalizePlan from '../../src/app/(app)/(tabs)/(setup)/user-plan';
 import { useFinalizePlan } from '../../src/features/setup/hooks/use-finalize-plan';
 import { fileStorage } from '../../src/lib/file-storage';
+import { fixDate } from '../../test-support/fix-date';
 
 const mockNavigate = jest.fn();
 const mockDismissTo = jest.fn();
@@ -23,11 +24,12 @@ jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ childr
 
 const originalFetch = globalThis.fetch;
 beforeEach(() => {
+    fixDate('2026-01-12T09:00');
     jest.clearAllMocks();
     mockParams = {};
     jest.mocked(useAuth).mockReturnValue({ isLoaded: true, getToken: async () => 'token' } as never);
 });
-afterEach(async () => { await cleanup(); globalThis.fetch = originalFetch; });
+afterEach(async () => { await cleanup(); jest.useRealTimers(); globalThis.fetch = originalFetch; });
 
 it('passes body metrics on to goals', async () => {
     const screen = await render(<UserMetrics />);
@@ -148,15 +150,31 @@ it('checks goals as they are typed, before they are saved in the box', async () 
     expect(isContinueDisabled()).toBe(false);
 });
 
-it('describes the chosen days and meals in calendar order and passes them on', async () => {
+it('describes the chosen dates and meals in calendar order and passes them on', async () => {
     const screen = await render(<SetupMeals />);
-    for (const name of ['Wednesday', 'Monday', 'Sunday', 'dinner', 'breakfast', 'Sunday']) {
-        await fireEvent.press(screen.getByRole('button', { name }));
-    }
-    expect(screen.getByText('2 cooking days · M, W')).toBeTruthy();
-    expect(screen.getByText('2 days of breakfast, dinner for 1. Your week is taking shape.')).toBeTruthy();
+    const days = ['Wednesday, January 14', 'Monday, January 12', 'Sunday, January 18', 'dinner', 'breakfast', 'Sunday, January 18'];
+    for (const name of days) await fireEvent.press(screen.getByRole('button', { name }));
+    expect(screen.getByText('Cooking on Mon, Jan 12 · Wed, Jan 14')).toBeTruthy();
+    expect(screen.getByText('Every breakfast, dinner for 1, from Monday, January 12 to Sunday, January 18.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Find my recipes' }));
     expect(mockNavigate).toHaveBeenCalledWith({
-        pathname: '/(app)/(tabs)/(setup)/select-meals', params: { cookDayCount: 2, people: 1, meals: 'dinnerbreakfast', mealsPerDay: 3 },
+        pathname: '/(app)/(tabs)/(setup)/select-meals',
+        params: { cookDayCount: 2, cookingDates: '2026-01-12,2026-01-14', people: 1, meals: 'dinnerbreakfast', mealsPerDay: 3 },
     });
+});
+
+it('offers only days that are still to come, and starts again when the week changes', async () => {
+    fixDate('2026-01-16T09:00');
+    const screen = await render(<SetupMeals />);
+    const day = (name: string) => screen.getByRole('button', { name });
+    expect(day('Thursday, January 15').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(day('dinner'));
+    await fireEvent.press(day('Friday, January 16'));
+    // A plan covers seven days from the first cooking day.
+    expect(screen.getByText('Every dinner for 1, from Friday, January 16 to Thursday, January 22.')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Next week' }));
+    expect(day('Find my recipes').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(day('Monday, January 19'));
+    expect(screen.getByText('Every dinner for 1, from Monday, January 19 to Sunday, January 25.')).toBeTruthy();
 });

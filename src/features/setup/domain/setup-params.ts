@@ -1,3 +1,4 @@
+import { isCalendarDay, mondayOf, type CalendarDay } from '@/src/lib/calendar-day';
 import { firstParam } from '@/src/lib/route-params';
 import { MEAL_OPTIONS } from './meal-options';
 import type { ActivityLevel, Gender, User, UserGoal } from './user';
@@ -36,6 +37,8 @@ export function buildPlanParams(user: User, { weight, goalWeight, pace, isWeight
 
 export type MealPreferences = {
     cookDayCount: number;
+    /** The days the user cooks, in order and in one Monday-to-Sunday week. Missing from links made before the app asked. */
+    cookingDates?: CalendarDay[];
     people: number;
     /** The meals Nutra plans. */
     meals: string[];
@@ -55,18 +58,26 @@ export function parseWithoutTargets(params: RouteParams): boolean {
     return firstParam(params.targets) === TARGETS_OFF;
 }
 
-export function buildMealParams({ cookDayCount, people, meals, mealsPerDay, withoutTargets }: MealPreferences) {
-    return { cookDayCount, people, meals: meals.join(''), mealsPerDay, ...buildTargetsParams(withoutTargets) };
+export function buildMealParams({ cookDayCount, cookingDates, people, meals, mealsPerDay, withoutTargets }: MealPreferences) {
+    return { cookDayCount, cookingDates: cookingDates?.join(','), people, meals: meals.join(''), mealsPerDay, ...buildTargetsParams(withoutTargets) };
 }
 
 export function parseMealPreferences(params: RouteParams): MealPreferences {
     const meals = firstParam(params.meals) ?? '';
     const mealsPerDay = firstParam(params.mealsPerDay);
+    const cookingDates = parseCookingDates(firstParam(params.cookingDates));
     return {
-        cookDayCount: Number(firstParam(params.cookDayCount)),
+        cookDayCount: cookingDates?.length ?? Number(firstParam(params.cookDayCount)),
+        cookingDates,
         people: Number(firstParam(params.people)),
         meals: MEAL_OPTIONS.map(option => option.name).filter(name => meals.includes(name)),
         mealsPerDay: mealsPerDay ? Number(mealsPerDay) : undefined,
         withoutTargets: parseWithoutTargets(params),
     };
+}
+
+function parseCookingDates(text: string | undefined): CalendarDay[] | undefined {
+    const dates = [...new Set(text?.split(','))].filter(isCalendarDay).sort();
+    const isOneWeek = dates.length > 0 && mondayOf(dates[0]) === mondayOf(dates[dates.length - 1]);
+    return isOneWeek ? dates : undefined;
 }

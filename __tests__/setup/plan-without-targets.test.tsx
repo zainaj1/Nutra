@@ -6,6 +6,8 @@ import UserMetrics from '../../src/app/(app)/(tabs)/(setup)/user-metrics';
 import FinalizePlan from '../../src/app/(app)/(tabs)/(setup)/user-plan';
 import { METRICS_DEFAULTS } from '../../src/features/setup/domain/setup-limits';
 import { fileStorage } from '../../src/lib/file-storage';
+import { AppState } from 'react-native';
+import { fixDate } from '../../test-support/fix-date';
 
 const mockNavigate = jest.fn();
 let mockParams: Record<string, string> = {};
@@ -25,14 +27,17 @@ const nextStep = { pathname: '/(app)/(tabs)/(setup)/food-preferences', params: {
 const originalFetch = globalThis.fetch;
 const mockFetch = jest.fn();
 beforeEach(() => {
+    fixDate('2026-01-12T09:00');
     jest.resetAllMocks();
+    // The Jest preset's mock was reset too.
+    jest.mocked(AppState.addEventListener).mockReturnValue({ remove: jest.fn() } as never);
     mockParams = {};
     globalThis.fetch = mockFetch;
     mockFetch.mockResolvedValue({ ok: true });
     jest.mocked(fileStorage.write).mockResolvedValue(undefined);
     jest.mocked(useAuth).mockReturnValue({ isLoaded: true, getToken: async () => 'token' } as never);
 });
-afterEach(async () => { await cleanup(); jest.restoreAllMocks(); globalThis.fetch = originalFetch; });
+afterEach(async () => { await cleanup(); jest.useRealTimers(); jest.restoreAllMocks(); globalThis.fetch = originalFetch; });
 
 it.each([
     ['body metrics', UserMetrics, {}],
@@ -90,7 +95,7 @@ it('keeps the meals eaten in a day between the meals planned and four', async ()
     const screen = await render(<SetupMeals />);
     const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
     const isDisabled = (name: string) => screen.getByRole('button', { name }).props.accessibilityState.disabled;
-    await press('Monday');
+    await press('Monday, January 12');
     await press('dinner');
     expect(screen.getByText('We’ll leave room for the 2 other meals you make yourself.')).toBeTruthy();
 
@@ -105,7 +110,7 @@ it('keeps the meals eaten in a day between the meals planned and four', async ()
     await press('Find my recipes');
     expect(mockNavigate).toHaveBeenLastCalledWith({
         pathname: '/(app)/(tabs)/(setup)/select-meals',
-        params: { cookDayCount: 1, people: 1, meals: 'dinnerlunch', mealsPerDay: 2, targets: 'off' },
+        params: { cookDayCount: 1, cookingDates: '2026-01-12', people: 1, meals: 'dinnerlunch', mealsPerDay: 2, targets: 'off' },
     });
     await press('More meals');
     await press('More meals');

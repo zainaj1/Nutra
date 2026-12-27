@@ -18,6 +18,8 @@ export type Plan = {
     status?: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
     accepted_recipe_count: number;
     required_recipe_count: number;
+    /** Not checked by `isPlan`: older servers and plans have no dates. */
+    requirements?: { cooking_dates?: unknown };
 };
 
 /** A recipe offered for the plan, waiting for the user to accept or skip it. */

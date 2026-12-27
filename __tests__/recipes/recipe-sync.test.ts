@@ -2,7 +2,7 @@ import { loadHomeRecipes } from '../../src/features/recipes/api/recipes-api';
 import { clearRecipeCards, subscribeToRecipeSync, syncRecipes } from '../../src/features/recipes/api/recipe-sync';
 
 jest.mock('../../src/features/recipes/api/recipes-api', () => ({ loadHomeRecipes: jest.fn() }));
-const empty = { recipes: [], generationId: null, planSetup: false };
+const empty = { recipes: [], meals: [], generationId: null, planSetup: false };
 beforeEach(() => jest.resetAllMocks());
 
 it('publishes the current backend result only to the matching account', async () => {
@@ -47,7 +47,7 @@ it('clearing cards invalidates a late sync response', async () => {
         const request = syncRecipes('reset-user', jest.fn());
         clearRecipeCards('reset-user');
         expect(listener).toHaveBeenCalledWith(empty);
-        finish({ recipes: [], planSetup: true, generationId: 'deleted-plan' });
+        finish({ recipes: [], meals: [], planSetup: true, generationId: 'deleted-plan' });
         await request;
         expect(listener).toHaveBeenCalledTimes(1);
     } finally { stop(); }

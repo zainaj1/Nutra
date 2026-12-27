@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/expo';
 import { useEffect, useRef, useState } from 'react';
 import { findRememberedRecipe, rememberRecipes } from '../api/recipe-cache';
-import { loadHomeRecipes } from '../api/recipes-api';
+import { loadPlanRecipes } from '../api/recipes-api';
 import type { Recipe } from '../types';
 
 export type RecipeState =
@@ -25,7 +25,7 @@ export function useRecipe(planId: string, recipeId: string) {
     useEffect(() => {
         if (!userId || !isLoading) return;
         let active = true;
-        loadHomeRecipes(tokenRef.current, planId).then(plan => {
+        loadPlanRecipes(tokenRef.current, planId).then(plan => {
             if (!active) return;
             rememberRecipes(userId, plan);
             const recipe = plan.recipes.find(item => item.recipe_id === recipeId);

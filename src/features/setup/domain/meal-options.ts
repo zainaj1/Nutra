@@ -1,13 +1,3 @@
-export const COOKING_DAYS = [
-    { name: 'Monday', letter: 'M' },
-    { name: 'Tuesday', letter: 'T' },
-    { name: 'Wednesday', letter: 'W' },
-    { name: 'Thursday', letter: 'T' },
-    { name: 'Friday', letter: 'F' },
-    { name: 'Saturday', letter: 'S' },
-    { name: 'Sunday', letter: 'S' },
-];
-
 export const MEAL_OPTIONS = [
     { name: 'breakfast', icon: 'sunny-outline', description: 'A good start to your day' },
     { name: 'lunch', icon: 'partly-sunny-outline', description: 'A little midday fuel' },

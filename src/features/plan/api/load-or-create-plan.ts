@@ -1,4 +1,5 @@
 import { apiUrl } from '@/src/lib/api-client';
+import { isCalendarDay, toCalendarDay } from '@/src/lib/calendar-day';
 import type { GetToken } from '@/src/lib/authenticated-fetch';
 import { isPlanComplete } from '../domain/is-plan-complete';
 import type { Plan } from '../types';
@@ -48,5 +49,14 @@ async function loadSavedPlan(getToken: GetToken, planId: string): Promise<Plan |
 
 /** True once a completed plan's week has passed, or the user ended or replaced it. The server decides which. */
 async function isPlanOver(getToken: GetToken, plan: Plan): Promise<boolean> {
-    return isPlanComplete(plan) && await loadActivePlanId(getToken) !== plan.generation_id;
+    if (!isPlanComplete(plan)) return false;
+    const activeId = await loadActivePlanId(getToken);
+    // A finished plan for next week is not active yet while this week's still is.
+    const isWaiting = activeId !== null && startsLater(plan);
+    return activeId !== plan.generation_id && !isWaiting;
+}
+
+function startsLater(plan: Plan): boolean {
+    const dates = plan.requirements?.cooking_dates;
+    return Array.isArray(dates) && isCalendarDay(dates[0]) && dates[0] > toCalendarDay(new Date());
 }

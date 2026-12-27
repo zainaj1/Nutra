@@ -36,6 +36,6 @@ it('says when a recipe has no ingredients or instructions', async () => {
 
 it('replaces an image that fails to load', async () => {
     const screen = await render(<RecipeDetails recipe={recipe} />);
-    await fireEvent(screen.getByLabelText('Rice bowl'), 'error');
-    expect(screen.queryByLabelText('Rice bowl')).toBeNull();
+    await fireEvent(screen.getByLabelText('Illustration of Rice bowl'), 'error');
+    expect(screen.queryByLabelText('Illustration of Rice bowl')).toBeNull();
 });

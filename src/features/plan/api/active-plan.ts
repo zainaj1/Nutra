@@ -1,5 +1,6 @@
 import { apiUrl } from '@/src/lib/api-client';
 import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
+import { toCalendarDay } from '@/src/lib/calendar-day';
 import { isObject } from '@/src/lib/type-guards';
 import { parsePlanId } from '../domain/plan-id';
 
@@ -11,7 +12,9 @@ export type ActivePlan = {
 
 /** Return this week's plan or, without one, the plan the user was still choosing. Null when they have neither. */
 export async function loadActivePlan(getToken: GetToken, signal?: AbortSignal): Promise<ActivePlan | null> {
-    const response = await authenticatedFetch(getToken, apiUrl('/plan_generations/active_plan_generation'), { signal });
+    // The server cannot know which day it is where the user is.
+    const today = toCalendarDay(new Date());
+    const response = await authenticatedFetch(getToken, apiUrl(`/plan_generations/active_plan_generation?today=${today}`), { signal });
     if (response.status === 401) throw new SessionExpiredError();
     // This endpoint uses 404 to mean the user has no active plan.
     if (response.status === 404 || response.status === 204) return null;

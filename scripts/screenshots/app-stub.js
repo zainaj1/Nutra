@@ -16,11 +16,21 @@ const recipe = (id, slot, name) => ({
     cookingDetails: { cookTime: '25 min', difficulty: 2 },
     instructions: [{ step: 1, description: 'Cook the rice.' }, { step: 2, description: 'Grill the chicken and serve.' }],
 });
+// Drawn here because a real photo would come from the backend.
+const photo = `data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100" preserveAspectRatio="xMidYMid slice"><rect width="150" height="100" fill="#c4714f"/>'
+    + '<circle cx="75" cy="50" r="42" fill="#efe6d4"/><circle cx="75" cy="50" r="33" fill="#d9a441"/><circle cx="66" cy="44" r="12" fill="#5b8a3c"/></svg>',
+)}`;
 const recipes = [
     recipe('r1', 'breakfast', 'Spinach omelette'),
-    recipe('r2', 'lunch', 'Chicken rice bowl'),
+    { ...recipe('r2', 'lunch', 'Chicken rice bowl'), image: photo },
     recipe('r3', 'dinner', 'Baked salmon with greens'),
 ];
+// The clock is stopped on Monday, January 5. The user cooks on Monday and Thursday.
+const meals = [5, 6, 7, 8, 9, 10, 11].flatMap(date => (date < 8 ? recipes : recipes.slice(1)).map(({ recipe_id, meal_slot }) => {
+    const day = `2026-01-${String(date).padStart(2, '0')}`;
+    return { occurrence_id: `${day}_${meal_slot}`, day, meal: meal_slot, recipe_id, cooking_date: date < 8 ? '2026-01-05' : '2026-01-08' };
+}));
 const groceries = [
     { name: 'eggs', quantity: 12, unit: 'count' },
     { name: 'spinach', quantity: 200, unit: 'g' },
@@ -49,6 +59,7 @@ function respond(path) {
             : json(scenario === 'unfinished-plan' ? plan : { ...plan, status: 'COMPLETED', accepted_recipe_count: 3 });
     }
     if (path.endsWith('/recipies')) return json(recipes);
+    if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);
     if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: groceries });
     if (path.endsWith('/user_macros/status')) return json({ targets: scenario === 'no-plan-new' ? 'not_chosen' : 'on' });
     if (path.endsWith('/preferences')) return json(preferences);

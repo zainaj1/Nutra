@@ -1,18 +1,15 @@
-import GlassSurface from '@/components/design/glass-surface';
+import { RecipePhoto } from '@/components/recipe-photo';
 import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { Candidate } from '../types';
 
 export function CandidatePreview({ recipe }: { recipe: Candidate }) {
-    const [imageFailed, setImageFailed] = useState(false);
     const nutrition = recipe.nutritionPerServing;
     return <View style={styles.card}>
         <View style={styles.hero}>
-            {recipe.image && !imageFailed ? <Image source={{ uri: recipe.image }} style={styles.image} onError={() => setImageFailed(true)} />
-                : <View style={styles.illustration}><Ionicons name="restaurant-outline" size={60} color={colors.primary} /></View>}
-            <View style={styles.tag}><GlassSurface style={{ paddingHorizontal: 12, paddingVertical: 7 }}><Text style={styles.tagText}>{recipe.meal_slot?.replace(/[_-]/g, ' ') || 'Made for your plan'}</Text></GlassSurface></View>
+            <RecipePhoto image={recipe.image} recipeName={recipe.name} style={styles.image} iconSize={60} captioned />
+            <View style={styles.tag}><Text style={styles.tagText}>{recipe.meal_slot?.replace(/[_-]/g, ' ') || 'Made for your plan'}</Text></View>
         </View>
         <View style={styles.content}>
             <Text accessibilityRole="header" style={styles.title}>{recipe.name}</Text>
@@ -39,10 +36,9 @@ export function CandidatePreview({ recipe }: { recipe: Candidate }) {
 
 const styles = StyleSheet.create({
     card: { borderRadius: 24, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', backgroundColor: colors.card, width: '100%' },
-    hero: { height: 170, backgroundColor: colors.soft },
+    hero: { height: 170 },
     image: { width: '100%', height: '100%' },
-    illustration: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    tag: { position: 'absolute', bottom: 12, left: 16 },
+    tag: { position: 'absolute', bottom: 12, left: 12, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: colors.card },
     tagText: { textTransform: 'uppercase', letterSpacing: 0.8, fontSize: 10, fontWeight: '700', color: colors.primary },
     content: { padding: 20 },
     title: { fontSize: 24, fontWeight: '800', color: colors.textMain, lineHeight: 30, letterSpacing: -0.5 },
