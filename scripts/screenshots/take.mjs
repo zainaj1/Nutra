@@ -35,6 +35,8 @@ const SHOTS = [
     ['recipe-not-logged', '/recipes/plan-1/r3', 'plan'],
     ['recipe-edit-servings', '/recipes/plan-1/r2', 'plan', 'Edit servings'],
     ['recipe-servings-preview', '/recipes/plan-1/r2', 'plan', ['Edit servings', 'More servings']],
+    ['recipe-swap', '/recipes/plan-1/r2', 'plan', 'Swap Chicken breast'],
+    ['recipe-swap-preview', '/recipes/plan-1/r2', 'plan', ['Swap Chicken breast', 'Swap for Turkey breast']],
     ['recipe-undated', '/recipes/plan-1/r2', 'plan-undated'],
     ['recipe-later-day', '/recipes/plan-1/r2?meal=2026-01-08_lunch', 'plan'],
     ['progress', '/progress', 'plan'],

@@ -5,7 +5,34 @@ import { isNonnegativeNumber, isObject } from '@/src/lib/type-guards';
 import { isRecipe, type Recipe } from '../types';
 
 /** A change to a locked plan. The server first describes what it would do, and saves it once the user confirms. */
-export type PlanChange = { kind: 'servings'; recipe_id: string; servings: number };
+export type PlanChange =
+    | { kind: 'servings'; recipe_id: string; servings: number }
+    /** Replaces the ingredient in every recipe that uses it. */
+    | { kind: 'substitute'; ingredient: string; substitute: string };
+
+export type IngredientSwap = {
+    name_before: string;
+    quantity_before: number;
+    unit_before: string;
+    name_after: string;
+    quantity_after: number;
+    unit_after: string;
+};
+
+/** `is_original` marks what the recipes were written with. Amounts are for the whole plan. */
+export type SubstituteOption = IngredientSwap & { is_original: boolean };
+
+export type IngredientSubstitutes = { ingredient: string; options: SubstituteOption[] };
+
+export type RecipeChange = {
+    recipe_id: string;
+    name: string;
+    servings_after: number;
+    servings_needed: number;
+    calories_before: number;
+    calories_after: number;
+    swaps: IngredientSwap[];
+};
 
 export type GroceryChange = {
     id: string;
@@ -13,6 +40,7 @@ export type GroceryChange = {
     unit: string;
     before: number;
     after: number;
+    bought: boolean;
     /** The user bought this, but now needs more of it. */
     needs_more: boolean;
 };
@@ -20,11 +48,23 @@ export type GroceryChange = {
 export type PlanChangePreview = {
     /** Names the plan the preview describes, so the server can refuse to change a newer one. */
     revision: string | null;
-    recipes: { recipe_id: string; servings_after: number; servings_needed: number }[];
+    recipes: RecipeChange[];
     groceries: GroceryChange[];
 };
 
 const FAILURE_TEXT = 'Could not work out this change. Please try again.';
+
+/** List what can replace each ingredient of a locked plan, without the foods the user avoids. */
+export async function loadSubstitutes(getToken: GetToken, planId: string, signal?: AbortSignal): Promise<IngredientSubstitutes[]> {
+    const url = apiUrl(`/plan_generations/${encodeURIComponent(planId)}/substitutes`);
+    const response = await authenticatedFetch(getToken, url, { signal });
+    if (response.status === 401) throw new SessionExpiredError();
+    const substitutes: unknown = response.ok ? await response.json() : null;
+    if (!Array.isArray(substitutes) || !substitutes.every(isIngredientSubstitutes)) {
+        throw new Error('Could not load the substitutes. Please try again.');
+    }
+    return substitutes;
+}
 
 /** Ask what a change would do. This saves nothing. */
 export async function previewPlanChange(
@@ -40,7 +80,7 @@ export async function confirmPlanChange(
     getToken: GetToken, planId: string, change: PlanChange, revision: string | null,
 ): Promise<Recipe[]> {
     const failureText = 'Could not save this change. Please try again.';
-    const recipes = await send(getToken, changesUrl(planId), { ...change, revision }, failureText);
+    const recipes = await send(getToken, changesUrl(planId), { change, revision }, failureText);
     if (!Array.isArray(recipes) || !recipes.every(isRecipe)) throw new Error(failureText);
     return recipes;
 }
@@ -59,9 +99,24 @@ async function send(getToken: GetToken, url: string, body: object, fallback: str
 
 function isPreview(value: unknown): value is PlanChangePreview {
     return isObject(value) && (value.revision === null || typeof value.revision === 'string')
-        && Array.isArray(value.recipes) && value.recipes.every(item => isObject(item) && typeof item.recipe_id === 'string'
-            && isNonnegativeNumber(item.servings_after) && isNonnegativeNumber(item.servings_needed))
+        && Array.isArray(value.recipes) && value.recipes.every(isRecipeChange)
         && Array.isArray(value.groceries) && value.groceries.every(item => isObject(item) && typeof item.id === 'string'
             && typeof item.name === 'string' && typeof item.unit === 'string' && isNonnegativeNumber(item.before)
-            && isNonnegativeNumber(item.after) && typeof item.needs_more === 'boolean');
+            && isNonnegativeNumber(item.after) && typeof item.bought === 'boolean' && typeof item.needs_more === 'boolean');
+}
+
+function isRecipeChange(value: unknown): value is RecipeChange {
+    return isObject(value) && typeof value.recipe_id === 'string' && typeof value.name === 'string'
+        && [value.servings_after, value.servings_needed, value.calories_before, value.calories_after].every(isNonnegativeNumber)
+        && Array.isArray(value.swaps) && value.swaps.every(isIngredientSwap);
+}
+
+function isIngredientSubstitutes(value: unknown): value is IngredientSubstitutes {
+    return isObject(value) && typeof value.ingredient === 'string' && Array.isArray(value.options)
+        && value.options.every(option => isIngredientSwap(option) && 'is_original' in option && typeof option.is_original === 'boolean');
+}
+
+function isIngredientSwap(value: unknown): value is IngredientSwap {
+    return isObject(value) && isNonnegativeNumber(value.quantity_before) && isNonnegativeNumber(value.quantity_after)
+        && [value.name_before, value.unit_before, value.name_after, value.unit_after].every(text => typeof text === 'string');
 }

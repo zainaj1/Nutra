@@ -26,7 +26,8 @@ const recipeFor = (servings: number) => ({
 });
 const response = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data }) as Response;
 
-type Change = { servings: number; revision?: string | null };
+type Change = { kind: string; recipe_id: string; servings: number };
+type Confirmation = { change: Change; revision: string | null };
 /** A small stand-in for the server's plan. */
 let saved: { servings: number; revision: string };
 /** When set, answers instead of the next preview or confirmation. */
@@ -46,29 +47,34 @@ beforeEach(() => {
         if (path === 'preview' || path === 'changes') {
             const planned = nextReply;
             if (planned?.path === path) { nextReply = null; return planned.reply(); }
-            return path === 'preview' ? preview(sent(options)) : confirm(sent(options));
+            return path === 'preview' ? preview(sent<Change>(options)) : confirm(sent<Confirmation>(options));
         }
+        if (path === 'substitutes') return response([]);
         if (url.includes('/active_plan_generation')) return response({ generation_id: 'plan-1' });
         return response(path === 'occurrences' ? [] : [recipeFor(saved.servings)]);
     });
 });
 afterEach(cleanup);
 
-const sent = (options?: RequestInit): Change => JSON.parse(String(options?.body));
+const sent = <Body,>(options?: RequestInit): Body => JSON.parse(String(options?.body));
 function preview({ servings }: Change): Response {
     return response({
         revision: saved.revision,
-        recipes: [{ recipe_id: 'r1', servings_after: servings, servings_needed: 2 }],
-        groceries: [{ id: 'rice', name: 'Rice', unit: 'g', before: 100 * saved.servings, after: 100 * servings, needs_more: servings > 3 }],
+        recipes: [{
+            recipe_id: 'r1', name: 'Rice bowl', servings_after: servings, servings_needed: 2, calories_before: 500, calories_after: 500, swaps: [],
+        }],
+        groceries: [{
+            id: 'rice', name: 'Rice', unit: 'g', before: 100 * saved.servings, after: 100 * servings, bought: servings > 3, needs_more: servings > 3,
+        }],
     });
 }
-function confirm({ servings, revision }: Change): Response {
+function confirm({ change: { servings }, revision }: Confirmation): Response {
     if (revision !== saved.revision) return response({ error: 'plan_changed', reason: 'Changed.' }, 409);
     saved = { servings, revision: `${saved.revision}+` };
     return response([recipeFor(servings)]);
 }
 const confirmations = () => jest.mocked(authenticatedFetch).mock.calls.filter(([, url]) => url.endsWith('/changes'))
-    .map(([, , options]) => sent(options));
+    .map(([, , options]) => sent<Confirmation>(options));
 
 async function openSheet() {
     const screen = await render(<RecipeRoute />);
@@ -113,7 +119,7 @@ it('saves what was previewed, once, and shows it everywhere', async () => {
     await act(async () => { onClick({}); onClick({}); });
 
     await waitFor(() => expect(screen.getByText('Quantities for all 3 servings')).toBeTruthy());
-    expect(confirmations()).toEqual([{ kind: 'servings', recipe_id: 'r1', servings: 3, revision: 'rev-1' }]);
+    expect(confirmations()).toEqual([{ change: { kind: 'servings', recipe_id: 'r1', servings: 3 }, revision: 'rev-1' }]);
     expect(screen.queryByText('Servings to cook')).toBeNull();
     expect(screen.getByText('300 g')).toBeTruthy();
     expect(getRememberedPlan(userId, 'plan-1')?.recipes[0].serving_size).toBe(3);

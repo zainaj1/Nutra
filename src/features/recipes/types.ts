@@ -15,6 +15,8 @@ export type Recipe = {
     image: string;
     /** How many servings the recipe was written for, if the user has changed them since. */
     original_servings?: number | null;
+    /** Ingredients the user replaced, by their place in `ingridents`. The steps still name the originals. */
+    substitutions?: { position: number; original: { name: string } }[];
 };
 
 /** One meal on one day. Its ID is unique within the plan and stays the same if the recipe changes. */
@@ -43,6 +45,7 @@ export function isRecipe(value: unknown): value is Recipe {
     return isObject(value) && typeof value.recipe_id === 'string' && typeof value.name === 'string'
         && typeof value.meal_slot === 'string' && Number.isInteger(value.serving_size)
         && (value.original_servings == null || Number.isInteger(value.original_servings))
+        && (value.substitutions === undefined || (Array.isArray(value.substitutions) && value.substitutions.every(isSubstitution)))
         && typeof value.image === 'string' && isMacros(value.nutritionPerServing)
         && isObject(value.cookingDetails) && typeof value.cookingDetails.cookTime === 'string'
         && Number.isInteger(value.cookingDetails.difficulty)
@@ -51,4 +54,8 @@ export function isRecipe(value: unknown): value is Recipe {
             && (item.unit === undefined || typeof item.unit === 'string') && isMacros(item.nutritionPerServing))
         && Array.isArray(value.instructions) && value.instructions.every(item => isObject(item)
             && Number.isInteger(item.step) && typeof item.description === 'string');
+}
+
+function isSubstitution(value: unknown): boolean {
+    return isObject(value) && Number.isInteger(value.position) && isObject(value.original) && typeof value.original.name === 'string';
 }

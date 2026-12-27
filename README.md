@@ -85,7 +85,8 @@ there is no polling or automatic retry. Today updates without remounting when th
 Checked cooking steps are saved on the device for each user, plan and recipe, in `src/features/recipes/api/checked-steps.ts`.
 They never log a meal, and they do not follow the user to another device.
 
-**Edit servings** on a recipe asks the server what another batch size would change, and saves it only when the user confirms. The
+**Edit servings** and **Swap** on a recipe ask the server what the change would do, and save it only when the user confirms. A swap changes
+every recipe that uses the ingredient. The
 confirmation names the plan's revision, so a plan that changed after the preview is not overwritten. It is never sent again automatically.
 
 ## Choosing recipes

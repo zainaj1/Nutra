@@ -5,7 +5,7 @@ import type { CookingSteps } from '../hooks/use-cooking-steps';
 import type { Recipe } from '../types';
 import { NutritionRow } from './nutrition-row';
 import { RecipeImage } from './recipe-image';
-import { RecipeIngredients } from './recipe-ingredients';
+import { RecipeIngredients, type IngredientActions } from './recipe-ingredients';
 import { RecipeSteps } from './recipe-steps';
 
 export type RecipeSection = 'ingredients' | 'steps';
@@ -15,14 +15,14 @@ type RecipeDetailsProps = {
     otherRecipes: Recipe[];
     cooking: CookingSteps;
     section: RecipeSection;
-    onEditServings: () => void;
+    ingredientActions: IngredientActions;
     onSelectSection: (section: RecipeSection) => void;
     /** Says how far down the page the sections start. */
     onSectionLayout: (top: number) => void;
 };
 
 export function RecipeDetails({
-    recipe, otherRecipes, cooking, section, onEditServings, onSelectSection, onSectionLayout,
+    recipe, otherRecipes, cooking, section, ingredientActions, onSelectSection, onSectionLayout,
 }: RecipeDetailsProps) {
     const { cookTime, difficulty } = recipe.cookingDetails;
     const facts = [mealLabel(recipe.meal_slot), cookTime, `Serves ${recipe.serving_size}`, `Difficulty ${difficulty}`];
@@ -44,8 +44,7 @@ export function RecipeDetails({
                     options={[{ value: 'ingredients', label: 'Ingredients' }, describeStepsTab(cooking.checkedSteps.length, recipe.instructions.length)]} />
             </View>
             {section === 'ingredients'
-                ? <RecipeIngredients ingredients={recipe.ingridents} otherRecipes={otherRecipes} servings={recipe.serving_size}
-                    onEditServings={onEditServings} />
+                ? <RecipeIngredients recipe={recipe} otherRecipes={otherRecipes} actions={ingredientActions} />
                 : <RecipeSteps recipe={recipe} cooking={cooking} />}
         </View>
     );

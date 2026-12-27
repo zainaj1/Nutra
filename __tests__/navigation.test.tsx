@@ -66,9 +66,11 @@ it('returns from Settings to the same recipe, still on its steps, and then to To
     await open('/home');
     await press('button', 'View recipe: Rice bowl');
     expect(screen).toHavePathname('/recipes/p1/r1');
-    // The list already had this recipe, so the last requests are Today's, for the groceries and next week's plan.
-    expect(requests()).toHaveLength(5);
-    expect(requests().slice(3)).toEqual([expect.stringContaining('/pantry_items'), expect.stringContaining('/next_plan_generation')]);
+    // The list already had this recipe, so only its substitutes are loaded after Today's groceries and next week's plan.
+    expect(requests()).toHaveLength(6);
+    expect(requests().slice(3)).toEqual([
+        expect.stringContaining('/pantry_items'), expect.stringContaining('/next_plan_generation'), expect.stringMatching(/\/p1\/substitutes$/),
+    ]);
     await press('tab', 'Steps, 0 of 1 done');
     await press('button', 'Settings');
     expect(screen).toHavePathname('/settings');
@@ -84,6 +86,7 @@ it('opens a recipe from a link and goes back to Today', async () => {
     await waitFor(() => expect(screen.getByText('Rice bowl')).toBeTruthy());
     expect(requests()).toEqual([
         expect.stringMatching(/\/plan_generations\/p1\/recipies$/), expect.stringMatching(/\/plan_generations\/p1\/occurrences$/),
+        expect.stringMatching(/\/plan_generations\/p1\/substitutes$/),
     ]);
     await press('button', 'Go back');
     expect(screen).toHavePathname('/home');

@@ -58,7 +58,29 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { 'Content-Type': 'application/json' },
 });
 
-function respond(path) {
+const swapTo = (name, grams) => ({
+    name_before: 'Chicken breast', quantity_before: grams, unit_before: 'g',
+    name_after: name, quantity_after: grams, unit_after: 'g', is_original: false,
+});
+const changed = ({ recipe_id, name }, changes) => ({
+    recipe_id, name, servings_after: 2, servings_needed: 2, calories_before: 446, calories_after: 446, swaps: [], ...changes,
+});
+const servingsPreview = {
+    revision: 'rev-1', recipes: [changed(recipes[1], { servings_after: 3 })],
+    groceries: [
+        { id: 'chicken', name: 'Chicken breast', unit: 'g', before: 600, after: 750, bought: true, needs_more: true },
+        { id: 'rice', name: 'Brown rice', unit: 'g', before: 450, after: 525, bought: true, needs_more: true },
+    ],
+};
+const swapPreview = {
+    revision: 'rev-1', recipes: recipes.map(item => changed(item, { calories_after: 431, swaps: [swapTo('Turkey breast', 300)] })),
+    groceries: [
+        { id: 'chicken', name: 'Chicken breast', unit: 'g', before: 900, after: 0, bought: true, needs_more: false },
+        { id: 'turkey', name: 'Turkey breast', unit: 'g', before: 0, after: 900, bought: false, needs_more: false },
+    ],
+};
+
+function respond(path, body) {
     const isComplete = scenario === 'plan-locked';
     const isReview = scenario === 'plan-review' || scenario === 'replace';
     const plan = {
@@ -74,15 +96,10 @@ function respond(path) {
     if (path.endsWith('/next_plan_generation')) {
         return json(scenario === 'next-plan' ? { ...plan, generation_id: 'plan-2', requirements: { cooking_dates: ['2026-01-12'] } } : null);
     }
-    if (path.endsWith('/changes/preview')) {
-        return json({
-            revision: 'rev-1', recipes: [{ recipe_id: 'r2', servings_after: 3, servings_needed: 2 }],
-            groceries: [
-                { id: 'chicken', name: 'Chicken breast', unit: 'g', before: 600, after: 750, needs_more: true },
-                { id: 'rice', name: 'Brown rice', unit: 'g', before: 450, after: 525, needs_more: false },
-            ],
-        });
+    if (path.endsWith('/substitutes')) {
+        return json([{ ingredient: 'Chicken breast', options: [swapTo('Turkey breast', 900), swapTo('Firm tofu', 900)] }]);
     }
+    if (path.endsWith('/changes/preview')) return json(JSON.parse(body).kind === 'substitute' ? swapPreview : servingsPreview);
     if (path.endsWith('/replacement')) return json(recipes[1]);
     if (path.endsWith('/recipies')) return json(recipes);
     if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);
@@ -105,7 +122,7 @@ if (isBrowser) {
     const realFetch = window.fetch.bind(window);
     window.fetch = async (input, options) => {
         const url = new URL(typeof input === 'string' ? input : input.url ?? input.href, window.location.href);
-        return url.pathname.startsWith('/api/') ? respond(url.pathname) : realFetch(input, options);
+        return url.pathname.startsWith('/api/') ? respond(url.pathname, options?.body) : realFetch(input, options);
     };
 }
 

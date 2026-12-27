@@ -1,76 +1,75 @@
 import { PlanRequestError } from '@/src/features/plan';
 import { useAuth } from '@clerk/expo';
 import { useEffect, useRef, useState } from 'react';
-import { confirmPlanChange, previewPlanChange, type PlanChangePreview } from '../api/plan-changes-api';
+import { confirmPlanChange, previewPlanChange, type PlanChange, type PlanChangePreview } from '../api/plan-changes-api';
 import type { Recipe } from '../types';
 
-/** The largest batch the server accepts. */
-export const SERVINGS_LIMITS = { min: 1, max: 70 };
-
-type PreviewState =
-    /** The user has not chosen another number of servings. */
+export type PreviewState =
+    /** The user has not chosen a change. */
     | { kind: 'unchanged' }
     | { kind: 'loading' }
     | { kind: 'error'; message: string }
     | { kind: 'ready'; preview: PlanChangePreview };
 
-type ServingsChangeOptions = {
-    planId: string;
-    recipe: Recipe;
+/** What a sheet that changes the plan tells its page. */
+export type PlanChangeCallbacks = {
     onChanged: (recipes: Recipe[]) => void;
     /** The plan is no longer the one on screen. */
     onOutdated: () => void;
 };
 
-/** Choose how many servings to cook, see what that changes, and then save it. */
-export function useServingsChange({ planId, recipe, onChanged, onOutdated }: ServingsChangeOptions) {
+type PlanChangeOptions = PlanChangeCallbacks & {
+    planId: string;
+    /** Null until the user chooses one. Another object starts another preview, so keep it between renders. */
+    change: PlanChange | null;
+};
+
+export type PlanChangeProgress = {
+    state: PreviewState;
+    isSaving: boolean;
+    saveError: string | null;
+    confirm: () => Promise<void>;
+    retry: () => void;
+};
+
+/** Ask the server what a change would do, and save exactly that once the user confirms. */
+export function usePlanChange({ planId, change, onChanged, onOutdated }: PlanChangeOptions): PlanChangeProgress {
     const { getToken } = useAuth();
     const tokenRef = useRef(getToken);
     useEffect(() => { tokenRef.current = getToken; }, [getToken]);
-    const recipeId = recipe.recipe_id;
-    const [servings, setServings] = useState(recipe.serving_size);
     const [attempt, setAttempt] = useState(0);
-    const [loaded, setLoaded] = useState<{ request: string; state: PreviewState } | null>(null);
+    const [loaded, setLoaded] = useState<{ change: PlanChange; attempt: number; state: PreviewState } | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    const [saveError, setSaveError] = useState<string | null>(null);
+    const [failure, setFailure] = useState<{ change: PlanChange; message: string } | null>(null);
     // State updates arrive too late to stop a double press.
     const inFlight = useRef(false);
-    const isUnchanged = servings === recipe.serving_size;
-    const request = `${servings}/${attempt}`;
 
     useEffect(() => {
-        if (isUnchanged) return;
+        if (!change) return;
         let active = true;
         const controller = new AbortController();
-        const show = (state: PreviewState) => { if (active) setLoaded({ request, state }); };
-        previewPlanChange(tokenRef.current, planId, { kind: 'servings', recipe_id: recipeId, servings }, controller.signal)
+        const show = (state: PreviewState) => { if (active) setLoaded({ change, attempt, state }); };
+        previewPlanChange(tokenRef.current, planId, change, controller.signal)
             .then(preview => show({ kind: 'ready', preview }), error => show({ kind: 'error', message: describeError(error) }));
         return () => { active = false; controller.abort(); };
-    }, [planId, recipeId, servings, isUnchanged, request]);
+    }, [planId, change, attempt]);
 
     function currentState(): PreviewState {
-        if (isUnchanged) return { kind: 'unchanged' };
-        // A preview for another number of servings must never be confirmed.
-        return loaded?.request === request ? loaded.state : { kind: 'loading' };
+        if (!change) return { kind: 'unchanged' };
+        // The preview of another change must never be confirmed.
+        return loaded?.change === change && loaded.attempt === attempt ? loaded.state : { kind: 'loading' };
     }
     const state = currentState();
 
-    function choose(next: number) {
-        if (inFlight.current) return;
-        setSaveError(null);
-        setServings(Math.min(SERVINGS_LIMITS.max, Math.max(SERVINGS_LIMITS.min, next)));
-    }
-
     async function confirm() {
-        if (state.kind !== 'ready' || inFlight.current) return;
+        if (!change || state.kind !== 'ready' || inFlight.current) return;
         inFlight.current = true;
         setIsSaving(true);
-        setSaveError(null);
+        setFailure(null);
         try {
-            const change = { kind: 'servings', recipe_id: recipeId, servings } as const;
             onChanged(await confirmPlanChange(tokenRef.current, planId, change, state.preview.revision));
         } catch (error) {
-            setSaveError(describeError(error));
+            setFailure({ change, message: describeError(error) });
             // Even a failed reply may follow a saved change, so look at the plan again before another try.
             onOutdated();
             setAttempt(value => value + 1);
@@ -81,11 +80,16 @@ export function useServingsChange({ planId, recipe, onChanged, onOutdated }: Ser
     }
 
     return {
-        servings, state, isSaving, saveError, confirm,
-        add: () => choose(servings + 1),
-        remove: () => choose(servings - 1),
+        state, isSaving, confirm,
+        // Choosing something else leaves the failure behind, but a change that turned out to be saved does not.
+        saveError: failure && (!change || isSameChange(failure.change, change)) ? failure.message : null,
         retry: () => setAttempt(value => value + 1),
     };
+}
+
+/** The same choice can be another object after the plan loaded again. */
+function isSameChange(one: PlanChange, other: PlanChange): boolean {
+    return JSON.stringify(one) === JSON.stringify(other);
 }
 
 function describeError(error: unknown): string {

@@ -13,6 +13,9 @@ export function RecipeSteps({ recipe, cooking }: RecipeStepsProps) {
     if (instructions.length === 0) return <Text className="py-4 text-supporting text-studio-muted">No instructions provided.</Text>;
     return (
         <View>
+            {describeSwaps(recipe).map(note => (
+                <Text key={note} className="py-2 text-supporting text-studio-muted">{note}</Text>
+            ))}
             {originalServings != null && (
                 <Text className="py-2 text-supporting text-studio-muted">
                     {`Amounts and times in these steps are for ${originalServings} ${originalServings === 1 ? 'serving' : 'servings'}. Use the quantities under Ingredients.`}
@@ -27,6 +30,14 @@ export function RecipeSteps({ recipe, cooking }: RecipeStepsProps) {
             </Text>
         </View>
     );
+}
+
+/** The steps are not rewritten after a swap, so say what to use instead. */
+function describeSwaps({ ingridents, substitutions = [] }: Recipe): string[] {
+    return substitutions.flatMap(({ position, original }) => {
+        const substitute = ingridents[position];
+        return substitute ? [`Use ${substitute.name} where the steps say ${original.name}. Times may differ, so check that it is cooked through.`] : [];
+    });
 }
 
 type StepRowProps = { instruction: Recipe['instructions'][number]; isChecked: boolean; isDisabled: boolean; onToggle: () => void };
