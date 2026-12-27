@@ -91,7 +91,7 @@ request at a time. The swipe distance and angle are in `src/features/plan/domain
 ## Review and lock
 
 Choosing the last recipe opens `/plan-review?generationId=<plan-id>`. The plan then has the status `IN_REVIEW`, and each recipe can
-still be changed. **Lock plan** completes it and makes the grocery list. **Unlock** returns it to review and removes the list. Today
+still be changed. **Lock plan** completes it and makes the grocery list. **Unlock** returns it to review and hides the list. Today
 shows a plan only while it is locked, and links to the plan for a later week.
 
 The app opts in by sending `review: true` when it accepts a recipe. A server without this feature ignores it and completes the plan,
@@ -129,11 +129,16 @@ approximate whole shopping items, with original recipe totals underneath; known
 count units get natural names such as "12 eggs". Unsupported foods and measures
 keep their supplied quantities without fixed decimal rounding. See
 [grocery quantity rules and sources](docs/grocery-quantities.md) for coverage and
-limitations. Very small unconverted quantities may use scientific notation. There are no editing
-or persisted checkbox controls.
+limitations. Very small unconverted quantities may use scientific notation. The list cannot be edited.
+
+Items are grouped by the aisle the server gives them; an aisle the app does not know shows under **Other**. Ticking an item shows at once
+and sends `PUT /api/plan_generations/{plan-id}/grocery_list/{item-id}/purchase`. If that fails, the tick and the count go back and
+**Try again** sends every failed change once more. The server keeps ticks when a plan is unlocked and locked again, unless the plan
+then needs more of the item. Pressing an item's name shows the recipes that use it. Today shows how many items are left.
 
 State is scoped to the signed-in user and route plan. Each focus and explicit retry
-fetches fresh data, including after completion of recipe selection. A missing
+fetches fresh data, including after completion of recipe selection. A list already on screen stays there meanwhile, so the filter and
+scroll position survive opening a recipe, and it stays with a notice if it cannot be refreshed. A missing
 pantry triggers a plan-status GET so only `IN_PROGRESS` plans show completion
 instructions. Completed or cancelled plans offer retry. Missing plans, session
 expiry, malformed responses, and service failures have distinct error handling;

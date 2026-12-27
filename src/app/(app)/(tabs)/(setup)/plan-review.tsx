@@ -77,7 +77,7 @@ function ReviewContent({ planId }: { planId: string }) {
                 {renderButton()}
             </View>
             <ConfirmDialog visible={isConfirmingUnlock && isLocked} title="Unlock this plan?" actionName="unlock"
-                message="Its grocery list is removed, and Today won’t show this plan until you lock it again. Your recipes and logged meals stay."
+                message="Its grocery list is hidden, and Today won’t show this plan, until you lock it again. Your recipes, logged meals and bought items stay."
                 confirmLabel="Unlock plan" runningLabel="Unlocking…" isRunning={state.running === 'unlock'} error={state.error ?? null}
                 onCancel={() => setIsConfirmingUnlock(false)} onConfirm={unlock} />
         </>

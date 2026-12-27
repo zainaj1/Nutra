@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T10 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T11 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`.
 
 ## Summary
@@ -24,7 +24,7 @@ Highest-impact gaps, in order:
 5. **A plan has no dates.** The app sends only the number of cooking days. Today, logging, progress and meal swaps all depend on dates.
 6. **There is no password recovery.**
 
-Next task: T11, or any other task whose dependencies are done.
+Next task: T12, or any other task whose dependencies are done.
 
 ## Scope and method
 
@@ -263,7 +263,7 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
   if the user has ruled out a food since. Undo covers the last choice only, and not after a replacement or a lock.
 - **Differs from the design:** A review row opens the recipe, and "Change" is a separate button, because a replacement costs a paid request and takes
   time. The confirmation before unlocking is new.
-- **Limits:** An unlocked plan disappears from Today until it is locked again. Unlocking discards the grocery list, so T11 must keep purchases.
+- **Limits:** An unlocked plan disappears from Today until it is locked again. Unlocking hides the grocery list; since T11 it keeps the purchases.
 
 ### T10 · Swipe decisions (P3)
 
@@ -290,6 +290,12 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
   lists; recipe links for them can be rebuilt from the plan's accepted recipes. Return the plan ID in a new field, because `generation_id` is the pantry's.
 - **Acceptance:** Two recipes using an ingredient produce one item listing both. A failed toggle restores the check and count and offers Retry. Purchases survive relaunch.
 - **Tests:** Extend `test_pantry_service.py` and `pantry.test.tsx`: IDs, contributors, rollback, repeated taps, return with filter kept.
+- **As built:** Item IDs come from the name and unit, and recipe links are worked out from the plan's accepted recipes on each read, so older lists have
+  both without a migration. A purchase stores the quantity bought: an item stays bought after the plan is changed unless it now needs more. Aisles are
+  guessed from the name by word lists in `B:app/pantry/aisles.py`. Today shows how many items are left.
+- **Differs from the design:** No "Swap" (T13), "At home" or "Use soon" (T14). Unknown foods go under "Other". A row opens its details, with an arrow
+  where the design has "Swap". The page keeps its own subtitle instead of the week and batch count.
+- **Limits:** The whole-item estimate stays on the row, but the exact recipe total is now in the item's details.
 
 ### T12 · Cooking view (P2)
 

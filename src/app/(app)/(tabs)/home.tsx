@@ -1,3 +1,4 @@
+import { useGroceriesToBuy } from '@/src/features/pantry';
 import { HomeHeader, HomeRecipesView, useHomeRecipes, useStartPlan } from '@/src/features/recipes';
 import { buildTargetsParams } from '@/src/features/setup';
 import type { CalendarDay } from '@/src/lib/calendar-day';
@@ -19,6 +20,7 @@ function HomeContent({ requestedPlanId, today }: { requestedPlanId?: string; tod
     const { user } = useUser();
     const router = useRouter();
     const { state, retry } = useHomeRecipes(requestedPlanId);
+    const groceriesDescription = useGroceriesToBuy(state.kind === 'ready' ? state.result.generationId : null);
     const { startPlan, startError } = useStartPlan();
 
     return (
@@ -30,6 +32,7 @@ function HomeContent({ requestedPlanId, today }: { requestedPlanId?: string; tod
                     <HomeRecipesView
                         state={state}
                         today={today}
+                        groceriesDescription={groceriesDescription}
                         onOpenRecipe={(planId, recipeId, meal) => router.push({
                             pathname: '/(app)/recipes/[planId]/[recipeId]', params: { planId, recipeId, ...(meal && { meal }) },
                         })}

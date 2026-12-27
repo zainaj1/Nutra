@@ -2,7 +2,7 @@
 
 The Groceries tab converts familiar raw ingredients into whole shopping items:
 `300 g Tomatoes` displays **About 2 medium tomatoes**, with **Recipe total: 300 g**
-underneath. Counts use natural labels such as **12 eggs** instead of **12 count**.
+in the item's details. Counts use natural labels such as **12 eggs** instead of **12 count**.
 Fractional counts round up for shopping; half an onion becomes **About 1 onion**.
 This is a display transformation. API quantities, units, IDs, and individual rows
 remain intact, including duplicates. Nothing is persisted or added across rows.

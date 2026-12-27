@@ -43,9 +43,9 @@ const getToken = jest.fn();
 
 const isMeals = (url: string) => url.endsWith('/occurrences');
 const isStatus = (url: string) => url.endsWith('/user_macros/status');
-/** Requests for the plan on screen, without the ones for the targets and for next week's plan. */
+/** Requests for the plan on screen, without the ones for the targets, the groceries and next week's plan. */
 const planRequests = () => jest.mocked(authenticatedFetch).mock.calls
-    .filter(([, url]) => !isStatus(url) && !url.includes('/next_plan_generation'));
+    .filter(([, url]) => !isStatus(url) && !url.includes('/next_plan_generation') && !url.includes('/pantry_items'));
 let targets: string;
 /** Answer every plan request the same way. */
 function answerPlans(data: unknown, status = 200) {
@@ -302,4 +302,26 @@ it('leads to the review when only locking is left', async () => {
     const screen = await render(<Home />);
     await fireEvent.press(await waitFor(() => screen.getByText('Review your plan')));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/(setup)/plan-review', params: { generationId: 'p1' } });
+});
+
+it.each([
+    [[false, true, false], '2 items to buy'], [[false, true], '1 item to buy'], [[true], 'Everything is bought'],
+])('says how many groceries are left to buy: %j', async (bought, description) => {
+    const items = bought.map((purchased, index) => ({ id: `i${index}`, name: 'Rice', quantity: 1, unit: 'g', aisle: 'pantry', recipe_ids: [], purchased }));
+    const answer = jest.mocked(authenticatedFetch).getMockImplementation()!;
+    jest.mocked(authenticatedFetch).mockImplementation(async (token, url) => (
+        url.includes('/pantry_items') ? response({ items }) : answer(token, url)
+    ));
+    const screen = await render(<Home />);
+    await waitFor(() => expect(screen.getByText(description)).toBeTruthy());
+});
+
+it('keeps the link to the groceries when they cannot be counted', async () => {
+    const answer = jest.mocked(authenticatedFetch).getMockImplementation()!;
+    jest.mocked(authenticatedFetch).mockImplementation(async (token, url) => (
+        url.includes('/pantry_items') ? response({}, 503) : answer(token, url)
+    ));
+    const screen = await render(<Home />);
+    await waitFor(() => expect(screen.getByText('Everything your recipes need')).toBeTruthy());
+    expect(screen.queryByRole('alert')).toBeNull();
 });

@@ -36,11 +36,17 @@ const mealLogs = meals.slice(0, 2).map(meal => ({
     generation_id: 'plan-1', ...meal, recipe_name: recipes.find(item => item.recipe_id === meal.recipe_id).name,
     nutrition: macros, logged_at: '2026-01-05T14:00:00Z',
 }));
+const grocery = (name, quantity, unit, aisle, recipe_ids, purchased = false) => ({
+    id: name.replaceAll(' ', '-'), name, quantity, unit, aisle, recipe_ids, purchased,
+});
 const groceries = [
-    { name: 'eggs', quantity: 12, unit: 'count' },
-    { name: 'spinach', quantity: 200, unit: 'g' },
-    { name: 'chicken breast', quantity: 600, unit: 'g' },
-    { name: 'olive oil', quantity: 3, unit: 'tbsp' },
+    grocery('Brown rice', 450, 'g', 'pantry', ['r1', 'r2', 'r3'], true),
+    grocery('Chicken breast', 600, 'g', 'protein', ['r2'], true),
+    grocery('Eggs', 12, 'count', 'dairy', ['r1']),
+    grocery('Olive oil', 45, 'ml', 'pantry', ['r1', 'r3']),
+    grocery('Red onion', 300, 'g', 'produce', ['r1', 'r2']),
+    grocery('Salmon fillet', 400, 'g', 'protein', ['r3']),
+    grocery('Spinach', 200, 'g', 'produce', ['r1']),
 ];
 
 const preferences = {
@@ -72,6 +78,7 @@ function respond(path) {
     if (path.endsWith('/recipies')) return json(recipes);
     if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);
     if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: groceries });
+    if (path.endsWith('/purchase')) return json({ error: 'unavailable' }, 503);
     if (path.endsWith('/meal_logs')) return scenario === 'logs-error' ? json({}, 503) : json(scenario === 'no-logs' ? [] : mealLogs);
     if (path.endsWith('/user_macros')) return json(scenario === 'targets-off' ? {} : { protien: 120, fats: 60, carbs: 200 });
     if (path.endsWith('/user_macros/status')) return json({ targets: scenario === 'no-plan-new' ? 'not_chosen' : 'on' });

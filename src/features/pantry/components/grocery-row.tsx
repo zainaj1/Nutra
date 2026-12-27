@@ -1,13 +1,31 @@
-import { groceryQuantity, type GroceryItem } from '../domain/grocery-quantity';
-import { Text, View } from 'react-native';
+import colors from '@/constants/studio-colors.json';
+import { Ionicons } from '@expo/vector-icons';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { describeItem } from '../domain/describe-groceries';
+import type { GroceryItem } from '../types';
 
-export function GroceryRow({ item }: { item: GroceryItem }) {
-    const quantity = groceryQuantity(item);
-    return <View className="flex-row flex-wrap items-start justify-between gap-3 px-4 py-3.5">
-        <Text className="text-label font-semibold text-studio-main flex-grow flex-shrink basis-40">{item.name}</Text>
-        <View className="flex-shrink max-w-full">
-            <Text className="text-base text-studio-muted">{quantity.label}</Text>
-            {quantity.original && <Text className="text-sm text-studio-muted mt-1">Recipe total: {quantity.original}</Text>}
+type GroceryRowProps = { item: GroceryItem; onToggle: () => void; onOpen: () => void };
+
+/** One grocery. The circle ticks it, and the rest of the row opens its details. */
+export function GroceryRow({ item, onToggle, onOpen }: GroceryRowProps) {
+    const { name, purchased } = item;
+    return (
+        <View className="flex-row items-center">
+            <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={`${name}, ${describeItem(item)}`}
+                accessibilityState={{ checked: purchased }} onPress={onToggle} className="self-stretch justify-center pl-4 pr-3 min-h-[58px]">
+                <View className={`w-6 h-6 rounded-full border items-center justify-center ${
+                    purchased ? 'bg-studio-link border-studio-link' : 'border-studio-muted'}`}>
+                    {purchased && <Ionicons name="checkmark" size={16} color={colors.card} />}
+                </View>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Details of ${name}`} onPress={onOpen}
+                className="flex-1 flex-row items-center gap-3 pr-4 py-3.5">
+                <View className="flex-1 gap-0.5">
+                    <Text className={`text-label font-semibold ${purchased ? 'text-studio-muted line-through' : 'text-studio-main'}`}>{name}</Text>
+                    <Text className="text-supporting text-studio-muted">{describeItem(item)}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
         </View>
-    </View>;
+    );
 }

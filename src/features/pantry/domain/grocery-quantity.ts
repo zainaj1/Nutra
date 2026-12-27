@@ -1,4 +1,4 @@
-export type GroceryItem = { name: string; quantity: number; unit: string };
+export type GroceryAmount = { name: string; quantity: number; unit: string };
 
 // String preserves even very small numbers without imposing a decimal precision.
 export const formatQuantity = (quantity: number) => String(quantity);
@@ -91,7 +91,7 @@ export type GroceryQuantity = {
 };
 
 /** A display-only transformation; never changes, combines, or persists API rows. */
-export function groceryQuantity(item: GroceryItem): GroceryQuantity {
+export function groceryQuantity(item: GroceryAmount): GroceryQuantity {
     const original = `${formatQuantity(item.quantity)}${item.unit ? ` ${item.unit}` : ''}`;
     const unchanged = { label: original, estimated: false };
     if (!Number.isFinite(item.quantity) || item.quantity <= 0) return unchanged;

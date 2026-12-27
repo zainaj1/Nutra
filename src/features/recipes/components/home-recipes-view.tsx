@@ -9,6 +9,7 @@ import { UnfinishedPlanCard } from './unfinished-plan-card';
 type HomeRecipesViewProps = NoPlanProps & {
     state: HomeRecipesState;
     today: CalendarDay;
+    groceriesDescription?: string;
     onOpenRecipe: (planId: string, recipeId: string, occurrenceId?: string) => void;
     onOpenProgress: (day: CalendarDay) => void;
     onContinuePlan: (planId: string) => void;
@@ -19,7 +20,8 @@ type HomeRecipesViewProps = NoPlanProps & {
 
 /** Show the view that matches the state of Home's recipes. */
 export function HomeRecipesView({
-    state, today, onOpenRecipe, onOpenProgress, onSetUp, onPlanWeek, onContinuePlan, onRetry, onViewGroceries, onReviewPlan,
+    state, today, groceriesDescription, onOpenRecipe, onOpenProgress, onSetUp, onPlanWeek, onContinuePlan, onRetry, onViewGroceries,
+    onReviewPlan,
 }: HomeRecipesViewProps) {
     if (state.kind === 'loading') return <RecipesLoading />;
     if (state.kind === 'error') {
@@ -32,7 +34,7 @@ export function HomeRecipesView({
     }
     if (!planSetup || !generationId || recipes.length === 0) return <NoPlan onSetUp={onSetUp} onPlanWeek={onPlanWeek} />;
     return (
-        <MealPlan key={generationId} planId={generationId} recipes={recipes} meals={meals} today={today}
+        <MealPlan key={generationId} planId={generationId} recipes={recipes} meals={meals} today={today} groceriesDescription={groceriesDescription}
             onOpenRecipe={(recipeId, occurrenceId) => onOpenRecipe(generationId, recipeId, occurrenceId)} onOpenProgress={onOpenProgress}
             onViewGroceries={() => onViewGroceries(generationId)} onReviewPlan={onReviewPlan} onContinuePlan={onContinuePlan} />
     );

@@ -16,6 +16,8 @@ type MealPlanProps = {
     /** Empty for a plan without dates, which lists all its recipes instead of one day's. */
     meals: MealOccurrence[];
     today: CalendarDay;
+    /** What is left to buy, once known. */
+    groceriesDescription?: string;
     /** `occurrenceId` says which day's meal it is. A plan without dates has none. */
     onOpenRecipe: (recipeId: string, occurrenceId?: string) => void;
     onOpenProgress: (day: CalendarDay) => void;
@@ -26,7 +28,8 @@ type MealPlanProps = {
 
 /** Today's view of the current plan. */
 export function MealPlan({
-    planId, recipes, meals, today, onOpenRecipe, onOpenProgress, onViewGroceries, onReviewPlan, onContinuePlan,
+    planId, recipes, meals, today, groceriesDescription = 'Everything your recipes need', onOpenRecipe, onOpenProgress, onViewGroceries, onReviewPlan,
+    onContinuePlan,
 }: MealPlanProps) {
     const nextPlan = useNextPlan(planId);
     return (
@@ -36,7 +39,7 @@ export function MealPlan({
                 : <AllMeals recipes={recipes} onOpenRecipe={onOpenRecipe} />}
             <Text accessibilityRole="header" className="text-section font-bold text-studio-main mt-4">Kitchen check</Text>
             <ListGroup>
-                <ListRow icon="bag-outline" title="Groceries" description="Everything your recipes need"
+                <ListRow icon="bag-outline" title="Groceries" description={groceriesDescription}
                     accessibilityLabel="View groceries" showChevron onPress={onViewGroceries} />
                 <ListRow icon="lock-closed-outline" title="Your prep" description="See or change the recipes of this plan"
                     accessibilityLabel="Open your prep" showChevron onPress={() => onReviewPlan(planId)} />

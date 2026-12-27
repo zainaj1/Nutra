@@ -66,9 +66,9 @@ it('returns from Settings to the same recipe, still on its steps, and then to To
     await open('/home');
     await press('button', 'View recipe: Rice bowl');
     expect(screen).toHavePathname('/recipes/p1/r1');
-    // The list already had this recipe, so the last request is Today's, for next week's plan.
-    expect(requests()).toHaveLength(4);
-    expect(requests()[3]).toContain('/next_plan_generation');
+    // The list already had this recipe, so the last requests are Today's, for the groceries and next week's plan.
+    expect(requests()).toHaveLength(5);
+    expect(requests().slice(3)).toEqual([expect.stringContaining('/pantry_items'), expect.stringContaining('/next_plan_generation')]);
     await press('tab', 'Steps');
     await press('button', 'Settings');
     expect(screen).toHavePathname('/settings');
