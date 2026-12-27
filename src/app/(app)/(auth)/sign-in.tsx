@@ -14,7 +14,10 @@ export default function SignIn() {
                 <View className="flex-1 justify-center">
                     <AuthHeader title="Nutra" />
                     <SignInFields form={form} />
-                    <AuthButton label="Sign In" icon="log-in-outline" onPress={form.submit} />
+                    <AuthButton label="Sign In" icon="log-in-outline" onPress={form.submit} isBusy={form.isBusy} />
+                    <Link href="/reset-password" className="self-center px-6 py-3">
+                        <Text className="text-studio-primary font-semibold">Forgot password?</Text>
+                    </Link>
                     <OrDivider />
                     <GoogleSignInButton />
                     <Text className=" text-sm text-studio-muted text-center mt-4">

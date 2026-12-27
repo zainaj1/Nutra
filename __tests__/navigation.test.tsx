@@ -14,7 +14,7 @@ import { endCurrentPlan } from '../src/features/settings/api/end-current-plan';
 import { authenticatedFetch } from '../src/lib/authenticated-fetch';
 
 // Uses the real router: these tests are about which pages stay mounted.
-jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useClerk: jest.fn(), useUser: jest.fn() }));
+jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useClerk: jest.fn(), useSession: () => ({ session: null }), useUser: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('../src/features/settings/api/end-current-plan', () => ({ endCurrentPlan: jest.fn() }));
 jest.mock('../src/lib/authenticated-fetch', () => ({

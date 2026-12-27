@@ -1,12 +1,15 @@
 import { LoadingScreen } from '@/components/loading-screen';
-
-import { useAuth } from '@clerk/expo';
+import { SessionTask } from '@/src/features/auth';
+import { useAuth, useSession } from '@clerk/expo';
 import { Stack } from 'expo-router';
 
 export default function Layout() {
     const { isLoaded, isSignedIn } = useAuth();
+    const { session } = useSession();
 
     if (!isLoaded) return <LoadingScreen />;
+    // Clerk counts this user as signed out until the task is done. It replaces every page, so no link leads around it.
+    if (session?.currentTask) return <SessionTask taskKey={session.currentTask.key} />;
 
     return (
         <Stack>
@@ -24,6 +27,7 @@ export default function Layout() {
                 <Stack.Screen name="(auth)/welcome" options={{ headerShown: false }} />
                 <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
                 <Stack.Screen name="(auth)/sign-up" options={{ headerShown: false }} />
+                <Stack.Screen name="(auth)/reset-password" options={{ headerShown: false }} />
             </Stack.Protected>
         </Stack>
     )

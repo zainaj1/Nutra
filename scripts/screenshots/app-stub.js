@@ -159,11 +159,25 @@ const user = { username: 'sam', firstName: 'Sam', primaryEmailAddress: { emailAd
 const subscribe = () => () => {};
 const noErrors = { fields: {} };
 const needsCode = scenario === 'signed-out-code';
+const accept = async () => ({ error: null });
+const refuse = (code, paramName, message) => async () => ({ error: { errors: [{ code, message, meta: { paramName } }] } });
 const signIn = {
     status: needsCode ? 'needs_client_trust' : 'needs_identifier', supportedSecondFactors: [],
     // Never settles, so the page stays on "Sending" and the countdown cannot change between screenshots.
     mfa: { sendEmailCode: () => new Promise(() => {}) },
+    password: refuse('form_password_incorrect', 'password', 'Password is incorrect. Try again, or use another method.'),
+    create: accept,
+    reset: accept,
+    resetPasswordEmailCode: {
+        sendCode: accept,
+        verifyCode: async () => {
+            signIn.status = 'needs_new_password';
+            return { error: null };
+        },
+    },
 };
+// Built once: a new object on every render would look like a new session.
+const sessionWithTask = { id: 'session-1', currentTask: { key: 'reset-password' }, user };
 const signUp = {
     status: 'missing_requirements',
     unverifiedFields: needsCode ? ['email_address'] : [],
@@ -178,6 +192,7 @@ export const useUser = () => {
     const { isLoaded, isSignedIn } = useAuth();
     return { isLoaded, isSignedIn, user: isSignedIn ? user : null };
 };
+export const useSession = () => ({ session: scenario === 'signed-out-task' && useAuth().isLoaded ? sessionWithTask : null });
 export const useClerk = () => ({ signOut: async () => {} });
 export const useSignIn = () => ({ signIn, errors: noErrors, fetchStatus: 'idle' });
 export const useSignUp = () => ({ signUp, errors: noErrors, fetchStatus: 'idle' });

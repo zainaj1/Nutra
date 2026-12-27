@@ -1,37 +1,38 @@
 import { useSignIn } from '@clerk/expo';
 import { useState } from 'react';
+import { fieldMessage, formMessage, UnfinishedAuthError } from '../domain/auth-errors';
+import { needsSignInCode } from '../domain/sign-in-status';
 import { useFinishAuthNavigation } from './use-finish-auth-navigation';
-
-/** A new device, or two-step verification: `SignInVerification` takes over and emails a code. */
-function needsCode(status: string) {
-    return status === 'needs_client_trust' || status === 'needs_second_factor';
-}
+import { usePendingAction } from './use-pending-action';
 
 export function useSignInForm() {
-    const { signIn, errors } = useSignIn();
+    const { signIn } = useSignIn();
     const navigate = useFinishAuthNavigation();
+    const { isBusy, error, run } = usePendingAction();
     const [emailAddress, setEmailAddress] = useState('');
     const [password, setPassword] = useState('');
 
     async function submit() {
-        const { error } = await signIn.password({ emailAddress, password });
-        if (error) {
-            console.error('Sign-in failed:', error.message);
-            return;
+        const { error: refused } = await signIn.password({ emailAddress, password });
+        if (refused) return refused;
+        if (signIn.status === 'complete') return (await signIn.finalize({ navigate })).error;
+        // `SignInVerification` takes over and emails a code.
+        if (needsSignInCode(signIn.status)) return null;
+        if (signIn.status === 'needs_new_password') {
+            return new UnfinishedAuthError('This account needs a new password. Choose “Forgot password?” to set one.');
         }
-        if (signIn.status === 'complete') {
-            await signIn.finalize({ navigate });
-        } else if (!needsCode(signIn.status)) {
-            console.error('Sign-in is not complete:', signIn.status);
-        }
+        return new UnfinishedAuthError('Nutra cannot finish signing you in this way. Try another way to sign in.');
     }
 
     return {
         emailAddress, setEmailAddress,
         password, setPassword,
-        errors: errors.fields,
-        needsCode: needsCode(signIn.status),
-        submit: () => { void submit(); },
+        emailError: fieldMessage(error, 'identifier'),
+        passwordError: fieldMessage(error, 'password'),
+        formError: formMessage(error, ['identifier', 'password']),
+        isBusy,
+        needsCode: needsSignInCode(signIn.status),
+        submit: () => { run(submit); },
     };
 }
 

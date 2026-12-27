@@ -1,11 +1,17 @@
 export { AuthButton } from './components/auth-button';
 export { AuthHeader } from './components/auth-header';
+export { AuthLinkButton } from './components/auth-link-button';
 export { AuthPage } from './components/auth-page';
 export { AuthTagline } from './components/auth-tagline';
+export { CodeVerification } from './components/code-verification';
 export { GoogleSignInButton } from './components/google-sign-in-button';
+export { NewPasswordForm } from './components/new-password-form';
+export { ResetEmailForm } from './components/reset-email-form';
+export { SessionTask } from './components/session-task';
 export { SignInFields } from './components/sign-in-fields';
 export { SignInVerification } from './components/sign-in-verification';
 export { SignUpFields } from './components/sign-up-fields';
 export { SignUpVerification } from './components/sign-up-verification';
+export { usePasswordReset } from './hooks/use-password-reset';
 export { useSignInForm } from './hooks/use-sign-in-form';
 export { useSignUpForm } from './hooks/use-sign-up-form';

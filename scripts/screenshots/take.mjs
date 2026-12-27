@@ -9,12 +9,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BODY = 'activityLevel=MODERATELY_ACTIVE&gender=FEMALE&height=66&age=30&weight=160';
-// [file name, path, scenario in app-stub.js, accessible label or text to click first (or a list of them), { height for a long screen, dragX }]
+// [file name, path, scenario in app-stub.js, accessible label or text to click first (or a list of them; { field, text } types instead), { height for a long screen, dragX }]
 const SHOTS = [
     ['sign-in', '/sign-in', 'signed-out'],
     ['sign-in-code', '/sign-in', 'signed-out-code'],
     ['sign-up', '/sign-up', 'signed-out'],
     ['sign-up-code', '/sign-up', 'signed-out-code'],
+    ['sign-in-refused', '/sign-in', 'signed-out', 'Sign In'],
+    ['reset-password', '/reset-password', 'signed-out'],
+    ['reset-code', '/reset-password', 'signed-out', [{ field: 'Email', text: 'sam@example.com' }, 'Send reset code']],
+    ['reset-new-password', '/reset-password', 'signed-out', [{ field: 'Email', text: 'sam@example.com' }, 'Send reset code',
+        'Verify', { field: 'New password', text: 'one-password' }, { field: 'Confirm password', text: 'another-password' }, 'Save password']],
+    ['new-password-task', '/', 'signed-out-task'],
     ['welcome', '/', 'signed-out'],
     ['home-no-plan', '/home', 'no-plan'],
     ['home-new-account', '/home', 'no-plan-new'],
@@ -222,7 +228,12 @@ async function takeShot(send, origin, [file, route, scenario, clickTarget, { hei
         await waitUntil(IS_READY, 'the screen did not finish loading');
         await wait(SETTLE_MS);
         for (const target of [clickTarget ?? []].flat()) {
-            if (!await evaluate(click(target))) throw new Error(`${file}: nothing to click named "${target}"`);
+            const label = target.field ?? target;
+            if (!await evaluate(click(label))) throw new Error(`${file}: nothing to click named "${label}"`);
+            if (target.field) {
+                await evaluate(`document.querySelector('input[aria-label=${JSON.stringify(label)}]').focus()`);
+                await call('Input.insertText', { text: target.text });
+            }
             await wait(SETTLE_MS);
             await waitUntil(IS_STILL, 'an animation did not finish');
             await wait(SETTLE_MS);

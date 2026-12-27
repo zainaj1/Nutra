@@ -154,21 +154,22 @@ describe('app pages', () => {
   });
 
   it('submits sign-up details and requests email verification', async () => {
-    const password = jest.fn().mockResolvedValue({ error: null });
-    const sendEmailCode = jest.fn().mockResolvedValue(undefined);
+    const sendEmailCode = jest.fn().mockResolvedValue({ error: null });
+    const signUp = {
+      status: 'missing_requirements',
+      // Clerk then has every field, and only the email address is left to confirm.
+      password: jest.fn(async () => {
+        Object.assign(signUp, { unverifiedFields: ['email_address'], missingFields: [] });
+        return { error: null };
+      }),
+      finalize: jest.fn(),
+      verifications: { sendEmailCode, verifyEmailCode: jest.fn() },
+      unverifiedFields: [] as string[],
+      missingFields: ['email_address'],
+    };
     jest.mocked(Clerk.useAuth).mockReturnValue({ isLoaded: true, isSignedIn: false } as never);
     jest.mocked(Clerk.useSignUp).mockReturnValue({
-      signUp: {
-        status: 'missing_requirements',
-        password,
-        finalize: jest.fn(),
-        verifications: {
-          sendEmailCode,
-          verifyEmailCode: jest.fn(),
-        },
-        unverifiedFields: [],
-        missingFields: ['email_address'],
-      },
+      signUp,
       errors: { fields: {} },
       fetchStatus: 'idle',
     } as never);
@@ -181,7 +182,7 @@ describe('app pages', () => {
     await fireEvent.press(getByText('Create Account'));
 
     await waitFor(() => {
-      expect(password).toHaveBeenCalledWith({
+      expect(signUp.password).toHaveBeenCalledWith({
         username: 'zain',
         emailAddress: 'zain@example.com',
         password: 'secret123',

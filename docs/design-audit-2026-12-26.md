@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T14 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T14, T16 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -377,6 +377,11 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** Clerk only. Confirm the instance's settings first (V2).
 - **Acceptance:** Recovery updates the existing account and never creates one. A wrong code stays on the step. Mismatched passwords stay editable. One tap sends one email.
 - **Tests:** Extend `email-code.test.tsx` for reset, expiry, resend, mismatch and send failure.
+- **As built:** `/reset-password` goes email → code → new password on a Clerk sign-in, never a sign-up. Saving signs out other devices. An account with
+  two-step verification then gets the usual sign-in code. While a session has a task, `(app)/_layout.tsx` shows `SessionTask` instead of every page:
+  `reset-password` sets a password with the same calls as Clerk's own component; any other task says so and offers Sign out. Problems come from the error
+  each Clerk call returns, not from Clerk's shared `errors`, which would carry a sign-in error over to the reset page. Changing a password while signed in is
+  left for T18. Checked with a mocked Clerk only: V2 is still open.
 
 ### T17 · Nutrition screens (P2)
 
