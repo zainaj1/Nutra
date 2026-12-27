@@ -29,9 +29,13 @@ In the backend repository run `make run`. Then, here, run one of:
 | Command | Opens the app in |
 |---|---|
 | `make web` | A browser |
-| `make ios` | The iOS simulator |
+| `make ios` | An iPhone 17 simulator. For another: `make ios IOS_SIMULATOR="iPhone Air"` |
+| `make ios-open` | The same, without building again: for most days, and when `make ios` built the app but could not open it |
 | `make android` | The Android emulator |
 | `make phone` | A phone on the same Wi-Fi. Start the backend with `make run HOST=0.0.0.0` |
+
+`make ios` builds the native app, because Clerk's Google sign-in does not run in Expo Go. It needs Xcode and Homebrew's Ruby
+(`brew install ruby`), installs its own CocoaPods in `vendor/`, and wants about 5 GB of free disk. The first build is slow.
 
 These ignore `EXPO_PUBLIC_ADDRESS` in `.env` and use `http://` on your machine. Saved plans are kept per backend address.
 
@@ -42,10 +46,11 @@ These ignore `EXPO_PUBLIC_ADDRESS` in `.env` and use `http://` on your machine. 
 | `npm run check` | Type check, lint and tests |
 | `npm test -- __tests__/pantry` | One test file |
 | `npm run screenshots -- <name>` | Saves every screen to `screenshots/<name>/` and lists those that differ from `screenshots/baseline/` |
+| `make ios-check` | Opens the main screens in the native app on the simulator, fails on an error, and saves `screenshots/ios/`. Run `make ios` once first, and again after changing a native package |
 
 Screenshots use the web build with fake data, need Google Chrome, and never contact Clerk or the backend.
 Take `baseline` before a change that should not alter the appearance. The images are not committed.
-Native layout still needs a look on a simulator.
+`make ios-check` uses the same fake data. It does not tap or type, so gestures, the keyboard and autofill still need a look by hand.
 
 GitHub runs `npm run check` on every pull request. Lint also enforces which features may import each other; the list is
 in `eslint.config.js`. Bugs we know about are in [known issues](docs/known-issues.md).

@@ -8,7 +8,8 @@
     "scheme": "nutra",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.zain-aj1.nutra"
     },
     "android": {
       "adaptiveIcon": {

@@ -42,6 +42,10 @@ app-example
 # npm run screenshots
 /screenshots/
 
+# CocoaPods, installed by make ios
+/vendor/
+/.bundle/
+
 # generated native folders
 /ios
 /android

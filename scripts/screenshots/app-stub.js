@@ -1,9 +1,18 @@
 // Stands in for Clerk and the backend while taking screenshots, so nothing leaves the computer.
-// The `shot` URL parameter picks the scenario; see the list in take.mjs.
-import { useSyncExternalStore } from 'react';
+// The scenario comes from the `shot` URL parameter on the web (take.mjs) and a launch argument on iOS (scripts/ios/check.mjs).
+import { router, usePathname } from 'expo-router';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { LogBox, Platform, Settings } from 'react-native';
 
-const isBrowser = typeof window !== 'undefined';
-const scenario = (isBrowser && new URLSearchParams(window.location.search).get('shot')) || '';
+const isNative = Platform.OS === 'ios';
+// Pages are also rendered on the server, where there is no window.
+const isBrowser = !isNative && typeof window !== 'undefined';
+const scenario = readScenario();
+
+function readScenario() {
+    if (isNative) return Settings.get('shot') ?? '';
+    return (isBrowser && new URLSearchParams(window.location.search).get('shot')) || '';
+}
 
 const macros = { protein: 32, fat: 14, carbohydrates: 48, calories: 446 };
 const recipe = (id, slot, name) => ({
@@ -141,6 +150,22 @@ function respond(path, body) {
     return json({ detail: `No screenshot data for ${path}` }, 404);
 }
 
+if (isNative) {
+    // Its banner covers the bottom of the screen. The messages still reach check.mjs, which prints them.
+    LogBox.ignoreAllLogs();
+    // take.mjs does this for the web, before the page loads.
+    const FIXED_TIME = Date.UTC(2026, 0, 5, 15);
+    const RealDate = Date;
+    globalThis.Date = class extends RealDate {
+        constructor(...args) { super(...(args.length ? args : [FIXED_TIME])); }
+        static now() { return FIXED_TIME; }
+    };
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (input, options) => {
+        const path = String(input?.url ?? input).match(/^https?:\/\/[^/]+(\/api\/[^?#]*)/)?.[1];
+        return path ? respond(path, options?.body) : realFetch(input, options);
+    };
+}
 if (isBrowser) {
     const realFetch = window.fetch.bind(window);
     window.fetch = async (input, options) => {
@@ -184,7 +209,35 @@ const signUp = {
     missingFields: needsCode ? [] : ['password'],
 };
 
-export const ClerkProvider = ({ children }) => children;
+export const ClerkProvider = ({ children }) => (isNative ? [children, <OpenScreens key="open-screens" />] : children);
+/** Opens the screens that check.mjs asks for, one by one. It takes a screenshot before it answers with the next. */
+function OpenScreens() {
+    const pathname = usePathname();
+    const pathnameRef = useRef(pathname);
+    useEffect(() => { pathnameRef.current = pathname; }, [pathname]);
+    useEffect(() => {
+        void (async () => {
+            // The app first redirects from "/", which would undo a screen opened before that.
+            await untilStill();
+            let query = '';
+            while (true) {
+                const { route } = await (await fetch(`http://localhost:${Settings.get('shotPort')}/${query}`)).json();
+                if (!route) return;
+                if (route !== '/') router.replace(route);
+                await untilStill();
+                query = `?at=${encodeURIComponent(pathnameRef.current)}`;
+            }
+            async function untilStill() {
+                let before;
+                do {
+                    before = pathnameRef.current;
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                } while (before !== pathnameRef.current);
+            }
+        })();
+    }, []);
+    return null;
+}
 export const tokenCache = undefined;
 // Pages are pre-rendered before the scenario is known, so start as "loading" like Clerk does.
 export const useAuth = () => useSyncExternalStore(subscribe, () => clientAuth, () => loadingAuth);
@@ -192,7 +245,10 @@ export const useUser = () => {
     const { isLoaded, isSignedIn } = useAuth();
     return { isLoaded, isSignedIn, user: isSignedIn ? user : null };
 };
-export const useSession = () => ({ session: scenario === 'signed-out-task' && useAuth().isLoaded ? sessionWithTask : null });
+export const useSession = () => {
+    const { isLoaded } = useAuth();
+    return { session: isLoaded && scenario === 'signed-out-task' ? sessionWithTask : null };
+};
 export const useClerk = () => ({ signOut: async () => {} });
 export const useSignIn = () => ({ signIn, errors: noErrors, fetchStatus: 'idle' });
 export const useSignUp = () => ({ signUp, errors: noErrors, fetchStatus: 'idle' });

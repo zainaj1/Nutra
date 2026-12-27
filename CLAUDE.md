@@ -15,6 +15,7 @@ Copy `src/features/pantry/` for a simple feature and `src/features/plan/` for a 
 - `npm test -- __tests__/<file>`: one test file while working.
 - `npm run screenshots -- <name>`: compares every screen with `screenshots/baseline/`. Run it after changing UI or
   moving files under `src/app`. Fake data; no Clerk or backend.
+- `make ios-check`: opens the main screens in the native app on an iPhone 17 simulator, with the same fake data.
 
 ## Where things are
 
