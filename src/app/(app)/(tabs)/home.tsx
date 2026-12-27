@@ -30,7 +30,10 @@ function HomeContent({ requestedPlanId, today }: { requestedPlanId?: string; tod
                     <HomeRecipesView
                         state={state}
                         today={today}
-                        onOpenRecipe={(planId, recipeId) => router.push({ pathname: '/(app)/recipes/[planId]/[recipeId]', params: { planId, recipeId } })}
+                        onOpenRecipe={(planId, recipeId, meal) => router.push({
+                            pathname: '/(app)/recipes/[planId]/[recipeId]', params: { planId, recipeId, ...(meal && { meal }) },
+                        })}
+                        onOpenProgress={day => router.push({ pathname: '/(app)/progress', params: { day } })}
                         onSetUp={() => startPlan(() => router.replace('/(app)/(tabs)/(setup)/user-metrics'))}
                         onPlanWeek={withoutTargets => startPlan(() => router.push({
                             pathname: '/(app)/(tabs)/(setup)/food-preferences', params: buildTargetsParams(withoutTargets),

@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T7 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T8 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`.
 
 ## Summary
@@ -24,7 +24,7 @@ Highest-impact gaps, in order:
 5. **A plan has no dates.** The app sends only the number of cooking days. Today, logging, progress and meal swaps all depend on dates.
 6. **There is no password recovery.**
 
-Next task: T8, or any other task whose dependencies are done.
+Next task: T9, or any other task whose dependencies are done.
 
 ## Scope and method
 
@@ -241,6 +241,11 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** Idempotent `PUT` and `DELETE` per occurrence, `GET` by date range. Logs are separate from plans, so Restart does not delete history.
 - **Acceptance:** Two taps create one log. Undo restores the day and week and leaves the other six days alone. A day without entries reads "No logs", not zero.
 - **Tests:** Idempotency, user isolation, rollback on failure, snapshot unchanged after a recipe edit.
+- **As built:** One log is one serving. The app changes its totals only after the server confirms, so a failure leaves nothing to roll back. A meal can
+  be logged from its day onwards, not before. Totals count every plan's logs for a day. Progress runs Monday to Sunday and also lists the chosen day's
+  meals, so a log can be undone after its plan is gone.
+- **Limits:** A plan without dates has no occurrences, so its meals cannot be logged. Progress opens only from Today's nutrition panel, so with no dated
+  plan the user cannot reach their history. The panel compares past days with today's targets, because old targets are not kept.
 
 ### T9 · Draft, review and lock (P1)
 

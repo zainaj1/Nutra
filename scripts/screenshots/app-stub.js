@@ -31,6 +31,11 @@ const meals = [5, 6, 7, 8, 9, 10, 11].flatMap(date => (date < 8 ? recipes : reci
     const day = `2026-01-${String(date).padStart(2, '0')}`;
     return { occurrence_id: `${day}_${meal_slot}`, day, meal: meal_slot, recipe_id, cooking_date: date < 8 ? '2026-01-05' : '2026-01-08' };
 }));
+// Two of Monday's three meals are eaten.
+const mealLogs = meals.slice(0, 2).map(meal => ({
+    generation_id: 'plan-1', ...meal, recipe_name: recipes.find(item => item.recipe_id === meal.recipe_id).name,
+    nutrition: macros, logged_at: '2026-01-05T14:00:00Z',
+}));
 const groceries = [
     { name: 'eggs', quantity: 12, unit: 'count' },
     { name: 'spinach', quantity: 200, unit: 'g' },
@@ -61,6 +66,8 @@ function respond(path) {
     if (path.endsWith('/recipies')) return json(recipes);
     if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);
     if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: groceries });
+    if (path.endsWith('/meal_logs')) return scenario === 'logs-error' ? json({}, 503) : json(scenario === 'no-logs' ? [] : mealLogs);
+    if (path.endsWith('/user_macros')) return json(scenario === 'targets-off' ? {} : { protien: 120, fats: 60, carbs: 200 });
     if (path.endsWith('/user_macros/status')) return json({ targets: scenario === 'no-plan-new' ? 'not_chosen' : 'on' });
     if (path.endsWith('/preferences')) return json(preferences);
     if (path.endsWith('/candidates')) {

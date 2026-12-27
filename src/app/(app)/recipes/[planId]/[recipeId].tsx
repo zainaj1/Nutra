@@ -1,25 +1,38 @@
 import { BackHeader } from '@/components/design/back-header';
 import { SettingsButton } from '@/components/settings-button';
-import { RecipePage, useRecipe } from '@/src/features/recipes';
+import { LogMealBar } from '@/src/features/progress';
+import { findPageMeal, RecipePage, useRecipe } from '@/src/features/recipes';
 import { firstParam } from '@/src/lib/route-params';
+import { useToday } from '@/src/lib/use-today';
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Recipe() {
-    const params = useLocalSearchParams<{ planId?: string | string[]; recipeId?: string | string[] }>();
+    const params = useLocalSearchParams<{ planId?: string | string[]; recipeId?: string | string[]; meal?: string | string[] }>();
     const { userId } = useAuth();
     const planId = firstParam(params.planId) ?? '';
     const recipeId = firstParam(params.recipeId) ?? '';
-    return <RecipeContent key={JSON.stringify([userId, planId, recipeId])} planId={planId} recipeId={recipeId} />;
+    return (
+        <RecipeContent key={JSON.stringify([userId, planId, recipeId])} planId={planId} recipeId={recipeId}
+            occurrenceId={firstParam(params.meal)} />
+    );
 }
 
-function RecipeContent({ planId, recipeId }: { planId: string; recipeId: string }) {
+type RecipeContentProps = { planId: string; recipeId: string; occurrenceId?: string };
+
+function RecipeContent({ planId, recipeId, occurrenceId }: RecipeContentProps) {
     const { state, retry } = useRecipe(planId, recipeId);
+    const today = useToday();
+    const meal = state.kind === 'ready' ? findPageMeal(state.meals, occurrenceId, today) : undefined;
     return (
         <SafeAreaView className="flex-1 bg-studio-cream">
             <BackHeader title="Recipe" action={<SettingsButton />} />
             <RecipePage state={state} onRetry={retry} />
+            {meal && (
+                <LogMealBar key={meal.occurrence_id}
+                    meal={{ generation_id: planId, occurrence_id: meal.occurrence_id, day: meal.day }} />
+            )}
         </SafeAreaView>
     );
 }

@@ -6,9 +6,11 @@ import Home from '../../src/app/(app)/(tabs)/home';
 import { authenticatedFetch } from '../../src/lib/authenticated-fetch';
 import { fixDate } from '../../test-support/fix-date';
 
+const mockPush = jest.fn();
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useUser: jest.fn() }));
 jest.mock('expo-router', () => ({
-    useLocalSearchParams: jest.fn(), useRouter: () => ({ push: jest.fn() }), useFocusEffect: () => undefined,
+    useLocalSearchParams: jest.fn(), useRouter: () => ({ push: mockPush }),
+    useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('../../src/lib/authenticated-fetch', () => ({
     ...jest.requireActual('../../src/lib/authenticated-fetch'), authenticatedFetch: jest.fn(),
@@ -34,16 +36,21 @@ const meals = [12, 13, 14, 15, 16, 17, 18].flatMap(date => ['lunch', 'dinner'].m
 })));
 const response = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data }) as Response;
 let occurrences: Response;
+let logs: unknown[];
+let user = 0;
 
 beforeEach(() => {
     jest.clearAllMocks();
     fixDate('2026-01-13T09:00');
     occurrences = response(meals);
-    jest.mocked(useAuth).mockReturnValue({ getToken: jest.fn(), userId: 'user-1', isLoaded: true, isSignedIn: true } as never);
+    logs = [];
+    jest.mocked(useAuth).mockReturnValue({ getToken: jest.fn(), userId: `week-user-${++user}`, isLoaded: true, isSignedIn: true } as never);
     jest.mocked(useUser).mockReturnValue({ user: {} } as never);
     jest.mocked(useLocalSearchParams).mockReturnValue({});
     jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => {
         if (url.includes('/active_plan_generation')) return response({ generation_id: 'plan-1' });
+        if (url.endsWith('/user_macros')) return response({ protien: 150, fats: 60, carbs: 215 });
+        if (url.includes('/meal_logs')) return response(logs);
         return url.endsWith('/occurrences') ? occurrences : response(recipes);
     });
 });
@@ -125,4 +132,29 @@ it('refuses an unreadable week instead of guessing the days', async () => {
     occurrences = response([{ ...meals[0], day: 'Monday' }]);
     const screen = await render(<Home />);
     await waitFor(() => expect(screen.getByText('Recipes unavailable')).toBeTruthy());
+});
+
+it('counts today’s logged meals, moves on to the next one, and opens the week', async () => {
+    logs = [{ ...meals[2], generation_id: 'plan-1', recipe_name: 'Rice bowl', nutrition: macros }];
+    const screen = await openHome();
+    await waitFor(() => expect(screen.getByText('Lunch · Logged')).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Dinner: Bean stew' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^500 of 2,000 calories/ }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/progress', params: { day: '2026-01-13' } });
+});
+
+it('opens the meal of the chosen day, so that day gets the log', async () => {
+    const screen = await openHome();
+    await fireEvent.press(screen.getByRole('button', { name: 'Wednesday, January 14' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Lunch: Rice bowl' }));
+    expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/(app)/recipes/[planId]/[recipeId]', params: { planId: 'plan-1', recipeId: 'r1', meal: '2026-01-14_lunch' },
+    });
+});
+
+it('does not count a meal of another plan as this plan’s', async () => {
+    logs = [{ ...meals[2], generation_id: 'old-plan', recipe_name: 'Pasta', nutrition: macros }];
+    const screen = await openHome();
+    await waitFor(() => expect(screen.getByRole('button', { name: /^500 of 2,000 calories/ })).toBeTruthy());
+    expect(screen.queryByText('Lunch · Logged')).toBeNull();
 });

@@ -10,6 +10,7 @@
   "textMain": "#192E26",
   "textMuted": "#57685F",
   "onPrimaryMuted": "#E2EFE6",
+  "onPrimaryTrack": "#3D6E5D",
   "protein": "#D4F58C",
   "carbs": "#FFBB80",
   "fat": "#B1D7FA",

@@ -1,4 +1,4 @@
-import type { HomeRecipes, Recipe } from '../types';
+import type { HomeRecipes } from '../types';
 
 /** Each user's last loaded plan, so a recipe opens at once from a list that already shows it. */
 const lastPlans = new Map<string, HomeRecipes>();
@@ -11,7 +11,7 @@ export function forgetRecipes(userId: string): void {
     lastPlans.delete(userId);
 }
 
-export function findRememberedRecipe(userId: string, planId: string, recipeId: string): Recipe | undefined {
+export function getRememberedPlan(userId: string, planId: string): HomeRecipes | undefined {
     const plan = lastPlans.get(userId);
-    return plan?.generationId === planId ? plan.recipes.find(recipe => recipe.recipe_id === recipeId) : undefined;
+    return plan?.generationId === planId ? plan : undefined;
 }

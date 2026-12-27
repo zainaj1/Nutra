@@ -3,6 +3,7 @@ export { HomeHeader } from './components/home-header';
 export { HomeRecipesView } from './components/home-recipes-view';
 export { RecipeLibrary } from './components/recipe-library';
 export { RecipePage } from './components/recipe-page';
+export { findPageMeal } from './domain/dated-week';
 export { useHomeRecipes } from './hooks/use-home-recipes';
 export { useRecipe } from './hooks/use-recipe';
 export { useStartPlan } from './hooks/use-start-plan';

@@ -16,6 +16,7 @@ export default function Layout() {
                 <Stack.Screen name="pantry" options={{ headerShown: false }} />
                 {/* Above the tabs, so going back finds the page the user left, still scrolled to the same place. */}
                 <Stack.Screen name="recipes/[planId]/[recipeId]" options={{ headerShown: false }} />
+                <Stack.Screen name="progress" options={{ headerShown: false }} />
                 <Stack.Screen name="settings" options={{ headerShown: false }} />
             </Stack.Protected>
 

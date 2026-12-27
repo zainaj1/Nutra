@@ -8,20 +8,23 @@ import { DatedWeek } from './dated-week';
 import { RecipeRows } from './recipe-rows';
 
 type MealPlanProps = {
+    planId: string;
     recipes: Recipe[];
     /** Empty for a plan without dates, which lists all its recipes instead of one day's. */
     meals: MealOccurrence[];
     today: CalendarDay;
-    onOpenRecipe: (recipeId: string) => void;
+    /** `occurrenceId` says which day's meal it is. A plan without dates has none. */
+    onOpenRecipe: (recipeId: string, occurrenceId?: string) => void;
+    onOpenProgress: (day: CalendarDay) => void;
     onViewGroceries: () => void;
 };
 
 /** Today's view of the current plan. */
-export function MealPlan({ recipes, meals, today, onOpenRecipe, onViewGroceries }: MealPlanProps) {
+export function MealPlan({ planId, recipes, meals, today, onOpenRecipe, onOpenProgress, onViewGroceries }: MealPlanProps) {
     return (
         <View className="gap-3">
             {meals.length > 0
-                ? <DatedWeek recipes={recipes} meals={meals} today={today} onOpenRecipe={onOpenRecipe} />
+                ? <DatedWeek planId={planId} recipes={recipes} meals={meals} today={today} onOpenMeal={onOpenRecipe} onOpenProgress={onOpenProgress} />
                 : <AllMeals recipes={recipes} onOpenRecipe={onOpenRecipe} />}
             <Text accessibilityRole="header" className="text-section font-bold text-studio-main mt-4">Kitchen check</Text>
             <ListGroup>

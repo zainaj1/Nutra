@@ -31,6 +31,11 @@ export function mealsOn(day: CalendarDay, meals: MealOccurrence[], recipes: Reci
     });
 }
 
+/** The meal a recipe page is about: the one it was opened for or, from the recipe list, today's. */
+export function findPageMeal(meals: MealOccurrence[], occurrenceId: string | undefined, today: CalendarDay): MealOccurrence | undefined {
+    return meals.find(meal => meal.occurrence_id === occurrenceId) ?? meals.find(meal => meal.day === today);
+}
+
 /** The first of today's meals that is not over by this hour. */
 export function findNextMeal(todaysMeals: PlannedMeal[], hour: number): PlannedMeal | undefined {
     return todaysMeals.find(({ occurrence }) => hour < (MEAL_END_HOURS[occurrence.meal] ?? END_OF_DAY));

@@ -82,6 +82,16 @@ Recipes load once per page mount and day. Re-renders, opening recipe details and
 there is no polling or automatic retry. Today updates without remounting when the user presses **Sync recipes** or
 **Restart plan** in Settings. Opening Today with a different `generationId`, as **Confirm plan** does, loads afresh.
 
+## Meal logs and progress
+
+A dated meal is logged on its recipe page, with `PUT` or `DELETE` on
+`/api/plan_generations/{generation_id}/occurrences/{occurrence_id}/log`. Today and `/progress?day=<date>` add up
+`GET /api/meal_logs?start=<date>&end=<date>` and compare it with the targets from `GET /api/user_macros`.
+
+`src/features/progress/api/meal-log-store.ts` keeps one copy of the logs in memory for each user, so every page agrees. It
+changes only after the server confirms, and nothing is retried automatically. Logs reload each time a page is opened. A day
+without logs reads "No logs", because the app does not know what was eaten; it is never shown as zero.
+
 ## Pantry
 
 Groceries live in the bottom navigation's **Groceries** tab. Opening the tab directly
