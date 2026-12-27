@@ -30,6 +30,9 @@ const SCREENS = [
     ['select-meals', '/select-meals?generationId=plan-1', 'plan', '/select-meals'],
     ['plan-review', '/plan-review?generationId=plan-1', 'plan-review', '/plan-review'],
     ['settings', '/settings', 'plan'],
+    ['settings-nutrition', '/settings/nutrition', 'plan'],
+    ['settings-goals', '/settings/goals?activityLevel=SEDENTARY&gender=OTHER&height=71&age=25&weight=160', 'plan', '/settings/goals'],
+    ['settings-planning', '/settings/planning', 'plan'],
 ];
 // Not 8081, so a running `make web` or `make ios` is left alone.
 // The next port tells the app which screen to open.
@@ -132,9 +135,10 @@ async function checkScenario(udid, scenario, screens, report) {
     }
     await new Promise(resolve => server.listen(PORT + 1, 'localhost', resolve));
     log = '';
-    restartTimer();
     simctl('launch', '--terminate-running-process', udid, bundleIdentifier,
         '-RCT_jsLocation', `localhost:${PORT}`, '-shot', scenario, '-shotPort', String(PORT + 1));
+    // After the launch, which blocks this script and can take a minute just after the simulator has started.
+    restartTimer();
     await isFinished;
     clearTimeout(timer);
     server.closeAllConnections();

@@ -16,17 +16,17 @@ export function useSettingsActions({ onPlanCleared, onSignedOut }: SettingsActio
     const syncAction = useRecipeSyncAction(runningActionRef);
     const endPlan = useConfirmedPlanChange({ name: 'end', runningActionRef, changePlan: endCurrentPlan, onChanged: onPlanCleared });
     const restart = useConfirmedPlanChange({ name: 'restart', runningActionRef, changePlan: restartPlan, onChanged: onPlanCleared });
-    const signOutAction = useSignOut(runningActionRef, onSignedOut);
+    const signOut = useSignOut(runningActionRef, onSignedOut);
 
     const isChangingPlan = endPlan.isRunning || restart.isRunning;
-    const isBusy = syncAction.isSyncing || isChangingPlan || signOutAction.isSigningOut;
+    const isBusy = syncAction.isSyncing || isChangingPlan || signOut.isRunning;
     return {
         ...syncAction,
-        ...signOutAction,
         endPlan,
         restart,
+        signOut,
         canChangePlan: !isBusy && Boolean(isSignedIn && userId),
         // A slow sync must not keep someone signed in.
-        canSignOut: !signOutAction.isSigningOut && !isChangingPlan,
+        canSignOut: !signOut.isRunning && !isChangingPlan,
     };
 }

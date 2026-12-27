@@ -96,6 +96,15 @@ const SHOTS = [
     ['settings', '/settings', 'plan'],
     ['settings-end-plan', '/settings', 'plan', 'End current plan'],
     ['settings-restart', '/settings', 'plan', 'Restart plan'],
+    ['settings-sign-out', '/settings', 'plan', 'Sign out'],
+    ['settings-nutrition', '/settings/nutrition', 'plan', null, { height: 1500 }],
+    ['settings-nutrition-off', '/settings/nutrition', 'targets-off'],
+    ['settings-nutrition-review', '/settings/nutrition', 'plan', ['Vegan', 'Review changes']],
+    ['settings-nutrition-error', '/settings/nutrition', 'service-error'],
+    ['settings-targets', '/settings/targets', 'plan'],
+    ['settings-goals', `/settings/goals?${BODY}`, 'plan'],
+    ['settings-planning', '/settings/planning', 'plan'],
+    ['settings-planning-error', '/settings/planning', 'service-error'],
 ];
 const VIEWPORT = { width: 390, height: 1100, deviceScaleFactor: 1, mobile: true };
 const FIXED_TIME = Date.UTC(2026, 0, 5, 15);

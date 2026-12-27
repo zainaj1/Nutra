@@ -23,6 +23,7 @@ jest.mock('expo-router', () => ({
     },
     useRouter: () => ({ replace: mockReplace }),
     useLocalSearchParams: () => ({}),
+    useFocusEffect: jest.fn(),
     useNavigation: () => ({ reset: mockReset, getState: () => ({ key: 'stack' }) }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -65,6 +66,10 @@ it('signs out from the redesigned settings page and returns to the root', async 
     const screen = await render(<Settings />);
     expect(screen.getByText('alex')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel signing out' }));
+    expect(useClerk().signOut).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm signing out' }));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
     expect(useClerk().signOut).toHaveBeenCalledTimes(1);
 });
@@ -73,9 +78,10 @@ it('shows a recoverable sign-out error without navigating away', async () => {
     jest.mocked(useClerk).mockReturnValue({ signOut: jest.fn().mockRejectedValue(new Error('Offline')) } as never);
     const screen = await render(<Settings />);
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm signing out' }));
     await waitFor(() => expect(screen.getByText('Could not sign out. Please try again.')).toBeTruthy());
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Sign out' }).props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByRole('button', { name: 'Confirm signing out' }).props.accessibilityState.disabled).toBe(false);
 });
 
 
@@ -185,8 +191,9 @@ it('blocks a sync and a restart while signing out', async () => {
     jest.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'user-1', getToken: jest.fn() } as never);
     jest.mocked(useClerk).mockReturnValue({ signOut: () => new Promise(() => {}) } as never);
     const screen = await render(<Settings />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
     // Not awaited: the old handler returns the sign-out promise, which never settles here.
-    void fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    void fireEvent.press(screen.getByRole('button', { name: 'Confirm signing out' }));
     await waitFor(() => expect(isDisabled(screen, 'Sync recipes')).toBe(true));
     expect(isDisabled(screen, 'Restart plan')).toBe(true);
 });

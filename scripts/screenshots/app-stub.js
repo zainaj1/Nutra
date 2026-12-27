@@ -141,6 +141,8 @@ function respond(path, body) {
     if (path.endsWith('/user_macros')) return json(scenario === 'targets-off' ? {} : { protien: 120, fats: 60, carbs: 200 });
     if (path.endsWith('/user_macros/status')) return json({ targets: scenario === 'no-plan-new' ? 'not_chosen' : 'on' });
     if (path.endsWith('/preferences')) return json(preferences);
+    if (path.endsWith('/planning_defaults')) return json(scenario === 'plan' ? { number_of_people: 2, meals_per_day: 3, meals: ['lunch', 'dinner'] } : null);
+    if (path.endsWith('/restriction_conflicts')) return json([{ recipe_name: 'Chicken rice bowl' }, { recipe_name: 'Baked salmon with greens' }]);
     if (path.endsWith('/candidates')) {
         if (scenario === 'none-fit') return json({ error: 'no_recipe_fits_preferences' }, 409);
         return scenario === 'recipe-error' ? json({ error: 'candidate_generation_failed' }, 502)

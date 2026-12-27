@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { CALORIE_SHARE } from '../domain/calculate-user-macros';
 import { calculateUserPlan, DAILY_CALORIES_PER_WEEKLY_POUND, isMaintenanceGoal } from '../domain/calculate-user-plan';
-import { formatWhole } from '../domain/format-whole';
+import { formatWhole } from '@/src/lib/format-whole';
 import { activityMultiplier, type User, type UserGoal } from '../domain/user';
 import { InfoSheet } from './info-sheet';
 

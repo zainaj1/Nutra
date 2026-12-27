@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T14, T16, T17 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T14, T16, T17 and T20 are implemented. T18 is half done: account and app preferences are left. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -408,6 +408,12 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** Extend the user record with planning defaults and units. Reminders need `expo-notifications` and a native build. Name and email go through Clerk.
 - **Acceptance:** New drafts use saved defaults; locked plans keep their quantities. Denied notifications stay off. A failed email change keeps the old address.
 - **Tests:** Preference diff and conflicts, defaults applied to new drafts only, permission denied, failed saves.
+- **As built, part 1 (28–31):** Settings sums up targets, diets and defaults, and signing out asks first. Nutrition and diet reuses the setup forms, so
+  recalculating targets leaves unsaved food answers in place. Saving preferences first shows old and new values and names the recipes in this week's
+  and the next plan that no longer fit (`POST /api/plan_generations/restriction_conflicts`); if that check fails, nothing is saved. Planning defaults
+  (`/api/planning_defaults`) hold people, meals eaten per day and meals to plan. The design's planning window and leftovers are left out: days are
+  picked each week (D5) and nothing in the app would use either. Its review step is left out for defaults, which change no plan.
+- **Part 2, not started (32–33):** Account and app preferences.
 
 ### T19 · Feedback (P3)
 

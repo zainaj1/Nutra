@@ -1,11 +1,10 @@
 import { isCalendarDay, type CalendarDay } from '@/src/lib/calendar-day';
 import { fileStorage } from '@/src/lib/file-storage';
 import { isObject } from '@/src/lib/type-guards';
-import { MEAL_OPTIONS } from '../domain/meal-options';
-import { MEALS_PER_DAY_LIMITS, PEOPLE_LIMITS } from '../domain/setup-limits';
+import { isMealAnswers, type MealAnswers } from '../domain/meal-answers';
 
 /** The answers of an unfinished "Make room for good food" page. */
-export type PrepDraft = { cookingDates: CalendarDay[]; meals: string[]; people: number; mealsPerDay: number };
+export type PrepDraft = MealAnswers & { cookingDates: CalendarDay[] };
 
 const draftFile = (userId: string) => `prep-draft-${encodeURIComponent(userId)}.json`;
 
@@ -35,11 +34,5 @@ async function write(userId: string, contents: string): Promise<void> {
 }
 
 function isPrepDraft(value: unknown): value is PrepDraft {
-    return isObject(value) && Array.isArray(value.cookingDates) && value.cookingDates.every(isCalendarDay)
-        && Array.isArray(value.meals) && value.meals.every(meal => MEAL_OPTIONS.some(option => option.name === meal))
-        && isWithin(value.people, PEOPLE_LIMITS) && isWithin(value.mealsPerDay, MEALS_PER_DAY_LIMITS);
-}
-
-function isWithin(value: unknown, { min, max }: { min: number; max: number }): boolean {
-    return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+    return isObject(value) && Array.isArray(value.cookingDates) && value.cookingDates.every(isCalendarDay) && isMealAnswers(value);
 }

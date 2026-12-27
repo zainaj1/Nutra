@@ -4,7 +4,12 @@ import { ListGroup } from '@/components/design/list-group';
 import { ListRow } from '@/components/design/list-row';
 import { PageHeader } from '@/components/design/page-header';
 import { LoadingScreen } from '@/components/loading-screen';
+import { describeRestrictions, loadFoodPreferences } from '@/src/features/preferences';
 import { SettingsNotice, SignOutButton, useSettingsActions } from '@/src/features/settings';
+import { describeMealAnswers, loadPlanningDefaults } from '@/src/features/setup';
+import { loadDailyTargets } from '@/src/lib/daily-targets';
+import { formatWhole } from '@/src/lib/format-whole';
+import { useValueOnVisit } from '@/src/lib/use-value-on-visit';
 import { useAuth, useUser } from '@clerk/expo';
 import { useNavigation, useRouter } from 'expo-router';
 import type { NavigationProp } from 'expo-router/react-navigation';
@@ -30,6 +35,8 @@ function SettingsContent() {
         }),
         onSignedOut: () => router.replace('/'),
     });
+    const nutrition = useNutritionSummary();
+    const planning = usePlanningSummary();
     if (!isLoaded) return <LoadingScreen />;
 
     return (
@@ -38,6 +45,14 @@ function SettingsContent() {
             <ScrollView contentContainerClassName="px-5 pt-3 pb-8 w-full max-w-[600px] self-center">
                 <PageHeader title="Settings" />
                 <Text accessibilityRole="header" className="text-section font-bold text-studio-main mb-3">Meal planning</Text>
+                <ListGroup>
+                    <ListRow icon="leaf-outline" title="Nutrition & diet" description={nutrition} showChevron
+                        onPress={() => router.push('/(app)/settings/nutrition')} />
+                    <ListRow icon="calendar-outline" title="Planning defaults" description={planning} showChevron
+                        onPress={() => router.push('/(app)/settings/planning')} />
+                </ListGroup>
+
+                <Text accessibilityRole="header" className="text-section font-bold text-studio-main mt-8 mb-3">Your plan</Text>
                 <ListGroup>
                     <ListRow icon="sync-outline" title={actions.isSyncing ? 'Syncing recipes…' : 'Sync recipes'} accessibilityLabel="Sync recipes"
                         description="Refresh your recipes from the server"
@@ -56,8 +71,7 @@ function SettingsContent() {
                     <ListRow icon="person-outline" title={user?.firstName || user?.username || 'Your account'}
                         description={user?.primaryEmailAddress?.emailAddress || 'No email address added'} />
                 </ListGroup>
-                <SignOutButton isSigningOut={actions.isSigningOut} disabled={!actions.canSignOut} onPress={actions.signOut} />
-                <SettingsNotice error={actions.signOutError} />
+                <SignOutButton disabled={!actions.canSignOut} onPress={actions.signOut.ask} />
             </ScrollView>
             <ConfirmDialog visible={actions.endPlan.isConfirming} title="End this week’s plan?" actionName="ending plan"
                 message="Today and Groceries will no longer show this plan. You’ll return to Today and can start a new one."
@@ -69,6 +83,28 @@ function SettingsContent() {
                 confirmLabel="Yes, restart my plan" runningLabel="Restarting…"
                 isRunning={actions.restart.isRunning} error={actions.restart.error}
                 onCancel={actions.restart.cancel} onConfirm={actions.restart.confirm} />
+            <ConfirmDialog visible={actions.signOut.isConfirming} title="Sign out?" actionName="signing out"
+                message="Your plans and preferences stay in your account. Sign in again to see them."
+                confirmLabel="Yes, sign out" runningLabel="Signing out…"
+                isRunning={actions.signOut.isRunning} error={actions.signOut.error}
+                onCancel={actions.signOut.cancel} onConfirm={actions.signOut.confirm} />
         </SafeAreaView>
     );
+}
+
+/** Each part is left out until it is known. */
+function useNutritionSummary(): string {
+    const targets = useValueOnVisit(loadDailyTargets);
+    const preferences = useValueOnVisit(loadFoodPreferences);
+    const parts = [
+        targets && `${formatWhole(targets.calories)} kcal`,
+        targets === null && 'No daily targets',
+        preferences && describeRestrictions(preferences),
+    ];
+    return parts.filter(Boolean).join(' · ') || 'Daily targets, allergies and diets';
+}
+
+function usePlanningSummary(): string {
+    const defaults = useValueOnVisit(loadPlanningDefaults);
+    return defaults ? describeMealAnswers(defaults) : 'What new plans start with';
 }

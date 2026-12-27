@@ -83,6 +83,7 @@ describe('app pages', () => {
     const { getByRole } = await render(<Settings />);
 
     await fireEvent.press(getByRole('button', { name: 'Sign out' }));
+    await fireEvent.press(getByRole('button', { name: 'Confirm signing out' }));
 
     await waitFor(() => {
       expect(signOut).toHaveBeenCalledTimes(1);

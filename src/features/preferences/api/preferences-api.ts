@@ -1,4 +1,6 @@
 import { apiUrl } from '@/src/lib/api-client';
+import { toCalendarDay } from '@/src/lib/calendar-day';
+import { isObject } from '@/src/lib/type-guards';
 import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
 import { isFoodPreferencesResponse, type FoodPreferences, type FoodPreferencesResponse } from '../types';
 
@@ -16,6 +18,28 @@ export async function loadFoodPreferences(getToken: GetToken, signal?: AbortSign
         likedIngredients: saved.liked_ingredients,
         favouriteCuisines: saved.favourite_cuisines,
     };
+}
+
+/** Name the planned recipes that these preferences would rule out. Saves nothing. */
+export async function loadConflictingRecipes(
+    getToken: GetToken, { allergies, diets, excludedIngredients }: FoodPreferences
+): Promise<string[]> {
+    const url = apiUrl(`/plan_generations/restriction_conflicts?today=${toCalendarDay(new Date())}`);
+    const response = await authenticatedFetch(getToken, url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allergies, diets, excluded_ingredients: excludedIngredients }),
+    });
+    const message = 'Could not check your planned meals. Please try again.';
+    requireOk(response, message);
+    const conflicts: unknown = await response.json();
+    if (!Array.isArray(conflicts)) throw new Error(message);
+    const names = conflicts.map(conflict => {
+        // Skipping one that cannot be read would hide a meal the user should not eat.
+        if (!isObject(conflict) || typeof conflict.recipe_name !== 'string') throw new Error(message);
+        return conflict.recipe_name;
+    });
+    return [...new Set(names)];
 }
 
 /** Replace every food preference. */

@@ -1,5 +1,5 @@
 import { Linking, Text, View } from 'react-native';
-import { formatWhole } from '../domain/format-whole';
+import { formatWhole } from '@/src/lib/format-whole';
 import { ESTIMATE_DISCLAIMER } from '../domain/health-copy';
 import { findAdultBmis, LOW_DAILY_CALORIES, MIN_ADULT_BMI, VERY_LOW_DAILY_CALORIES } from '../domain/plan-eligibility';
 import { PACE_LIMITS } from '../domain/setup-limits';

@@ -21,6 +21,10 @@ export default function Layout() {
                 <Stack.Screen name="recipes/[planId]/[recipeId]" options={{ headerShown: false }} />
                 <Stack.Screen name="progress" options={{ headerShown: false }} />
                 <Stack.Screen name="settings" options={{ headerShown: false }} />
+                <Stack.Screen name="settings/nutrition" options={{ headerShown: false }} />
+                <Stack.Screen name="settings/targets" options={{ headerShown: false }} />
+                <Stack.Screen name="settings/goals" options={{ headerShown: false }} />
+                <Stack.Screen name="settings/planning" options={{ headerShown: false }} />
             </Stack.Protected>
 
             <Stack.Protected guard={!isSignedIn}>

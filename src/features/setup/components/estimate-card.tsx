@@ -2,7 +2,7 @@ import colors from '@/constants/studio-colors.json';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 import { CALORIE_SHARE } from '../domain/calculate-user-macros';
-import { formatWhole } from '../domain/format-whole';
+import { formatWhole } from '@/src/lib/format-whole';
 import type { UserPlan } from '../domain/user-plan';
 
 /** The daily targets for the answers on screen. `isMaintenance` leaves out the timeline: there is nothing to reach. */

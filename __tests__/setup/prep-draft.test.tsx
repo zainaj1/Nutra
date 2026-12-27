@@ -1,15 +1,18 @@
 import { useAuth } from '@clerk/expo';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react-native/pure';
 import { useMealPreferences } from '../../src/features/setup/hooks/use-meal-preferences';
+import { loadPlanningDefaults } from '../../src/features/setup/api/planning-defaults-api';
 import { fileStorage } from '../../src/lib/file-storage';
 import { fixDate } from '../../test-support/fix-date';
 
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
+jest.mock('../../src/features/setup/api/planning-defaults-api', () => ({ loadPlanningDefaults: jest.fn() }));
 jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { read: jest.fn(), write: jest.fn() } }));
 
 const files = new Map<string, string>();
 beforeEach(() => {
     files.clear();
+    jest.mocked(loadPlanningDefaults).mockReset().mockResolvedValue(null);
     fixDate('2026-01-14T09:00');
     jest.mocked(useAuth).mockReturnValue({ userId: 'user-1' } as never);
     jest.mocked(fileStorage.read).mockImplementation(async name => files.get(name));
@@ -56,4 +59,41 @@ it('still works when nothing can be saved', async () => {
     const form = await open();
     await act(async () => { form.current.toggleMeal('lunch'); });
     await waitFor(() => expect(form.current.meals).toEqual(['lunch']));
+});
+
+describe('planning defaults', () => {
+    const defaults = { people: 4, meals: ['lunch', 'dinner'], mealsPerDay: 2 };
+
+    it('fills in a new plan, but not one already being answered', async () => {
+        jest.mocked(loadPlanningDefaults).mockResolvedValue(defaults);
+        expect((await open()).current).toMatchObject({ ...defaults, cookingDates: [] });
+        await cleanup();
+
+        save({ meals: ['breakfast'], people: 2 });
+        expect((await open()).current).toMatchObject({ meals: ['breakfast'], people: 2, mealsPerDay: 3 });
+    });
+
+    it('uses changed defaults next time when the page was only looked at', async () => {
+        jest.mocked(loadPlanningDefaults).mockResolvedValue(defaults);
+        await open();
+        await cleanup();
+        expect(files.has(FILE)).toBe(false);
+        jest.mocked(loadPlanningDefaults).mockResolvedValue({ ...defaults, people: 5 });
+        expect((await open()).current.people).toBe(5);
+    });
+
+    it('waits for them before going on, then keeps a newer answer', async () => {
+        let finish!: (value: typeof defaults) => void;
+        jest.mocked(loadPlanningDefaults).mockReturnValue(new Promise(resolve => { finish = resolve; }));
+        const form = await open();
+        await act(async () => { form.current.toggleCookingDate('2026-01-15'); form.current.toggleMeal('breakfast'); });
+        expect(form.current.canContinue).toBe(false);
+        await act(async () => { finish(defaults); });
+        expect(form.current).toMatchObject({ people: 4, meals: ['breakfast'], canContinue: true });
+    });
+
+    it('starts as usual when they cannot be loaded', async () => {
+        jest.mocked(loadPlanningDefaults).mockRejectedValue(new Error('Offline'));
+        expect((await open()).current).toMatchObject({ people: 1, meals: [], mealsPerDay: 3 });
+    });
 });
