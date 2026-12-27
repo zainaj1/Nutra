@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T11 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T12 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`.
 
 ## Summary
@@ -24,7 +24,7 @@ Highest-impact gaps, in order:
 5. **A plan has no dates.** The app sends only the number of cooking days. Today, logging, progress and meal swaps all depend on dates.
 6. **There is no password recovery.**
 
-Next task: T12, or any other task whose dependencies are done.
+Next task: T13, or any other task whose dependencies are done.
 
 ## Scope and method
 
@@ -306,6 +306,13 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** Device-only storage to start; validate on read. No API change.
 - **Acceptance:** Checked steps survive relaunch and do not log a meal.
 - **Tests:** Hook tests for resume, account separation, corrupt data and storage failure.
+- **As built:** Each user, plan and recipe has its own small file with the positions of the checked steps. The Steps tab counts them, and the
+  button beside "Log meal" opens the steps, or returns to the ingredients. It is also there when no meal can be logged, because users cook ahead. An
+  ingredient says how many other recipes of the plan use it, matching names as the grocery list does.
+- **Differs from the design:** "Keep cooking" replaces "Continue cooking", which does not fit on a phone. No "Swap" or "Edit servings" (T13), and no links to groceries and preferences below the steps. The nutrition of each
+  ingredient stays on its row. A line of text says when all steps are done, instead of a passing message.
+- **Limits:** Checked steps stay on one device. If they cannot be saved, the checklist works until the page closes, without a warning. Old files are
+  not deleted.
 
 ### T13 · Previewed changes (P2)
 

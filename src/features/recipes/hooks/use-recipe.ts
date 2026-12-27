@@ -9,8 +9,10 @@ export type RecipeState =
     | { kind: 'error'; message: string }
     /** The plan or the recipe no longer exists. */
     | { kind: 'missing' }
-    /** `meals` are the days this recipe is eaten. */
-    | { kind: 'ready'; recipe: Recipe; meals: MealOccurrence[] };
+    | ReadyRecipe;
+
+/** `meals` are the days this recipe is eaten. `otherRecipes` are the rest of the plan. */
+export type ReadyRecipe = { kind: 'ready'; recipe: Recipe; meals: MealOccurrence[]; otherRecipes: Recipe[] };
 
 /** Find one recipe of a plan. Remount with a `key` when the user, plan or recipe changes. */
 export function useRecipe(planId: string, recipeId: string) {
@@ -43,9 +45,12 @@ export function useRecipe(planId: string, recipeId: string) {
 
 function findRecipe(plan: HomeRecipes, recipeId: string): RecipeState {
     const recipe = plan.recipes.find(item => item.recipe_id === recipeId);
-    return recipe
-        ? { kind: 'ready', recipe, meals: plan.meals.filter(meal => meal.recipe_id === recipeId) }
-        : { kind: 'missing' };
+    if (!recipe) return { kind: 'missing' };
+    return {
+        kind: 'ready', recipe,
+        meals: plan.meals.filter(meal => meal.recipe_id === recipeId),
+        otherRecipes: plan.recipes.filter(item => item.recipe_id !== recipeId),
+    };
 }
 
 function describeError(error: unknown): string {

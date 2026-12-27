@@ -6,6 +6,7 @@ import { firstParam } from '@/src/lib/route-params';
 import { useToday } from '@/src/lib/use-today';
 import { useAuth } from '@clerk/expo';
 import { useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Recipe() {
@@ -28,11 +29,13 @@ function RecipeContent({ planId, recipeId, occurrenceId }: RecipeContentProps) {
     return (
         <SafeAreaView className="flex-1 bg-studio-cream">
             <BackHeader title="Recipe" action={<SettingsButton />} />
-            <RecipePage state={state} onRetry={retry} />
-            {meal && (
-                <LogMealBar key={meal.occurrence_id}
+            <RecipePage planId={planId} state={state} onRetry={retry} renderBar={cookingButton => meal ? (
+                <LogMealBar key={meal.occurrence_id} action={cookingButton}
                     meal={{ generation_id: planId, occurrence_id: meal.occurrence_id, day: meal.day }} />
-            )}
+            ) : (
+                // Nothing to log today, but the user can still cook ahead.
+                <View className="flex-row border-t border-studio-border bg-studio-card px-5 py-3">{cookingButton}</View>
+            )} />
         </SafeAreaView>
     );
 }

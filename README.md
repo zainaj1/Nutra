@@ -82,6 +82,9 @@ Recipes load once per page mount and day. Re-renders, opening recipe details and
 there is no polling or automatic retry. Today updates without remounting when the user presses **Sync recipes** or
 **Restart plan** in Settings, or leaves a page that changes the plan. Opening Today with a different `generationId` loads afresh.
 
+Checked cooking steps are saved on the device for each user, plan and recipe, in `src/features/recipes/api/checked-steps.ts`.
+They never log a meal, and they do not follow the user to another device.
+
 ## Choosing recipes
 
 A recipe can be accepted or skipped with the buttons, or by swiping its card right or left. Both use the same handler, which sends one

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BODY = 'activityLevel=MODERATELY_ACTIVE&gender=FEMALE&height=66&age=30&weight=160';
-// [file name, path, scenario in app-stub.js, accessible label or text to click first, { height for a long screen, dragX }]
+// [file name, path, scenario in app-stub.js, accessible label or text to click first (or a list of them), { height for a long screen, dragX }]
 const SHOTS = [
     ['sign-in', '/sign-in', 'signed-out'],
     ['sign-in-code', '/sign-in', 'signed-out-code'],
@@ -30,7 +30,10 @@ const SHOTS = [
     ['home-error', '/home', 'service-error'],
     ['recipe-details', '/home', 'plan', 'Chicken rice bowl'],
     ['recipe-steps', '/recipes/plan-1/r2', 'plan', 'Steps'],
+    ['recipe-step-checked', '/recipes/plan-1/r2', 'plan', ['Start cooking', 'Step 1: Cook the rice.'], { height: 660 }],
+    ['recipe-ingredients', '/recipes/plan-1/r2', 'plan', ['Start cooking', 'Step 1: Cook the rice.', 'Ingredients']],
     ['recipe-not-logged', '/recipes/plan-1/r3', 'plan'],
+    ['recipe-undated', '/recipes/plan-1/r2', 'plan-undated'],
     ['recipe-later-day', '/recipes/plan-1/r2?meal=2026-01-08_lunch', 'plan'],
     ['progress', '/progress', 'plan'],
     ['progress-no-logs', '/progress?day=2026-01-06', 'plan'],
@@ -205,8 +208,8 @@ async function takeShot(send, origin, [file, route, scenario, clickTarget, { hei
         };
         await waitUntil(IS_READY, 'the screen did not finish loading');
         await wait(SETTLE_MS);
-        if (clickTarget) {
-            if (!await evaluate(click(clickTarget))) throw new Error(`${file}: nothing to click named "${clickTarget}"`);
+        for (const target of [clickTarget ?? []].flat()) {
+            if (!await evaluate(click(target))) throw new Error(`${file}: nothing to click named "${target}"`);
             await wait(SETTLE_MS);
             await waitUntil(IS_STILL, 'an animation did not finish');
             await wait(SETTLE_MS);

@@ -1,4 +1,4 @@
-import type { Recipe } from '@/src/features/recipes';
+import { ingredientKey, type Recipe } from '@/src/features/recipes';
 
 export type GrocerySummary = {
     ingredientCount: number;
@@ -11,9 +11,8 @@ export function summariseGroceries(recipes: Recipe[]): GrocerySummary {
     const uses = new Map<string, { name: string; recipeIds: Set<string> }>();
     for (const recipe of recipes) {
         for (const { name } of recipe.ingridents) {
-            const shownName = name.trim().split(/\s+/).join(' ');
-            const key = shownName.toLowerCase();
-            const use = uses.get(key) ?? { name: shownName, recipeIds: new Set<string>() };
+            const key = ingredientKey(name);
+            const use = uses.get(key) ?? { name: name.trim().split(/\s+/).join(' '), recipeIds: new Set<string>() };
             use.recipeIds.add(recipe.recipe_id);
             uses.set(key, use);
         }

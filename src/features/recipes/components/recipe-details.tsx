@@ -1,21 +1,26 @@
 import { SegmentedControl } from '@/components/design/segmented-control';
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { mealLabel } from '../domain/format-recipe';
+import type { CookingSteps } from '../hooks/use-cooking-steps';
 import type { Recipe } from '../types';
 import { NutritionRow } from './nutrition-row';
 import { RecipeImage } from './recipe-image';
 import { RecipeIngredients } from './recipe-ingredients';
 import { RecipeSteps } from './recipe-steps';
 
-type Section = 'ingredients' | 'steps';
-const SECTIONS: { value: Section; label: string }[] = [
-    { value: 'ingredients', label: 'Ingredients' },
-    { value: 'steps', label: 'Steps' },
-];
+export type RecipeSection = 'ingredients' | 'steps';
 
-export function RecipeDetails({ recipe }: { recipe: Recipe }) {
-    const [section, setSection] = useState<Section>('ingredients');
+type RecipeDetailsProps = {
+    recipe: Recipe;
+    otherRecipes: Recipe[];
+    cooking: CookingSteps;
+    section: RecipeSection;
+    onSelectSection: (section: RecipeSection) => void;
+    /** Says how far down the page the sections start. */
+    onSectionLayout: (top: number) => void;
+};
+
+export function RecipeDetails({ recipe, otherRecipes, cooking, section, onSelectSection, onSectionLayout }: RecipeDetailsProps) {
     const { cookTime, difficulty } = recipe.cookingDetails;
     const facts = [mealLabel(recipe.meal_slot), cookTime, `Serves ${recipe.serving_size}`, `Difficulty ${difficulty}`];
     return (
@@ -31,10 +36,18 @@ export function RecipeDetails({ recipe }: { recipe: Recipe }) {
             <Text accessibilityRole="header" className="text-recipe-title font-bold text-studio-main mt-4">{recipe.name}</Text>
             <Text className="text-supporting text-studio-muted mt-1 mb-4">Nutrition per serving</Text>
             <NutritionRow macros={recipe.nutritionPerServing} />
-            <View className="mt-5 mb-3"><SegmentedControl options={SECTIONS} selected={section} onSelect={setSection} /></View>
+            <View className="mt-5 mb-3" onLayout={({ nativeEvent }) => onSectionLayout(nativeEvent.layout.y)}>
+                <SegmentedControl selected={section} onSelect={onSelectSection}
+                    options={[{ value: 'ingredients', label: 'Ingredients' }, describeStepsTab(cooking.checkedSteps.length, recipe.instructions.length)]} />
+            </View>
             {section === 'ingredients'
-                ? <RecipeIngredients ingredients={recipe.ingridents} servings={recipe.serving_size} />
-                : <RecipeSteps instructions={recipe.instructions} />}
+                ? <RecipeIngredients ingredients={recipe.ingridents} otherRecipes={otherRecipes} servings={recipe.serving_size} />
+                : <RecipeSteps instructions={recipe.instructions} cooking={cooking} />}
         </View>
     );
+}
+
+function describeStepsTab(done: number, total: number) {
+    if (total === 0) return { value: 'steps' as const, label: 'Steps' };
+    return { value: 'steps' as const, label: `Steps · ${done}/${total}`, accessibilityLabel: `Steps, ${done} of ${total} done` };
 }

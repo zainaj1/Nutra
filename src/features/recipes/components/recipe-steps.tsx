@@ -1,18 +1,41 @@
-import { Text, View } from 'react-native';
+import colors from '@/constants/studio-colors.json';
+import { Ionicons } from '@expo/vector-icons';
+import { Text, TouchableOpacity, View } from 'react-native';
+import type { CookingSteps } from '../hooks/use-cooking-steps';
 import type { Recipe } from '../types';
 
-export function RecipeSteps({ instructions }: { instructions: Recipe['instructions'] }) {
+type RecipeStepsProps = { instructions: Recipe['instructions']; cooking: CookingSteps };
+
+/** The steps in order. Pressing one checks or unchecks it. */
+export function RecipeSteps({ instructions, cooking }: RecipeStepsProps) {
+    const { checkedSteps, isRestored, toggleStep } = cooking;
     if (instructions.length === 0) return <Text className="py-4 text-supporting text-studio-muted">No instructions provided.</Text>;
     return (
-        <View className="gap-5 pt-3">
-            {[...instructions].sort((a, b) => a.step - b.step).map((instruction, index) => (
-                <View key={`${instruction.step}-${index}`} className="flex-row items-start gap-3">
-                    <View className="min-w-[34px] min-h-[34px] rounded-full bg-studio-soft items-center justify-center">
-                        <Text className="text-supporting font-bold text-studio-primary">{instruction.step}</Text>
-                    </View>
-                    <Text className="flex-1 pt-1 text-body text-studio-main">{instruction.description}</Text>
-                </View>
+        <View>
+            {[...instructions].sort((a, b) => a.step - b.step).map((instruction, position) => (
+                <StepRow key={`${instruction.step}-${position}`} instruction={instruction} isChecked={checkedSteps.includes(position)}
+                    isDisabled={!isRestored} onToggle={() => toggleStep(position)} />
             ))}
+            <Text accessibilityLiveRegion="polite" className="pt-4 text-supporting text-studio-muted">
+                {checkedSteps.length === instructions.length ? 'All steps done.' : 'Press a step when it is done.'}
+            </Text>
         </View>
+    );
+}
+
+type StepRowProps = { instruction: Recipe['instructions'][number]; isChecked: boolean; isDisabled: boolean; onToggle: () => void };
+
+function StepRow({ instruction: { step, description }, isChecked, isDisabled, onToggle }: StepRowProps) {
+    return (
+        <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={`Step ${step}: ${description}`}
+            accessibilityState={{ checked: isChecked, disabled: isDisabled }} disabled={isDisabled} onPress={onToggle}
+            className="flex-row items-start gap-3 border-b border-studio-border py-4">
+            <View className="min-w-[34px] min-h-[34px] rounded-full bg-studio-soft items-center justify-center">
+                {isChecked
+                    ? <Ionicons name="checkmark" size={20} color={colors.primary} />
+                    : <Text className="text-supporting font-bold text-studio-primary">{step}</Text>}
+            </View>
+            <Text className="flex-1 pt-1 text-body text-studio-main">{description}</Text>
+        </TouchableOpacity>
     );
 }

@@ -20,7 +20,7 @@ jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }
 
 const nutrition = { protein: 42, fat: 12, carbohydrates: 38, calories: 500 };
 const recipe = {
-    recipe_id: 'r1', meal_slot: 'lunch', name: 'Rice bowl', serving_size: 2, image: '', ingridents: [], instructions: [],
+    recipe_id: 'r1', meal_slot: 'lunch', name: 'Rice bowl', serving_size: 2, image: '', ingridents: [], instructions: [{ step: 1, description: 'Cook the rice.' }],
     nutritionPerServing: nutrition, cookingDetails: { cookTime: '30 min', difficulty: 2 },
 };
 const meals = [12, 13, 14, 15].map(date => ({
@@ -114,12 +114,22 @@ describe('the log bar on a recipe', () => {
         expect(screen.queryByRole('button', { name: 'Log meal' })).toBeNull();
     });
 
-    it('means today’s meal when opened without one, and hides when today has none', async () => {
+    it('lets the user cook ahead, and does not log a meal when every step is done', async () => {
+        const screen = await openRecipe('2026-01-15_lunch');
+        await fireEvent.press(screen.getByRole('button', { name: 'Start cooking' }));
+        await fireEvent.press(screen.getByRole('checkbox', { name: 'Step 1: Cook the rice.' }));
+        await waitFor(() => expect(screen.getByText('All steps done.')).toBeTruthy());
+        expect(changesSent()).toEqual([]);
+    });
+
+    it('means today’s meal when opened without one, and only offers cooking when today has none', async () => {
         const screen = await openRecipe();
         expect(screen.getByText('Wednesday, January 14')).toBeTruthy();
         await cleanup();
         fixDate('2026-01-20T12:00');
-        expect((await openRecipe()).queryByRole('button', { name: 'Log meal' })).toBeNull();
+        const later = await openRecipe();
+        expect(later.queryByRole('button', { name: 'Log meal' })).toBeNull();
+        expect(later.getByRole('button', { name: 'Start cooking' })).toBeTruthy();
     });
 });
 

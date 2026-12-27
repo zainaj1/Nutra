@@ -8,6 +8,7 @@ export { RecipePage } from './components/recipe-page';
 export { RecipeRows } from './components/recipe-rows';
 export { findPageMeal } from './domain/dated-week';
 export { describeMeal, describeTimeAndCalories } from './domain/format-recipe';
+export { ingredientKey } from './domain/shared-ingredients';
 export { useHomeRecipes } from './hooks/use-home-recipes';
 export { useRecipe } from './hooks/use-recipe';
 export { useStartPlan } from './hooks/use-start-plan';
