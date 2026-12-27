@@ -89,6 +89,12 @@ They never log a meal, and they do not follow the user to another device.
 every recipe that uses the ingredient. **Swap** on a meal of Today works the same way: two meals from one cooking day change places, so
 portions and groceries stay the same. The confirmation names the plan's revision, so a plan that changed after the preview is not overwritten. It is never sent again automatically.
 
+## Food at home
+
+A grocery's details and the "Add date" offer after ticking it record food at home, with an optional use-by date. The server subtracts it from
+the grocery lists; the app never does this sum itself. Today shows **Use soon** when a date is three days away or less. The app never guesses a
+date, and shows none for food that is not at home.
+
 ## Choosing recipes
 
 A recipe can be accepted or skipped with the buttons, or by swiping its card right or left. Both use the same handler, which sends one

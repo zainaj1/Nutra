@@ -51,7 +51,7 @@ beforeEach(() => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ generationId: 'plan/1' });
     jest.mocked(authenticatedFetch).mockImplementation(async (_token, url, options) => {
         if (url.endsWith('/recipies')) return response([recipe('r1', 'Rice bowl'), recipe('r2', 'Soup'), recipe('r3', 'Salad')]);
-        if (url.endsWith('/occurrences')) return response([]);
+        if (url.endsWith('/occurrences') || url.includes('/stock?')) return response([]);
         if (!url.endsWith('/purchase')) return response({ generation_id: 'pantry', items });
         if (answerPurchase) return answerPurchase();
         const { purchased } = JSON.parse(String(options?.body));
@@ -160,7 +160,7 @@ it('opens a linked recipe, and keeps the filter when the user returns', async ()
     await fireEvent.press(screen.getByRole('button', { name: 'Details of Red onion' }));
     await waitFor(() => expect(screen.getByText('Salad')).toBeTruthy());
     expect(screen.queryByText('Soup')).toBeNull();
-    expect(screen.getByText('1 red onion on this list')).toBeTruthy();
+    expect(screen.getByText('1 red onion for this plan')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'View recipe: Salad' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/recipes/[planId]/[recipeId]', params: { planId: 'plan/1', recipeId: 'r3' } });
@@ -190,7 +190,8 @@ it('does not lose a tick to a refresh that started before it', async () => {
     const answer = jest.mocked(authenticatedFetch).getMockImplementation()!;
     let finishRefresh!: () => void;
     const oldItems = items;
-    jest.mocked(authenticatedFetch).mockImplementationOnce(() => new Promise(resolve => { finishRefresh = () => resolve(response({ items: oldItems })); }));
+    jest.mocked(authenticatedFetch).mockImplementation(async (token, url, options) => url.includes('/pantry_items')
+        ? new Promise(resolve => { finishRefresh = () => resolve(response({ items: oldItems })); }) : answer(token, url, options));
     await leaveAndReturn(screen);
     jest.mocked(authenticatedFetch).mockImplementation(answer);
 

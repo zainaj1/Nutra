@@ -91,6 +91,15 @@ const swapPreview = {
     ],
 };
 
+// Two of the foods on the list are at home.
+const stock = [
+    { id: 's1', name: 'Chicken breast', unit: 'g', quantity: 200, remaining: 200, use_by: '2026-01-06', bought_for: null },
+    { id: 's2', name: 'Olive oil', unit: 'ml', quantity: 500, remaining: 500, use_by: null, bought_for: null },
+];
+const groceriesWithStock = groceries.map(item => {
+    const food = stock.find(({ name }) => name === item.name);
+    return food ? { ...item, purchased: false, at_home: Math.min(food.quantity, item.quantity) } : item;
+});
 const previews = { servings: servingsPreview, substitute: swapPreview, trade: mealTradePreview };
 
 function respond(path, body) {
@@ -116,7 +125,8 @@ function respond(path, body) {
     if (path.endsWith('/replacement')) return json(recipes[1]);
     if (path.endsWith('/recipies')) return json(recipes);
     if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);
-    if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: groceries });
+    if (path.endsWith('/pantry_items')) return json({ generation_id: 'pantry-1', items: scenario === 'stock' ? groceriesWithStock : groceries });
+    if (path.endsWith('/stock')) return json(scenario === 'stock' ? stock : []);
     if (path.endsWith('/purchase')) return json({ error: 'unavailable' }, 503);
     if (path.endsWith('/meal_logs')) return scenario === 'logs-error' ? json({}, 503) : json(scenario === 'no-logs' ? [] : mealLogs);
     if (path.endsWith('/user_macros')) return json(scenario === 'targets-off' ? {} : { protien: 120, fats: 60, carbs: 200 });

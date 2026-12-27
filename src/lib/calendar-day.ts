@@ -5,6 +5,7 @@
 export type CalendarDay = string;
 
 export const DAYS_IN_WEEK = 7;
+const MILLISECONDS_IN_DAY = 86_400_000;
 const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** The day it is on the user's device at this moment. */
@@ -24,6 +25,16 @@ export function addDays(day: CalendarDay, count: number): CalendarDay {
     const date = toLocalDate(day);
     date.setDate(date.getDate() + count);
     return toCalendarDay(date);
+}
+
+/** How many days after the first day the second is. Negative when it is before. */
+export function daysBetween(first: CalendarDay, second: CalendarDay): number {
+    // Days in UTC always have 24 hours, so this stays right when the clocks change.
+    const inUtc = (day: CalendarDay) => {
+        const [year, month, date] = day.split('-').map(Number);
+        return Date.UTC(year, month - 1, date);
+    };
+    return (inUtc(second) - inUtc(first)) / MILLISECONDS_IN_DAY;
 }
 
 export function weekFrom(firstDay: CalendarDay): CalendarDay[] {

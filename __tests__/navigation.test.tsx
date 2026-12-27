@@ -66,10 +66,10 @@ it('returns from Settings to the same recipe, still on its steps, and then to To
     await open('/home');
     await press('button', 'View recipe: Rice bowl');
     expect(screen).toHavePathname('/recipes/p1/r1');
-    // The list already had this recipe, so only its substitutes are loaded after Today's groceries and next week's plan.
-    expect(requests()).toHaveLength(6);
+    // The list already had this recipe, so only its substitutes are loaded after Today's other requests.
+    expect(requests()).toHaveLength(7);
     expect(requests().slice(3)).toEqual([
-        expect.stringContaining('/pantry_items'), expect.stringContaining('/next_plan_generation'), expect.stringMatching(/\/p1\/substitutes$/),
+        expect.stringContaining('/pantry_items'), expect.stringContaining('/stock?'), expect.stringContaining('/next_plan_generation'), expect.stringMatching(/\/p1\/substitutes$/),
     ]);
     await press('tab', 'Steps, 0 of 1 done');
     await press('button', 'Settings');

@@ -45,7 +45,7 @@ const isMeals = (url: string) => url.endsWith('/occurrences');
 const isStatus = (url: string) => url.endsWith('/user_macros/status');
 /** Requests for the plan on screen, without the ones for the targets, the groceries and next week's plan. */
 const planRequests = () => jest.mocked(authenticatedFetch).mock.calls
-    .filter(([, url]) => !isStatus(url) && !url.includes('/next_plan_generation') && !url.includes('/pantry_items'));
+    .filter(([, url]) => !isStatus(url) && !url.includes('/next_plan_generation') && !url.includes('/pantry_items') && !url.includes('/stock?'));
 let targets: string;
 /** Answer every plan request the same way. */
 function answerPlans(data: unknown, status = 200) {
@@ -305,7 +305,7 @@ it('leads to the review when only locking is left', async () => {
 });
 
 it.each([
-    [[false, true, false], '2 items to buy'], [[false, true], '1 item to buy'], [[true], 'Everything is bought'],
+    [[false, true, false], '2 items to buy'], [[false, true], '1 item to buy'], [[true], 'Nothing left to buy'],
 ])('says how many groceries are left to buy: %j', async (bought, description) => {
     const items = bought.map((purchased, index) => ({ id: `i${index}`, name: 'Rice', quantity: 1, unit: 'g', aisle: 'pantry', recipe_ids: [], purchased }));
     const answer = jest.mocked(authenticatedFetch).getMockImplementation()!;

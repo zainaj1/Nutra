@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 
+/** `total` leaves out food that is at home already. */
 export function GroceryProgress({ total, toBuy }: { total: number; toBuy: number }) {
     const bought = total - toBuy;
     return (
@@ -10,7 +11,7 @@ export function GroceryProgress({ total, toBuy }: { total: number; toBuy: number
                 <Text className="text-supporting text-studio-muted">{bought} of {total} bought</Text>
             </View>
             <View className="h-2 rounded-full bg-studio-track overflow-hidden">
-                <View className="h-2 rounded-full bg-studio-link" style={{ width: `${(bought / total) * 100}%` }} />
+                <View className="h-2 rounded-full bg-studio-link" style={{ width: `${(total === 0 ? 1 : bought / total) * 100}%` }} />
             </View>
         </View>
     );

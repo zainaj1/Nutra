@@ -27,7 +27,7 @@ Copy `src/features/pantry/` for a simple feature and `src/features/plan/` for a 
 | review: check, lock and unlock a plan | `(tabs)/(setup)/plan-review.tsx` | `src/features/review/` |
 | recipes: Today, Recipes and recipe details | `(tabs)/home.tsx`, `(tabs)/recipes.tsx`, `recipes/[planId]/[recipeId].tsx` | `src/features/recipes/` |
 | progress: logged meals, daily totals, the week | `progress.tsx`; also on Today and recipe details | `src/features/progress/` |
-| pantry: groceries | `(tabs)/plan.tsx`; `pantry.tsx` redirects to it | `src/features/pantry/` |
+| pantry: groceries, food at home | `(tabs)/plan.tsx`; `pantry.tsx` redirects to it | `src/features/pantry/` |
 | settings: sync, end or restart a plan, sign out | `settings.tsx` | `src/features/settings/` |
 
 Each feature exports its public parts from `index.ts`: read that first. Shared UI is in `components/`, shared services

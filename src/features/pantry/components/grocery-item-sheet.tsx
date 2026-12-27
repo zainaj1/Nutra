@@ -5,20 +5,31 @@ import { describeTimeAndCalories, RecipeRows } from '@/src/features/recipes';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { groceryQuantity } from '../domain/grocery-quantity';
 import { useLinkedRecipes } from '../hooks/use-linked-recipes';
+import type { Stock } from '../hooks/use-stock';
 import type { GroceryItem } from '../types';
+import { FoodAtHome } from './food-at-home';
 
-type GroceryItemSheetProps = { planId: string; item: GroceryItem; onClose: () => void; onOpenRecipe: (recipeId: string) => void };
+type GroceryItemSheetProps = {
+    planId: string;
+    item: GroceryItem;
+    stock: Stock;
+    /** Opens with the form for food at home. */
+    startsAdding: boolean;
+    onClose: () => void;
+    onOpenRecipe: (recipeId: string) => void;
+};
 
 /** How much of one grocery to buy, and which recipes need it. */
-export function GroceryItemSheet({ planId, item, onClose, onOpenRecipe }: GroceryItemSheetProps) {
+export function GroceryItemSheet({ planId, item, stock, startsAdding, onClose, onOpenRecipe }: GroceryItemSheetProps) {
     const quantity = groceryQuantity(item);
     return (
-        <Sheet visible title={item.name} onClose={onClose}>
+        <Sheet visible title={item.name} onClose={onClose} closeDisabled={stock.isSaving}>
             <View className="gap-4">
                 <View className="rounded-button bg-studio-soft p-4 gap-1">
-                    <Text className="text-label text-studio-primary">{quantity.label} on this list</Text>
+                    <Text className="text-label text-studio-primary">{quantity.label} for this plan</Text>
                     {quantity.original && <Text className="text-supporting text-studio-primary">Recipe total: {quantity.original}</Text>}
                 </View>
+                <FoodAtHome planId={planId} item={item} stock={stock} startsAdding={startsAdding} />
                 <Text accessibilityRole="header" className="text-section font-bold text-studio-main">Linked recipes</Text>
                 <LinkedRecipes planId={planId} recipeIds={item.recipe_ids} onOpenRecipe={onOpenRecipe} />
             </View>

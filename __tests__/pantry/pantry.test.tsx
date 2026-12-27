@@ -1,6 +1,7 @@
 import { useAuth, useClerk } from '@clerk/expo';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
 import { useLocalSearchParams } from 'expo-router';
+import { AppState } from 'react-native';
 import Pantry from '../../src/app/(app)/(tabs)/plan';
 import { authenticatedFetch, SessionExpiredError } from '../../src/lib/authenticated-fetch';
 import { formatQuantity } from '../../src/features/pantry/domain/grocery-quantity';
@@ -29,6 +30,8 @@ const response = (data: unknown, status = 200) => ({ ok: status < 400, status, j
 const grocery = (name: string, quantity: number, unit: string, fields: object = {}) => ({
     id: `${name}-${quantity}-${unit}`, name, quantity, unit, aisle: 'other', recipe_ids: ['r1'], purchased: false, ...fields,
 });
+/** Everything but the food at home, which a loaded list asks for as well. */
+const listRequests = () => jest.mocked(authenticatedFetch).mock.calls.map(([, url]) => url).filter(url => !url.includes('/stock?'));
 const groceries = {
     generation_id: 'pantry-uuid', items: [
         grocery('Chicken breast', 750, 'g'),
@@ -41,6 +44,8 @@ const groceries = {
 
 beforeEach(() => {
     jest.resetAllMocks();
+    // The reset also clears the preset's own mock.
+    jest.mocked(AppState.addEventListener).mockReturnValue({ remove: jest.fn() } as never);
     mockFocused = true;
     jest.mocked(useAuth).mockReturnValue({ getToken, userId: 'user-1', isLoaded: true, isSignedIn: true } as never);
     jest.mocked(useClerk).mockReturnValue({ signOut: jest.fn().mockResolvedValue(undefined) } as never);
@@ -74,7 +79,8 @@ it('loads a new active plan when returning to the Plan tab', async () => {
     await waitFor(() => expect(screen.getByText('Chicken breast')).toBeTruthy());
     mockFocused = false;
     await screen.rerender(<Pantry />);
-    jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({ generation_id: 'new-plan' }));
+    jest.mocked(authenticatedFetch).mockImplementation(async (_token, url) =>
+        response(url.includes('/active_plan_generation') ? { generation_id: 'new-plan' } : groceries));
     mockFocused = true;
     await screen.rerender(<Pantry />);
     await waitFor(() => expect(authenticatedFetch).toHaveBeenCalledWith(getToken, expect.stringContaining('/api/pantry_items?generation_id=new-plan'), expect.any(Object)));
@@ -125,7 +131,7 @@ it('shows whole-item estimates and keeps every duplicate ingredient row', async 
         expect(screen.getByText(label)).toBeTruthy();
     }
     expect(items[0]).toEqual(grocery('Tomatoes', 300, 'g'));
-    expect(authenticatedFetch).toHaveBeenCalledTimes(1);
+    expect(listRequests()).toHaveLength(1);
     expect(jest.mocked(authenticatedFetch).mock.calls[0][1]).toContain('/api/pantry_items?generation_id=plan%2F1');
 });
 
@@ -156,7 +162,7 @@ it.each([500, 404, 200])('offers retry for failed or malformed responses (%s)', 
     expect(screen.queryByText('Your grocery list is empty.')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.getByText('Chicken breast')).toBeTruthy());
-    expect(authenticatedFetch).toHaveBeenCalledTimes(2);
+    expect(listRequests()).toHaveLength(2);
 });
 
 it('retries network failures', async () => {
@@ -202,7 +208,7 @@ it('refreshes a previously unavailable pantry on focus after plan completion', a
     mockFocused = true;
     await screen.rerender(<Pantry />);
     await waitFor(() => expect(screen.getByText('Chicken breast')).toBeTruthy());
-    expect(authenticatedFetch).toHaveBeenCalledTimes(3);
+    expect(listRequests()).toHaveLength(3);
 });
 
 it.each(['user', 'plan'])('discards stale results when the %s changes', async change => {
@@ -215,8 +221,8 @@ it.each(['user', 'plan'])('discards stale results when the %s changes', async ch
     await waitFor(() => expect(screen.getByText('Chicken breast')).toBeTruthy());
     await act(async () => { finish(response({ items: [grocery('Old user groceries', 1, 'g')] })); });
     expect(screen.queryByText('Old user groceries')).toBeNull();
-    expect(authenticatedFetch).toHaveBeenCalledTimes(2);
-    expect(jest.mocked(authenticatedFetch).mock.calls[1][1]).toContain(change === 'plan' ? 'plan-2' : 'plan%2F1');
+    expect(listRequests()).toHaveLength(2);
+    expect(listRequests()[1]).toContain(change === 'plan' ? 'plan-2' : 'plan%2F1');
 });
 
 it('formats quantities without trailing zeros or losing small values', () => {

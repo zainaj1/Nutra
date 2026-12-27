@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T13 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T14 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -293,7 +293,7 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **As built:** Item IDs come from the name and unit, and recipe links are worked out from the plan's accepted recipes on each read, so older lists have
   both without a migration. A purchase stores the quantity bought: an item stays bought after the plan is changed unless it now needs more. Aisles are
   guessed from the name by word lists in `B:app/pantry/aisles.py`. Today shows how many items are left.
-- **Differs from the design:** No "Swap" (T13), "At home" or "Use soon" (T14). Unknown foods go under "Other". A row opens its details, with an arrow
+- **Differs from the design:** No "Swap". Unknown foods go under "Other". A row opens its details, with an arrow
   where the design has "Swap". The page keeps its own subtitle instead of the week and batch count.
 - **Limits:** The whole-item estimate stays on the row, but the exact recipe total is now in the item's details.
 
@@ -349,6 +349,13 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** New stock collection and endpoints.
 - **Acceptance:** Stock is deducted once. An unpurchased item never shows an expiry date.
 - **Tests:** Partial stock, incompatible units, expired lots, unknown expiry.
+- **As built:** `/api/stock` stores what the user has at home. Which plan uses it is worked out on each read in `B:app/stock/allocation.py`, so no
+  part is counted twice. The list asks only for the rest. After an item is ticked, "Add date" records the amount bought and, optionally, its
+  date; anything extra shortens later lists. "Use soon" on Today shows food with three days or fewer left, with the recipes that use it in time.
+- **Differs from the design:** "Use soon" can list several foods, and each can be removed there. Dates are chosen from the next two weeks.
+- **Limits:** Food matches a grocery only by the same name and a unit that converts: "Onion" does not cover "Red onion", nor pieces grams. The app
+  assumes that recipes are cooked on their cooking day. Food can be added only from a grocery on the list. Plans are generated without regard
+  to food at home.
 
 ### T15 · Recipe library and personal recipes (P2)
 
@@ -439,7 +446,7 @@ purchase sync failure; log and undo across Today and the week.
 | D6 | Should unique recipe count be separate from days × meals? | **Decided:** not now. The count stays cooking days × meals, because changing it alters the batch and budget model | — |
 | D7 | Sample week and Community | Leave out of the first release, as the handoff allows | — |
 | D8 | Sources for substitute ratios and prices | **Decided:** a small substitute table that the dietitian reviews. No costs for now; an API with current sales may come later | T13 |
-| D9 | How does stock at home get entered? | Offer to add items when marked bought; expiry stays optional | T14 |
+| D9 | How does stock at home get entered? | Built as recommended, not yet confirmed: offer to add items when marked bought; expiry stays optional | T14 |
 | D10 | Where does feedback go? | Undecided | T19 |
 | D11 | Where do recipe photos come from? | Decided: generated for each offered recipe and labelled as illustrations; see T20 | Visual match for 01, 02, 05, 07 |
 

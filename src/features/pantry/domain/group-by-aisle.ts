@@ -1,4 +1,5 @@
 import type { GroceryItem } from '../types';
+import { needsBuying } from './describe-groceries';
 
 export type GroceryFilter = 'all' | 'to-buy' | 'bought';
 export type AisleGroup = { title: string; items: GroceryItem[] };
@@ -11,7 +12,9 @@ const AISLE_TITLES = new Map([
 const OTHER_TITLE = 'Other';
 
 export function filterGroceries(items: GroceryItem[], filter: GroceryFilter): GroceryItem[] {
-    return filter === 'all' ? items : items.filter(item => item.purchased === (filter === 'bought'));
+    // Food that is at home already is neither, so only the full list shows it.
+    if (filter === 'to-buy') return items.filter(needsBuying);
+    return filter === 'bought' ? items.filter(item => item.purchased) : items;
 }
 
 export function groupByAisle(items: GroceryItem[]): AisleGroup[] {

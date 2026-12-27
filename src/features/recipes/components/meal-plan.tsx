@@ -10,6 +10,9 @@ import type { MealOccurrence, Recipe } from '../types';
 import { DatedWeek } from './dated-week';
 import { RecipeRows } from './recipe-rows';
 
+/** The link to food at home that needs using soon. */
+export type UseSoonLink = { description: string; onPress: () => void };
+
 type MealPlanProps = {
     planId: string;
     recipes: Recipe[];
@@ -18,6 +21,8 @@ type MealPlanProps = {
     today: CalendarDay;
     /** What is left to buy, once known. */
     groceriesDescription?: string;
+    /** Food at home that needs using. Left out when there is none. */
+    useSoon?: UseSoonLink;
     /** `occurrenceId` says which day's meal it is. A plan without dates has none. */
     onOpenRecipe: (recipeId: string, occurrenceId?: string) => void;
     onOpenProgress: (day: CalendarDay) => void;
@@ -28,7 +33,7 @@ type MealPlanProps = {
 
 /** Today's view of the current plan. */
 export function MealPlan({
-    planId, recipes, meals, today, groceriesDescription = 'Everything your recipes need', onOpenRecipe, onOpenProgress, onViewGroceries, onReviewPlan,
+    planId, recipes, meals, today, groceriesDescription = 'Everything your recipes need', useSoon, onOpenRecipe, onOpenProgress, onViewGroceries, onReviewPlan,
     onContinuePlan,
 }: MealPlanProps) {
     const nextPlan = useNextPlan(planId);
@@ -41,6 +46,7 @@ export function MealPlan({
             <ListGroup>
                 <ListRow icon="bag-outline" title="Groceries" description={groceriesDescription}
                     accessibilityLabel="View groceries" showChevron onPress={onViewGroceries} />
+                {useSoon && <ListRow icon="time-outline" title="Use soon" showChevron {...useSoon} />}
                 <ListRow icon="lock-closed-outline" title="Your prep" description="See or change the recipes of this plan"
                     accessibilityLabel="Open your prep" showChevron onPress={() => onReviewPlan(planId)} />
             </ListGroup>
