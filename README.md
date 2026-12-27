@@ -33,11 +33,12 @@ In the backend repository run `make run`. Then, here, run one of:
 | `make ios-open` | The same, without building again: for most days, and when `make ios` built the app but could not open it |
 | `make android` | The Android emulator |
 | `make phone` | A phone on the same Wi-Fi. Start the backend with `make run HOST=0.0.0.0` |
+| `make phone-app` | An iPhone connected by cable, as the release version. It uses the backend in `.env`; for one on the same Wi-Fi add `ADDRESS=http://<this machine's address>:8000` |
 
 `make ios` builds the native app, because Clerk's native parts do not run in Expo Go. It needs Xcode and Homebrew's Ruby
 (`brew install ruby`), installs its own CocoaPods in `vendor/`, and wants about 5 GB of free disk. The first build is slow.
 
-These ignore `EXPO_PUBLIC_ADDRESS` in `.env` and use `http://` on your machine. Saved plans are kept per backend address.
+All except `make phone-app` ignore `EXPO_PUBLIC_ADDRESS` in `.env` and use `http://` on your machine. Saved plans are kept per backend address.
 
 ## Checks
 

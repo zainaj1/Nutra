@@ -30,7 +30,7 @@ The Google web client's secret and Apple's private key belong only in Clerk's da
 ## Phase 2: Apple
 
 - [ ] Install `expo-apple-authentication` with `npx expo install`, and add it to `plugins` in `app.json`. `expo-crypto` is
-      installed already, and Clerk's plugin already adds the entitlement.
+      installed already. Remove `appleSignIn: false` from Clerk's plugin there, so that it adds the entitlement.
 - [ ] Add `use-social-sign-in.ts` in `src/features/auth/hooks/`: one press at a time, no message when the user closes the
       sheet, plain errors through `auth-errors.ts`, and session tasks handled as in `use-finish-auth-navigation.ts`.
 - [ ] Show Apple's own button on sign-in and sign-up, on iOS only. Apple has rules for how it looks.

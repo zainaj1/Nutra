@@ -1,7 +1,7 @@
 # Runs the app against a backend on this machine. Run `make` to list the commands.
 # `npm start` still uses the backend address in .env.
 .DEFAULT_GOAL := help
-.PHONY: help setup web ios ios-open ios-check android phone test check
+.PHONY: help setup web ios ios-open ios-check android phone phone-app test check
 
 PORT ?= 8000
 # This machine's address on the local network; on macOS, en0 is normally Wi-Fi.
@@ -53,6 +53,12 @@ android: setup ## Open the app in the Android emulator
 
 phone: setup ## Show a QR code for a phone on the same Wi-Fi
 	$(call start,$(LAN_IP),$(LAN_IP),npx expo start --lan,make run HOST=0.0.0.0)
+
+# The release version, as in the App Store: it keeps working without the cable or this machine's Metro. The backend's
+# address is fixed when building: the one in .env, or ADDRESS="http://..." for a backend on the same Wi-Fi.
+phone-app: setup vendor/bundle ## Build the app and install it on an iPhone connected by cable
+	@test -f .env || { echo "Create .env first. README.md lists what it needs."; exit 1; }
+	$(if $(ADDRESS),EXPO_PUBLIC_ADDRESS=$(ADDRESS)) PATH="$(RUBY_BIN):$$PATH" bundle exec npx expo run:ios --device $(IPHONE) --configuration Release --no-bundler
 
 test: setup ## Run the tests
 	npm test
