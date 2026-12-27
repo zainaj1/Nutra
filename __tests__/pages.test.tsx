@@ -106,19 +106,19 @@ describe('app pages', () => {
   it('shows goal pace direction and keeps an empty goal from continuing', async () => {
     mockParams = { activityLevel: 'MODERATELY_ACTIVE', weight: '160', height: '71', gender: 'FEMALE', age: '25' };
     const { getByDisplayValue, getByRole, getByText } = await render(<UserGoals />);
-    const continueState = () => getByRole('button', { name: 'Continue' }).props.accessibilityState;
+    const buttonState = () => getByRole('button', { name: 'Use these targets' }).props.accessibilityState;
 
-    expect(getByText(/- 1\.0 lb\/week/)).toBeTruthy();
-    expect(getByText('trending-down-outline')).toBeTruthy();
-    expect(continueState()).toMatchObject({ disabled: false });
+    expect(getByText('1.0 lb/week')).toBeTruthy();
+    expect(getByText('Steady loss')).toBeTruthy();
+    expect(buttonState()).toMatchObject({ disabled: false });
 
     await fireEvent.press(getByRole('button', { name: 'Edit Goal Weight' }));
     await fireEvent.changeText(getByDisplayValue('150'), '');
-    expect(continueState()).toMatchObject({ disabled: true });
+    expect(buttonState()).toMatchObject({ disabled: true });
 
     await fireEvent.changeText(getByDisplayValue(''), '170');
-    expect(getByText('trending-up-outline')).toBeTruthy();
-    expect(continueState()).toMatchObject({ disabled: false });
+    expect(getByText('Steady gain')).toBeTruthy();
+    expect(buttonState()).toMatchObject({ disabled: false });
   });
 
   it('submits sign-in credentials to Clerk', async () => {

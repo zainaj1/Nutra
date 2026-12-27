@@ -1,7 +1,7 @@
+import { loadDailyTargets } from '@/src/lib/daily-targets';
 import { useAuth } from '@clerk/expo';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadDailyTargets } from '../api/daily-targets-api';
 import type { Nutrition } from '../domain/daily-totals';
 
 export type DailyTargetsState =

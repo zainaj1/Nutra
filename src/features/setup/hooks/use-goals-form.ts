@@ -13,14 +13,13 @@ export function useGoalsForm(metrics: User) {
 
     const user: User = { ...metrics, weight: parseWeight(weight) };
     const goal: UserGoal = { goalWeight: parseWeight(goalWeight), pace };
-    const assessment = assessPlan(user, goal);
 
     return {
         weight, setWeight,
         goalWeight, setGoalWeight,
         pace, setPace,
-        isWeightLoss: goal.goalWeight < user.weight,
+        user, goal,
         isMaintenance: isMaintenanceGoal(user, goal),
-        blockReason: assessment.status === 'blocked' ? assessment.reason : null,
+        assessment: assessPlan(user, goal),
     };
 }

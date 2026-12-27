@@ -5,6 +5,8 @@ type CalorieTargets = {
     bmr: number;
     /** Total daily energy expenditure: BMR adjusted for activity. */
     tdee: number;
+    /** Added for the pace: negative to lose weight, 0 to maintain it. */
+    adjustment: number;
     planCalories: number;
 };
 
@@ -13,8 +15,8 @@ const HEIGHT_COEFFICIENT = 15.88;
 const AGE_COEFFICIENT = 5;
 const MALE_CALORIE_ADJUSTMENT = 5;
 const FEMALE_CALORIE_ADJUSTMENT = -161;
-const CALORIES_PER_POUND = 3500;
-const DAYS_PER_WEEK = 7;
+/** 3,500 kcal in a pound, over the seven days of a week. */
+export const DAILY_CALORIES_PER_WEEKLY_POUND = 500;
 const WEIGHT_LOSS_DIRECTION = -1;
 const WEIGHT_GAIN_DIRECTION = 1;
 const MAINTENANCE_DIRECTION = 0;
@@ -49,22 +51,19 @@ function getGoalDirection(user: User, userGoal: UserGoal) {
         : WEIGHT_GAIN_DIRECTION;
 }
 
-function calculateDailyPaceCalories(userGoal: UserGoal) {
-    return userGoal.pace * CALORIES_PER_POUND / DAYS_PER_WEEK;
-}
-
-function calculatePlanCalories(user: User, userGoal: UserGoal, tdee: number) {
-    return tdee + calculateDailyPaceCalories(userGoal) * getGoalDirection(user, userGoal);
+function calculateAdjustment(user: User, userGoal: UserGoal) {
+    return userGoal.pace * DAILY_CALORIES_PER_WEEKLY_POUND * getGoalDirection(user, userGoal);
 }
 
 export function calculateUserPlan(user: User, userGoal: UserGoal): CalorieTargets {
     const bmr = calculateBmr(user);
     const tdee = calculateTdee(user, bmr);
-    const planCalories = calculatePlanCalories(user, userGoal, tdee);
+    const adjustment = calculateAdjustment(user, userGoal);
 
     return {
         bmr,
         tdee,
-        planCalories,
+        adjustment,
+        planCalories: tdee + adjustment,
     };
 }

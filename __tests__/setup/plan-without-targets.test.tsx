@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import SetupMeals from '../../src/app/(app)/(tabs)/(setup)/setup-meals';
 import UserGoals from '../../src/app/(app)/(tabs)/(setup)/user-goals';
 import UserMetrics from '../../src/app/(app)/(tabs)/(setup)/user-metrics';
-import FinalizePlan from '../../src/app/(app)/(tabs)/(setup)/user-plan';
 import { METRICS_DEFAULTS } from '../../src/features/setup/domain/setup-limits';
 import { fileStorage } from '../../src/lib/file-storage';
 import { AppState } from 'react-native';
@@ -42,7 +41,7 @@ afterEach(async () => { await cleanup(); jest.useRealTimers(); jest.restoreAllMo
 it.each([
     ['body metrics', UserMetrics, {}],
     ['goals', UserGoals, metrics],
-    ['a blocked plan', FinalizePlan, { ...metrics, 'goal-weight': '110', pace: '1' }],
+    ['blocked goals', UserGoals, { ...metrics, weight: '100' }],
 ])('turns targets off from %s, then goes on to food preferences', async (_label, Screen, params) => {
     mockParams = params as Record<string, string>;
     const screen = await render(<Screen />);

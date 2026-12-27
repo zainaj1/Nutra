@@ -16,10 +16,10 @@ export type PlanAssessment =
     | { status: 'blocked'; reason: PlanBlockReason };
 
 const ADULT_AGE = 18;
-const MIN_ADULT_BMI = 18.5;
-const VERY_LOW_DAILY_CALORIES = 1000;
+export const MIN_ADULT_BMI = 18.5;
+export const VERY_LOW_DAILY_CALORIES = 1000;
 /** Targets at or below this need a clinician's review, which the app cannot offer. */
-const LOW_DAILY_CALORIES = 1200;
+export const LOW_DAILY_CALORIES = 1200;
 const KILOGRAMS_PER_POUND = 0.45359237;
 const METERS_PER_INCH = 0.0254;
 
@@ -38,6 +38,13 @@ function hasValidDetails(user: User, goal: UserGoal) {
 
 function calculateBmi(weightLb: number, heightInches: number) {
     return weightLb * KILOGRAMS_PER_POUND / (heightInches * METERS_PER_INCH) ** 2;
+}
+
+/** For information beside the health ranges, or null when they do not apply: to minors, or without two valid weights. */
+export function findAdultBmis(user: User, goal: UserGoal): { current: number; goal: number } | null {
+    const isKnown = hasValidDetails(user, goal) && isWithin(user.weight, WEIGHT_LIMITS) && isWithin(goal.goalWeight, WEIGHT_LIMITS);
+    if (!isKnown || isMinor(user.age)) return null;
+    return { current: calculateBmi(user.weight, user.height), goal: calculateBmi(goal.goalWeight, user.height) };
 }
 
 export function isMinor(age: number): boolean {

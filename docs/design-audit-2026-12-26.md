@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T14, T16 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T14, T16, T17 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -393,6 +393,11 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
 - **API or storage:** Uses the existing `GET` and `POST /api/user_macros`. If measurements must be restored, store them per account; do not read today's shared `user-plan.json`.
 - **Acceptance:** 0.5, 1.0 and 1.5 fall in the lower band. The default breakdown shows 1,733, 1,907 and 1,407. Cancelling keeps saved targets; saving leaves logs and locked plans alone.
 - **Tests:** Band boundaries for loss and gain, sheet close restores the draft, cancel and failed save.
+- **As built:** The estimate is on the goals page and changes as the user types, so the separate `user-plan` page is gone and setup has five steps. “Use these
+  targets” first reads the saved ones. If they differ, a sheet shows both and nothing is saved until the user confirms; if they cannot be read, nothing is
+  saved. Measurements are still not restored. The estimate sits above the pace
+  advice, not below it as in the design: the tab bar leaves less room, and on an iPhone 17 it was off screen while the slider moved. The current targets on the Nutrition and diet page (29) come with T18. The pace and health text needs the
+  dietitian's review (D3).
 
 ### T18 · Settings pages (P2)
 

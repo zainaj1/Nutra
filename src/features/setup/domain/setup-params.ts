@@ -1,7 +1,7 @@
 import { isCalendarDay, mondayOf, type CalendarDay } from '@/src/lib/calendar-day';
 import { firstParam } from '@/src/lib/route-params';
 import { MEAL_OPTIONS } from './meal-options';
-import type { ActivityLevel, Gender, User, UserGoal } from './user';
+import type { ActivityLevel, Gender, User } from './user';
 
 // Each setup screen passes its answers to the next one in the URL.
 // Names and formats are part of the app's links: change both sides together.
@@ -21,18 +21,6 @@ export function parseUser(params: RouteParams): User {
         age: Number(firstParam(params.age)),
         weight: parseWeight(firstParam(params.weight)),
     };
-}
-
-export function parseGoal(params: RouteParams): UserGoal {
-    return { goalWeight: parseWeight(firstParam(params['goal-weight'])), pace: Number(firstParam(params.pace)) };
-}
-
-/** Weights stay as typed, since they come from text boxes. */
-export type GoalsAnswers = { weight: string; goalWeight: string; pace: number; isWeightLoss: boolean };
-
-export function buildPlanParams(user: User, { weight, goalWeight, pace, isWeightLoss }: GoalsAnswers) {
-    const { activityLevel, gender, height, age } = user;
-    return { activityLevel, gender, height, age, isWeightLoss: String(isWeightLoss), 'goal-weight': goalWeight, weight, pace };
 }
 
 export type MealPreferences = {

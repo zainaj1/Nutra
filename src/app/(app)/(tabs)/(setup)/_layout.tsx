@@ -2,7 +2,7 @@ import { SetupHeader } from '@/components/design/setup-chrome';
 import colors from '@/constants/studio-colors.json';
 import { Stack } from 'expo-router';
 
-const STEPS = ['user-metrics', 'user-goals', 'user-plan', 'food-preferences', 'setup-meals', 'select-meals'];
+const STEPS = ['user-metrics', 'user-goals', 'food-preferences', 'setup-meals', 'select-meals'];
 
 export const unstable_settings = { anchor: 'user-metrics' };
 

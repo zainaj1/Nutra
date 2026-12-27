@@ -2,7 +2,7 @@ import { assessPlan, findCalorieBlockReason } from '../../src/features/setup/dom
 import {
     AGE_LIMITS, HEIGHT_FEET_OPTIONS, HEIGHT_LIMITS_INCHES, INCHES_PER_FOOT, PACE_LIMITS, WEIGHT_LIMITS,
 } from '../../src/features/setup/domain/setup-limits';
-import { parseGoal, parseUser } from '../../src/features/setup/domain/setup-params';
+import { parseUser, parseWeight } from '../../src/features/setup/domain/setup-params';
 import type { User, UserGoal } from '../../src/features/setup/domain/user';
 
 const defaultUser: User = { weight: 160, height: 71, age: 25, gender: 'OTHER', activityLevel: 'SEDENTARY' };
@@ -53,12 +53,12 @@ it('blocks a pace that brings the default profile to 1,200 kcal or less', () => 
 it.each([
     ['', '150'], ['160', ''], ['160', ' '], ['89', '150'], ['160', '89'], ['351', '150'], ['160', '351'], ['160', 'abc'], ['160', '150abc'],
 ])('blocks weights typed as "%s" and "%s"', (weight, goalWeight) => {
-    const params = { ...defaultUser, height: '71', age: '25', weight, 'goal-weight': goalWeight, pace: '1' };
-    expect(assessPlan(parseUser(params), parseGoal(params))).toEqual({ status: 'blocked', reason: 'invalid-weight' });
+    const params = { ...defaultUser, height: '71', age: '25', weight };
+    expect(assessPlan(parseUser(params), { goalWeight: parseWeight(goalWeight), pace: 1 })).toEqual({ status: 'blocked', reason: 'invalid-weight' });
 });
 
 it('blocks details that are missing or out of range', () => {
-    expect(assessPlan(parseUser({}), parseGoal({}))).toEqual({ status: 'blocked', reason: 'invalid-details' });
+    expect(assessPlan(parseUser({}), defaultGoal)).toEqual({ status: 'blocked', reason: 'invalid-details' });
     expect(blockReason({ height: HEIGHT_LIMITS_INCHES.max + 1 })).toBe('invalid-details');
     expect(blockReason({ age: AGE_LIMITS.max + 1 })).toBe('invalid-details');
     expect(blockReason({}, { pace: PACE_LIMITS.max + 0.1 })).toBe('invalid-details');

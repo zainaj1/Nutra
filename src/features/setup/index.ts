@@ -1,11 +1,9 @@
 export { clearPrepDraft } from './api/prep-draft';
 export { ActivitySelector } from './components/activity-selector';
 export { CookingDaysCard } from './components/cooking-days-card';
-export { DailyTargetsCard } from './components/daily-targets-card';
 export { EditBox } from './components/edit-box';
-export { ExpectedPaceCard } from './components/expected-pace-card';
 export { GenderSelector } from './components/gender-selector';
-export { HealthNotice } from './components/health-notice';
+export { GoalEstimate } from './components/goal-estimate';
 export { HeightPicker } from './components/height-picker';
 export { MaintenanceCard } from './components/maintenance-card';
 export { MealOptionList } from './components/meal-option-list';
@@ -13,17 +11,15 @@ export { MealsPerDayStepper } from './components/meals-per-day-stepper';
 export { PaceSlider } from './components/pace-slider';
 export { PeopleStepper } from './components/people-stepper';
 export { PlanBlockedNotice } from './components/plan-blocked-notice';
-export { PlanHero } from './components/plan-hero';
 export { PlanWithoutTargetsButton } from './components/plan-without-targets-button';
 export { SaveError } from './components/save-error';
-export { TimelineCard } from './components/timeline-card';
+export { TargetReviewSheet } from './components/target-review-sheet';
 export { WeekSummary } from './components/week-summary';
 export { WeightPicker } from './components/weight-picker';
-export { isMaintenanceGoal } from './domain/calculate-user-plan';
-export { assessPlan, isMinor } from './domain/plan-eligibility';
+export { isMinor } from './domain/plan-eligibility';
 export { AGE_LIMITS } from './domain/setup-limits';
 export {
-    buildMealParams, buildPlanParams, buildTargetsParams, parseGoal, parseMealPreferences, parseUser, parseWithoutTargets,
+    buildMealParams, buildTargetsParams, parseMealPreferences, parseUser, parseWithoutTargets,
 } from './domain/setup-params';
 export { useFinalizePlan } from './hooks/use-finalize-plan';
 export { useGoalsForm } from './hooks/use-goals-form';

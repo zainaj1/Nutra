@@ -16,7 +16,7 @@ export default function UserMetrics() {
     const { isLoaded } = useAuth();
     const router = useRouter();
     const form = useUserMetricsForm();
-    const { planWithoutTargets, isSaving, saveError } = useFinalizePlan(withoutTargets => router.push({
+    const { planWithoutTargets, isSaving, isTurningOff, saveError } = useFinalizePlan(withoutTargets => router.push({
         pathname: '/(app)/(tabs)/(setup)/food-preferences', params: buildTargetsParams(withoutTargets),
     }));
     if (!isLoaded) return <LoadingScreen />;
@@ -33,7 +33,7 @@ export default function UserMetrics() {
                         href={{ pathname: '/(app)/(tabs)/(setup)/user-goals', params: form.user }}
                         disabled={!form.canContinue || isSaving}
                     />
-                    <PlanWithoutTargetsButton isSaving={isSaving} onPress={planWithoutTargets} />
+                    <PlanWithoutTargetsButton isSaving={isSaving} isTurningOff={isTurningOff} onPress={planWithoutTargets} />
                 </>
             )}
         </>
@@ -56,6 +56,11 @@ export default function UserMetrics() {
             <View className="mb-6">
                 <SectionLabel text="Gender" />
                 <GenderSelector value={form.user.gender} onChange={form.setGender} />
+                {form.user.gender === 'OTHER' && (
+                    <Text className="mt-2 px-1 text-sm leading-5 text-studio-muted">
+                        The estimate needs one of two formulas. “Prefer not to say” uses the one for Male.
+                    </Text>
+                )}
             </View>
             <View className="mb-2">
                 <SectionLabel text="Activity Level" />

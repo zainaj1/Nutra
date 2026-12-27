@@ -1,15 +1,12 @@
 import type { Macros } from '@/src/features/plan';
 import type { CalendarDay } from '@/src/lib/calendar-day';
+import { caloriesIn } from '@/src/lib/energy';
 import type { MealLog } from '../types';
 
 export type Nutrition = Macros & { calories: number };
 
-const CALORIES_PER_GRAM = { protein: 4, carbohydrates: 4, fat: 9 };
-
 export function withCalories(macros: Macros): Nutrition {
-    const calories = macros.protein * CALORIES_PER_GRAM.protein + macros.carbohydrates * CALORIES_PER_GRAM.carbohydrates
-        + macros.fat * CALORIES_PER_GRAM.fat;
-    return { ...macros, calories: macros.calories ?? calories };
+    return { ...macros, calories: macros.calories ?? caloriesIn(macros) };
 }
 
 export function logsOn(day: CalendarDay, logs: readonly MealLog[]): MealLog[] {
