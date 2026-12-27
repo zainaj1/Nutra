@@ -1,9 +1,7 @@
 /// <reference types="jest" />
 
 import * as Clerk from '@clerk/expo';
-import { useSignInWithGoogle } from '@clerk/expo/google';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
-import { Platform } from 'react-native';
 
 import { mockRouter } from '../jest.setup';
 import SignIn from '../src/app/(app)/(auth)/sign-in';
@@ -13,7 +11,6 @@ import UserMetrics from '../src/app/(app)/(tabs)/(setup)/user-metrics';
 import Home from '../src/app/(app)/(tabs)/home';
 import Plan from '../src/app/(app)/(tabs)/plan';
 import Settings from '../src/app/(app)/settings';
-import { GoogleSignInButton } from '../src/features/auth/components/google-sign-in-button';
 import { authenticatedFetch } from '../src/lib/authenticated-fetch';
 
 let mockParams: Record<string, string> = {};
@@ -24,7 +21,6 @@ jest.mock('@clerk/expo', () => ({
   useSignUp: jest.fn(),
   useUser: jest.fn(),
 }));
-jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: jest.fn() }));
 jest.mock('expo-router', () => ({
   Link: ({ children }: any) => children,
   useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
@@ -56,7 +52,6 @@ describe('app pages', () => {
     jest.mocked(Clerk.useAuth).mockReturnValue(loadedAuth as never);
     jest.mocked(Clerk.useClerk).mockReturnValue({ signOut: jest.fn() } as never);
     jest.mocked(Clerk.useUser).mockReturnValue({ user: null } as never);
-    jest.mocked(useSignInWithGoogle).mockReturnValue({ startGoogleAuthenticationFlow: jest.fn() } as never);
     // The signed-in user has no active plan.
     jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => (url.endsWith('/user_macros/status')
       ? { ok: true, status: 200, json: async () => ({ targets: 'not_chosen' }) }
@@ -189,27 +184,6 @@ describe('app pages', () => {
         password: 'secret123',
       });
       expect(sendEmailCode).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it('activates a Google session and navigates home', async () => {
-    const setActive = jest.fn().mockResolvedValue(undefined);
-    const startGoogleAuthenticationFlow = jest.fn().mockResolvedValue({
-      createdSessionId: 'session_123',
-      setActive,
-    });
-    jest.mocked(useSignInWithGoogle).mockReturnValue({
-      startGoogleAuthenticationFlow,
-    } as never);
-    jest.replaceProperty(Platform, 'OS', 'ios');
-
-    const { getByText } = await render(<GoogleSignInButton />);
-
-    await fireEvent.press(getByText(/Sign in with Google/));
-
-    await waitFor(() => {
-      expect(setActive).toHaveBeenCalledWith({ session: 'session_123' });
-      expect(mockRouter.replace).toHaveBeenCalledWith('/');
     });
   });
 });

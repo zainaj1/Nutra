@@ -34,7 +34,7 @@ In the backend repository run `make run`. Then, here, run one of:
 | `make android` | The Android emulator |
 | `make phone` | A phone on the same Wi-Fi. Start the backend with `make run HOST=0.0.0.0` |
 
-`make ios` builds the native app, because Clerk's Google sign-in does not run in Expo Go. It needs Xcode and Homebrew's Ruby
+`make ios` builds the native app, because Clerk's native parts do not run in Expo Go. It needs Xcode and Homebrew's Ruby
 (`brew install ruby`), installs its own CocoaPods in `vendor/`, and wants about 5 GB of free disk. The first build is slow.
 
 These ignore `EXPO_PUBLIC_ADDRESS` in `.env` and use `http://` on your machine. Saved plans are kept per backend address.

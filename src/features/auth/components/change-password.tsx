@@ -2,7 +2,7 @@ import { SetupPage } from '@/components/design/setup-page';
 import { useUser } from '@clerk/expo';
 import { NewPasswordForm } from './new-password-form';
 
-/** For a signed-in user. Someone who joined with Google may have no password yet. */
+/** For a signed-in user. An account made without a password can set its first one. */
 export function ChangePassword({ onSaved }: { onSaved: () => void }) {
     const { user } = useUser();
     const hasPassword = user?.passwordEnabled ?? false;

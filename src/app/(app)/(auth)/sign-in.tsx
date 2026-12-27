@@ -1,5 +1,5 @@
 import {
-    AuthButton, AuthHeader, AuthPage, AuthTagline, GoogleSignInButton, SignInFields, SignInVerification, useSignInForm,
+    AuthButton, AuthHeader, AuthPage, AuthTagline, SignInFields, SignInVerification, useSignInForm,
 } from '@/src/features/auth';
 import { Link } from 'expo-router';
 import { Text, View } from 'react-native';
@@ -21,8 +21,6 @@ export default function SignIn() {
                             <Text className="text-studio-primary font-semibold">Forgot password?</Text>
                         </Link>
                     </View>
-                    <OrDivider />
-                    <GoogleSignInButton />
                     <Text className=" text-sm text-studio-muted text-center mt-4">
                         Don&apos;t have an account?{' '}
                         <Link href="/sign-up">
@@ -33,15 +31,5 @@ export default function SignIn() {
                 <AuthTagline className="pt-4" />
             </View>
         </AuthPage>
-    );
-}
-
-function OrDivider() {
-    return (
-        <View className="flex-row items-center my-4">
-            <View className="flex-1 h-px bg-studio-border" />
-            <Text className="px-4 text-studio-muted text-sm">or</Text>
-            <View className="flex-1 h-px bg-studio-border" />
-        </View>
     );
 }

@@ -13,7 +13,7 @@ const MESSAGES: Record<string, string> = {
     verification_expired: 'That code has expired. Ask for a new one.',
     verification_failed: 'Too many tries with that code. Ask for a new one.',
     too_many_requests: 'Too many tries. Wait a few minutes, then try again.',
-    factor_not_found: 'This account cannot reset a password by email. If you joined with Google, sign in with Google.',
+    factor_not_found: 'This account cannot reset a password by email. Try another email address.',
     session_reverification_required: 'To keep your account safe, sign out and log in again, then try this again.',
 };
 

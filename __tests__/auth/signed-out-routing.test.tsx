@@ -9,7 +9,6 @@ import Layout from '../../src/app/(app)/_layout';
 jest.mock('@clerk/expo', () => ({
     useAuth: jest.fn(), useClerk: jest.fn(), useSession: jest.fn(), useSignIn: jest.fn(), useSignUp: jest.fn(),
 }));
-jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 const page = (name: string) => function Page() { return <Text>{name}</Text>; };

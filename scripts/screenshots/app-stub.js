@@ -271,4 +271,3 @@ export const useSession = () => {
 export const useClerk = () => ({ signOut: async () => {} });
 export const useSignIn = () => ({ signIn, errors: noErrors, fetchStatus: 'idle' });
 export const useSignUp = () => ({ signUp, errors: noErrors, fetchStatus: 'idle' });
-export const useSignInWithGoogle = () => ({ startGoogleAuthenticationFlow: async () => ({}) });

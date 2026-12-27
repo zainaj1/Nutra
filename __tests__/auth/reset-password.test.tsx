@@ -6,7 +6,6 @@ import ResetPassword from '../../src/app/(app)/(auth)/reset-password';
 jest.mock('@clerk/expo', () => ({
     useAuth: jest.fn(), useClerk: jest.fn(), useSession: jest.fn(), useSignIn: jest.fn(), useSignUp: jest.fn(),
 }));
-jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: jest.fn() }));
 jest.mock('expo-router', () => ({ useRouter: () => require('../../jest.setup').mockRouter }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: any) => children }));
@@ -90,7 +89,7 @@ it('shows an unknown email under its field and sends nothing', async () => {
 
 it.each([
     ['the email could not be sent', new Error('Failed to fetch'), /could not reach the sign-in service/],
-    ['the account has no password to reset', { code: 'factor_not_found', message: 'raw' }, /sign in with Google/],
+    ['the account has no password to reset', { code: 'factor_not_found', message: 'raw' }, /cannot reset a password by email/],
 ])('stays on the email step when %s', async (_name, error, message) => {
     signIn.resetPasswordEmailCode.sendCode.mockResolvedValue({ error });
     await requestCode();

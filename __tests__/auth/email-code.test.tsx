@@ -10,7 +10,6 @@ import SignIn from '../../src/app/(app)/(auth)/sign-in';
 import SignUp from '../../src/app/(app)/(auth)/sign-up';
 
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useSignIn: jest.fn(), useSignUp: jest.fn() }));
-jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: () => ({ startGoogleAuthenticationFlow: jest.fn() }) }));
 jest.mock('expo-router', () => ({
   Link: ({ children }: any) => children,
   useRouter: () => require('../../jest.setup').mockRouter,

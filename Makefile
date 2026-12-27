@@ -36,7 +36,7 @@ endef
 web: setup ## Open the app in a browser
 	$(call start,127.0.0.1,127.0.0.1,npx expo start --web,make run)
 
-# Builds the native app: Clerk and Google sign-in do not run in Expo Go. The first build is slow, later ones are not.
+# Builds the native app: Clerk's native parts do not run in Expo Go. The first build is slow, later ones are not.
 ios: setup vendor/bundle ## Build and open the app on an iPhone 17 simulator (IOS_SIMULATOR="..." for another)
 	$(call start,127.0.0.1,127.0.0.1,PATH="$(RUBY_BIN):$$PATH" bundle exec npx expo run:ios --device "$$(node scripts/ios/simulator.mjs)",make run)
 

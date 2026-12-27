@@ -5,7 +5,6 @@ import { fileStorage } from '@/src/lib/file-storage';
 import AccountSettings from '../../src/app/(app)/settings/account';
 
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useClerk: jest.fn(), useSession: () => ({ session: null }), useUser: jest.fn() }));
-jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('../../src/lib/file-storage', () => ({ fileStorage: { read: jest.fn(), write: jest.fn(), deleteMatching: jest.fn() } }));
 

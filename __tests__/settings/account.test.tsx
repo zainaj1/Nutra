@@ -7,7 +7,6 @@ import AccountSettings from '../../src/app/(app)/settings/account';
 import PasswordSettings from '../../src/app/(app)/settings/password';
 
 jest.mock('@clerk/expo', () => ({ useAuth: jest.fn(), useClerk: jest.fn(), useSession: () => ({ session: null }), useUser: jest.fn() }));
-jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 const routes = {
@@ -159,7 +158,7 @@ describe('Password', () => {
         expect(screen).toHavePathname('/settings/account');
     });
 
-    it('sets a first password for someone who joined with Google', async () => {
+    it('sets a first password for an account without one', async () => {
         user.passwordEnabled = false;
         await open();
         await press('Set a password');

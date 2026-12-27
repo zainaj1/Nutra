@@ -6,7 +6,6 @@ export { AuthPage } from './components/auth-page';
 export { AuthTagline } from './components/auth-tagline';
 export { ChangePassword } from './components/change-password';
 export { CodeVerification } from './components/code-verification';
-export { GoogleSignInButton } from './components/google-sign-in-button';
 export { NewPasswordForm } from './components/new-password-form';
 export { ResetEmailForm } from './components/reset-email-form';
 export { SessionTask } from './components/session-task';
