@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
 import { fieldMessage, formMessage } from '../domain/auth-errors';
-import { useFocusFirstError } from '../hooks/use-focus-first-error';
+import { useFocusFirstError } from '@/src/lib/use-focus-first-error';
 import { usePendingAction } from '../hooks/use-pending-action';
 import { AuthButton } from './auth-button';
 import { AuthCard } from './auth-card';

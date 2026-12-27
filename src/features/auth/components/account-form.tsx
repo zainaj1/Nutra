@@ -5,7 +5,7 @@ import { useRef } from 'react';
 import { Text, type TextInputInstance } from 'react-native';
 import { fieldMessage, formMessage } from '../domain/auth-errors';
 import { useAccountForm } from '../hooks/use-account-form';
-import { useFocusFirstError } from '../hooks/use-focus-first-error';
+import { useFocusFirstError } from '@/src/lib/use-focus-first-error';
 import { AuthLinkButton } from './auth-link-button';
 import { AuthError, AuthTextField } from './auth-text-field';
 import { CodeVerification } from './code-verification';

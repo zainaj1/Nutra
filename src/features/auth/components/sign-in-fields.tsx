@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { TextInputInstance } from 'react-native';
-import { useFocusFirstError } from '../hooks/use-focus-first-error';
+import { useFocusFirstError } from '@/src/lib/use-focus-first-error';
 import type { SignInForm } from '../hooks/use-sign-in-form';
 import { AuthCard } from './auth-card';
 import { AuthError, AuthTextField } from './auth-text-field';

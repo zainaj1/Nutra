@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Text, type TextInputInstance } from 'react-native';
 import { fieldMessage, formMessage } from '../domain/auth-errors';
 import type { CodeEmail, SendStatus } from '../hooks/use-code-email';
-import { useFocusFirstError } from '../hooks/use-focus-first-error';
+import { useFocusFirstError } from '@/src/lib/use-focus-first-error';
 import { AuthButton } from './auth-button';
 import { AuthCard } from './auth-card';
 import { AuthLinkButton } from './auth-link-button';

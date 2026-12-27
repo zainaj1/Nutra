@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Text, type TextInputInstance } from 'react-native';
-import { useFocusFirstError } from '../hooks/use-focus-first-error';
+import { useFocusFirstError } from '@/src/lib/use-focus-first-error';
 import type { SignUpForm } from '../hooks/use-sign-up-form';
 import { AuthButton } from './auth-button';
 import { AuthCard } from './auth-card';
