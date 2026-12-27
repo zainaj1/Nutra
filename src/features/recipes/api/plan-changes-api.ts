@@ -1,14 +1,19 @@
 import { PlanRequestError } from '@/src/features/plan';
 import { apiUrl, readApiError } from '@/src/lib/api-client';
 import { authenticatedFetch, SessionExpiredError, type GetToken } from '@/src/lib/authenticated-fetch';
+import { isCalendarDay, type CalendarDay } from '@/src/lib/calendar-day';
 import { isNonnegativeNumber, isObject } from '@/src/lib/type-guards';
-import { isRecipe, type Recipe } from '../types';
+import { isRecipe, type MealOccurrence, type Recipe } from '../types';
+
+/** Lets two meals, named by their occurrence IDs, change places. */
+export type TradeChange = { kind: 'trade'; first: string; second: string };
 
 /** A change to a locked plan. The server first describes what it would do, and saves it once the user confirms. */
 export type PlanChange =
     | { kind: 'servings'; recipe_id: string; servings: number }
     /** Replaces the ingredient in every recipe that uses it. */
-    | { kind: 'substitute'; ingredient: string; substitute: string };
+    | { kind: 'substitute'; ingredient: string; substitute: string }
+    | TradeChange;
 
 export type IngredientSwap = {
     name_before: string;
@@ -45,11 +50,25 @@ export type GroceryChange = {
     needs_more: boolean;
 };
 
+export type MealChange = Pick<MealOccurrence, 'occurrence_id' | 'day' | 'meal'> & { name_before: string; name_after: string };
+
+/** What one person eats from the plan on a day. */
+export type DayChange = {
+    day: CalendarDay;
+    calories_before: number;
+    calories_after: number;
+    protein_before: number;
+    protein_after: number;
+};
+
 export type PlanChangePreview = {
     /** Names the plan the preview describes, so the server can refuse to change a newer one. */
     revision: string | null;
     recipes: RecipeChange[];
     groceries: GroceryChange[];
+    /** Both are empty unless meals change places. */
+    meals: MealChange[];
+    days: DayChange[];
 };
 
 const FAILURE_TEXT = 'Could not work out this change. Please try again.';
@@ -75,7 +94,7 @@ export async function previewPlanChange(
     return preview;
 }
 
-/** Save the change that a preview described. Returns the changed recipes. */
+/** Save the change that a preview described. Returns the changed recipes, which are none when meals change places. */
 export async function confirmPlanChange(
     getToken: GetToken, planId: string, change: PlanChange, revision: string | null,
 ): Promise<Recipe[]> {
@@ -100,9 +119,20 @@ async function send(getToken: GetToken, url: string, body: object, fallback: str
 function isPreview(value: unknown): value is PlanChangePreview {
     return isObject(value) && (value.revision === null || typeof value.revision === 'string')
         && Array.isArray(value.recipes) && value.recipes.every(isRecipeChange)
+        && Array.isArray(value.meals) && value.meals.every(isMealChange) && Array.isArray(value.days) && value.days.every(isDayChange)
         && Array.isArray(value.groceries) && value.groceries.every(item => isObject(item) && typeof item.id === 'string'
             && typeof item.name === 'string' && typeof item.unit === 'string' && isNonnegativeNumber(item.before)
             && isNonnegativeNumber(item.after) && typeof item.bought === 'boolean' && typeof item.needs_more === 'boolean');
+}
+
+function isMealChange(value: unknown): value is MealChange {
+    return isObject(value) && isCalendarDay(value.day)
+        && [value.occurrence_id, value.meal, value.name_before, value.name_after].every(text => typeof text === 'string');
+}
+
+function isDayChange(value: unknown): value is DayChange {
+    return isObject(value) && isCalendarDay(value.day)
+        && [value.calories_before, value.calories_after, value.protein_before, value.protein_after].every(isNonnegativeNumber);
 }
 
 function isRecipeChange(value: unknown): value is RecipeChange {

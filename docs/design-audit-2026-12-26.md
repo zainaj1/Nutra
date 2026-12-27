@@ -2,7 +2,7 @@
 
 Audit date: 26 December 2026. The audit changed no application code, and its findings describe the app before T1.
 
-Progress: T1 to T12 and T20 are implemented, and T13 in part (batch size and ingredient swaps). Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
+Progress: T1 to T13 and T20 are implemented. Before release: the dietitian's review (D3) of T1, T3 and T4, including the lean portions the no-targets
 benchmark produced and the food lists in the backend's `food_terms.py`. The same review must cover the substitutes in `app/recipes/substitutes.py`.
 
 ## Summary
@@ -24,7 +24,7 @@ Highest-impact gaps, in order:
 5. **A plan has no dates.** The app sends only the number of cooking days. Today, logging, progress and meal swaps all depend on dates.
 6. **There is no password recovery.**
 
-Next task: the rest of T13 (meal swaps), or any other task whose dependencies are done.
+Next task: any task whose dependencies are done.
 
 ## Scope and method
 
@@ -331,8 +331,11 @@ their screens to `SHOTS` in `scripts/screenshots/take.mjs`. New app features mus
   changed. "Edit servings" on a recipe shows the grocery changes, portions left over or short, and bought food that is no longer enough.
   "Swap" replaces an ingredient in every recipe that uses it, or in none. Options come from a table of about 55 foods, without the foods the
   user avoids, and the original can always be put back. No pair needs more cooking than the steps give.
-- **Still to build:** Meal swaps.
-- **Limits:** The substitute table awaits the dietitian's review. "Swap" appears only for ingredients in it. After a swap, the recipe's name
+  "Swap" on a meal of Today lets two meals change places, with each day's calories and protein before and after. The plan stores the slot of
+  the recipe eaten at a traded meal, so portions and groceries stay the same.
+- **Differs from the design:** A meal swap trades two meals instead of changing one, so no batch ends up short or left over.
+- **Limits:** Only meals from one cooking day can change places, because a meal cannot be eaten before it is cooked. A plan with one meal a day,
+  or without dates, therefore has no meal swaps. Logged and past meals stay in place. The substitute table awaits the dietitian's review. "Swap" appears only for ingredients in it. After a swap, the recipe's name
   and photo stay the same. A swapped-out food that the user then rules out is still in the steps, which stops the plan from being locked again.
   Steps are not rewritten, so they name the original food and which number of servings their amounts are for. Costs are not shown: a price source comes later
   (D8), and should also influence which recipes are recommended.

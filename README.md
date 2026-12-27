@@ -86,8 +86,8 @@ Checked cooking steps are saved on the device for each user, plan and recipe, in
 They never log a meal, and they do not follow the user to another device.
 
 **Edit servings** and **Swap** on a recipe ask the server what the change would do, and save it only when the user confirms. A swap changes
-every recipe that uses the ingredient. The
-confirmation names the plan's revision, so a plan that changed after the preview is not overwritten. It is never sent again automatically.
+every recipe that uses the ingredient. **Swap** on a meal of Today works the same way: two meals from one cooking day change places, so
+portions and groceries stay the same. The confirmation names the plan's revision, so a plan that changed after the preview is not overwritten. It is never sent again automatically.
 
 ## Choosing recipes
 

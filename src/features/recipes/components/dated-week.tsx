@@ -1,13 +1,14 @@
 import { WeekStrip } from '@/components/design/week-strip';
 import { DayPanel, isSameMeal, useDailyTargets, useMealLogs } from '@/src/features/progress';
-import { describeDay, formatDay, type CalendarDay } from '@/src/lib/calendar-day';
+import { describeDay, type CalendarDay } from '@/src/lib/calendar-day';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { findNextMeal, mealsOn, planDays, type PlannedMeal } from '../domain/dated-week';
-import { describeMeal, mealLabel } from '../domain/format-recipe';
+import { findTrades } from '../domain/meal-trades';
 import type { MealOccurrence, Recipe } from '../types';
+import { DayMeals } from './day-meals';
+import { MealSwapSheet } from './meal-swap-sheet';
 import { NextMealCard } from './next-meal-card';
-import { RecipeRows } from './recipe-rows';
 
 type DatedWeekProps = {
     planId: string;
@@ -25,6 +26,7 @@ export function DatedWeek({ planId, recipes, meals, today, onOpenMeal, onOpenPro
     const { state: logs, retry: retryLogs } = useMealLogs(days);
     const { state: targets, retry: retryTargets } = useDailyTargets();
     const [chosenDay, setChosenDay] = useState<CalendarDay | null>(null);
+    const [swappingId, setSwappingId] = useState<string | null>(null);
     // A plan that starts later opens on its first day.
     const day = chosenDay ?? (days.includes(today) ? today : days[0]);
     const isToday = day === today;
@@ -33,6 +35,10 @@ export function DatedWeek({ planId, recipes, meals, today, onOpenMeal, onOpenPro
         && logs.logs.some(log => isSameMeal(log, { ...occurrence, generation_id: planId }));
     const featured = isToday ? findNextMeal(dayMeals.filter(meal => !isLogged(meal)), new Date().getHours()) : dayMeals[0];
     const openMeal = ({ occurrence, recipe }: PlannedMeal) => onOpenMeal(recipe.recipe_id, occurrence.occurrence_id);
+    const week = days.flatMap(weekDay => mealsOn(weekDay, meals, recipes));
+    // A logged meal keeps its place, so wait until the logs are known.
+    const tradesFor = (meal: PlannedMeal) => logs.kind === 'ready' ? findTrades(meal, week, today, isLogged) : [];
+    const swapping = week.find(({ occurrence }) => occurrence.occurrence_id === swappingId);
     const cookingDays = [...new Set(meals.map(meal => meal.cooking_date))];
     return (
         <View className="gap-3">
@@ -45,35 +51,12 @@ export function DatedWeek({ planId, recipes, meals, today, onOpenMeal, onOpenPro
                 </>
             )}
             <SectionTitle text="Meal plan" />
-            <DayMeals meals={dayMeals} isLogged={isLogged} onOpenMeal={openMeal} />
+            <DayMeals meals={dayMeals} isLogged={isLogged} canSwap={meal => tradesFor(meal).length > 0} onOpenMeal={openMeal}
+                onSwap={({ occurrence }) => setSwappingId(occurrence.occurrence_id)} />
+            {swapping && (
+                <MealSwapSheet key={swappingId} planId={planId} meal={swapping} options={tradesFor(swapping)} onClose={() => setSwappingId(null)} />
+            )}
         </View>
-    );
-}
-
-type DayMealsProps = { meals: PlannedMeal[]; isLogged: (meal: PlannedMeal) => boolean; onOpenMeal: (meal: PlannedMeal) => void };
-
-function DayMeals({ meals, isLogged, onOpenMeal }: DayMealsProps) {
-    if (meals.length === 0) return <Text className="text-supporting text-studio-muted">No meals planned for this day.</Text>;
-    // Every meal of a day comes from the same cooking day.
-    const { day, cooking_date: cookingDate } = meals[0].occurrence;
-    // A recipe is eaten at most once a day.
-    const mealOf = new Map(meals.map(meal => [meal.recipe.recipe_id, meal]));
-    const describe = (recipe: Recipe) => {
-        const meal = mealOf.get(recipe.recipe_id);
-        if (!meal) return describeMeal(recipe);
-        return isLogged(meal) ? `${mealLabel(meal.occurrence.meal)} · Logged` : describeMeal(recipe, meal.occurrence.meal);
-    };
-    const open = (recipeId: string) => {
-        const meal = mealOf.get(recipeId);
-        if (meal) onOpenMeal(meal);
-    };
-    return (
-        <>
-            <Text className="text-supporting text-studio-muted">
-                {cookingDate === day ? 'Cooking day' : `Cooked on ${formatDay(cookingDate, { weekday: 'long' })}`}
-            </Text>
-            <RecipeRows recipes={meals.map(meal => meal.recipe)} describe={describe} onOpenRecipe={open} />
-        </>
     );
 }
 

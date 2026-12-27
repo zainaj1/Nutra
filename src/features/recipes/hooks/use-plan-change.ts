@@ -94,7 +94,7 @@ function isSameChange(one: PlanChange, other: PlanChange): boolean {
 
 function describeError(error: unknown): string {
     if (error instanceof PlanRequestError && error.code === 'plan_changed') {
-        return 'Your plan changed in the meantime. Check the new amounts and try again.';
+        return 'Your plan changed in the meantime. Check it and try again.';
     }
     // fetch rejects with a TypeError when it cannot reach the server.
     if (error instanceof TypeError) return 'Could not connect. Check your connection and try again.';

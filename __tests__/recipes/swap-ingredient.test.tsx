@@ -53,7 +53,7 @@ beforeEach(() => {
                 recipes: recipesWith(isSwapped).map(({ recipe_id, name }) => ({
                     recipe_id, name, servings_after: 2, servings_needed: 2, calories_before: 500, calories_after: 512, swaps: [swap(isSwapped, 1)],
                 })),
-                groceries: [
+                meals: [], days: [], groceries: [
                     { id: 'onion', name: 'Red onion', unit: 'count', before: 1, after: 0, bought: true, needs_more: false },
                     { id: 'shallots', name: 'Shallots', unit: 'count', before: 0, after: 2, bought: false, needs_more: false },
                 ],

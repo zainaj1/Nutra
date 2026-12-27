@@ -72,6 +72,17 @@ const servingsPreview = {
         { id: 'rice', name: 'Brown rice', unit: 'g', before: 450, after: 525, bought: true, needs_more: true },
     ],
 };
+const mealTradePreview = {
+    revision: 'rev-1', recipes: [], groceries: [],
+    meals: [
+        { occurrence_id: '2026-01-08_lunch', day: '2026-01-08', meal: 'lunch', name_before: 'Chicken rice bowl', name_after: 'Baked salmon with greens' },
+        { occurrence_id: '2026-01-09_dinner', day: '2026-01-09', meal: 'dinner', name_before: 'Baked salmon with greens', name_after: 'Chicken rice bowl' },
+    ],
+    days: [
+        { day: '2026-01-08', calories_before: 1026, calories_after: 1160, protein_before: 70, protein_after: 76 },
+        { day: '2026-01-09', calories_before: 1026, calories_after: 892, protein_before: 70, protein_after: 64 },
+    ],
+};
 const swapPreview = {
     revision: 'rev-1', recipes: recipes.map(item => changed(item, { calories_after: 431, swaps: [swapTo('Turkey breast', 300)] })),
     groceries: [
@@ -79,6 +90,8 @@ const swapPreview = {
         { id: 'turkey', name: 'Turkey breast', unit: 'g', before: 0, after: 900, bought: false, needs_more: false },
     ],
 };
+
+const previews = { servings: servingsPreview, substitute: swapPreview, trade: mealTradePreview };
 
 function respond(path, body) {
     const isComplete = scenario === 'plan-locked';
@@ -99,7 +112,7 @@ function respond(path, body) {
     if (path.endsWith('/substitutes')) {
         return json([{ ingredient: 'Chicken breast', options: [swapTo('Turkey breast', 900), swapTo('Firm tofu', 900)] }]);
     }
-    if (path.endsWith('/changes/preview')) return json(JSON.parse(body).kind === 'substitute' ? swapPreview : servingsPreview);
+    if (path.endsWith('/changes/preview')) return json({ meals: [], days: [], ...previews[JSON.parse(body).kind] });
     if (path.endsWith('/replacement')) return json(recipes[1]);
     if (path.endsWith('/recipies')) return json(recipes);
     if (path.endsWith('/occurrences')) return json(scenario === 'plan-undated' ? [] : meals);

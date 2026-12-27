@@ -1,4 +1,6 @@
-import type { GroceryChange, IngredientSwap, PlanChangePreview } from '../api/plan-changes-api';
+import { formatDay } from '@/src/lib/calendar-day';
+import type { DayChange, GroceryChange, IngredientSwap, PlanChangePreview } from '../api/plan-changes-api';
+import type { MealOccurrence } from '../types';
 import { formatNumber } from './format-recipe';
 
 const COUNT_UNITS = ['count', 'pcs'];
@@ -44,5 +46,31 @@ export function describePurchases({ groceries }: PlanChangePreview): string[] {
     return [
         ...(tooLittle ? [`You already bought ${tooLittle}, but you will need more. It will return to your list.`] : []),
         ...(unused ? [`You already bought ${unused}. Your plan will no longer use it.`] : []),
+    ];
+}
+
+/** "Monday lunch" */
+export function describeDayMeal({ day, meal }: Pick<MealOccurrence, 'day' | 'meal'>): string {
+    return `${formatDay(day, { weekday: 'long' })} ${meal}`;
+}
+
+/** "950 → 1,160 kcal" and "60 → 80 g protein", on two lines. */
+export function describeDayTotals(change: DayChange): { name: string; totals: string } {
+    return {
+        name: formatDay(change.day, { weekday: 'long' }),
+        totals: `${describeRounded(change.calories_before, change.calories_after)} kcal\n`
+            + `${describeRounded(change.protein_before, change.protein_after)} g protein`,
+    };
+}
+
+function describeRounded(before: number, after: number): string {
+    const [from, to] = [before, after].map(value => Math.round(value).toLocaleString());
+    return from === to ? to : `${from} → ${to}`;
+}
+
+export function describeTrade({ days }: PlanChangePreview): string[] {
+    return [
+        'Only these two meals change. Every recipe keeps its portions, so your grocery list stays the same.',
+        ...(days.length === 1 ? ['Both meals are on one day, so its total stays the same.'] : []),
     ];
 }

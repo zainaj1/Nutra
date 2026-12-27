@@ -63,7 +63,7 @@ function preview({ servings }: Change): Response {
         recipes: [{
             recipe_id: 'r1', name: 'Rice bowl', servings_after: servings, servings_needed: 2, calories_before: 500, calories_after: 500, swaps: [],
         }],
-        groceries: [{
+        meals: [], days: [], groceries: [{
             id: 'rice', name: 'Rice', unit: 'g', before: 100 * saved.servings, after: 100 * servings, bought: servings > 3, needs_more: servings > 3,
         }],
     });
