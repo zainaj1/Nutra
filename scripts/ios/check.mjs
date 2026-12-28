@@ -38,6 +38,8 @@ const SCREENS = [
     ['settings-planning', '/settings/planning', 'plan'],
     ['settings-app', '/settings/app', 'plan'],
     ['settings-account', '/settings/account', 'plan'],
+    ['settings-privacy', '/settings/privacy', 'plan'],
+    ['select-meals-ai-permission', '/select-meals?generationId=plan-1', 'no-ai-permission'],
     ['settings-feedback', '/settings/feedback', 'plan'],
     ['metric-metrics', '/user-metrics', 'metric'],
 ];

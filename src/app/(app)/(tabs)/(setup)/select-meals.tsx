@@ -2,6 +2,7 @@ import { SetupPage } from '@/components/design/setup-page';
 import colors from '@/constants/studio-colors.json';
 import { RecipeSelection, useRecipeSelection } from '@/src/features/plan';
 import { usePreferencesChange } from '@/src/features/preferences';
+import { AiPermissionGate } from '@/src/features/privacy';
 import { useSyncRecipesOnLeave } from '@/src/features/recipes';
 import { parseMealPreferences } from '@/src/features/setup';
 import { mondayOf } from '@/src/lib/calendar-day';
@@ -15,7 +16,12 @@ import { Text, TouchableOpacity, View } from 'react-native';
 export default function SelectMeals() {
     const { generationId, replace } = useLocalSearchParams<{ generationId?: string; replace?: string }>();
     const { userId } = useAuth();
-    return <SelectMealsContent key={JSON.stringify([userId, generationId, replace])} />;
+    const router = useRouter();
+    return (
+        <AiPermissionGate key={userId} onDecline={() => router.canGoBack() ? router.back() : router.replace('/')}>
+            <SelectMealsContent key={JSON.stringify([userId, generationId, replace])} />
+        </AiPermissionGate>
+    );
 }
 
 function SelectMealsContent() {

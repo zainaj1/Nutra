@@ -198,7 +198,11 @@ const signedIn = { isLoaded: true, isSignedIn: true, userId: 'user_stub', getTok
 const clientAuth = scenario.startsWith('signed-out') ? signedOut : signedIn;
 const user = {
     username: 'sam', firstName: 'Sam', primaryEmailAddress: { emailAddress: 'sam@example.com' }, emailAddresses: [], passwordEnabled: true,
-    unsafeMetadata: scenario === 'metric' ? { units: 'metric' } : {},
+    unsafeMetadata: {
+        ...(scenario === 'metric' && { units: 'metric' }),
+        // The version must equal AI_PERMISSION_VERSION in the app.
+        ...(scenario !== 'no-ai-permission' && { aiPermission: { version: 1, allowedAt: '2026-01-01T00:00:00.000Z' } }),
+    },
 };
 const subscribe = () => () => {};
 const noErrors = { fields: {} };

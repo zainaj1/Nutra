@@ -8,7 +8,9 @@ import { authenticatedFetch } from '@/src/lib/authenticated-fetch';
 import SelectMeals from '../../src/app/(app)/(tabs)/(setup)/select-meals';
 
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
-jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
+jest.mock('@clerk/expo', () => ({
+    useAuth: jest.fn(), useUser: () => jest.requireActual('../../test-support/ai-permission').userWhoAllowsAi,
+}));
 jest.mock('expo-router', () => ({ useLocalSearchParams: jest.fn(), useFocusEffect: jest.fn(), useRouter: () => mockRouter }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({

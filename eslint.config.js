@@ -9,6 +9,7 @@ const ALLOWED_FEATURE_IMPORTS = {
   plan: [],
   setup: [],
   preferences: [],
+  privacy: [],
   pantry: ['plan', 'recipes'],
   progress: ['plan'],
   recipes: ['plan', 'progress'],

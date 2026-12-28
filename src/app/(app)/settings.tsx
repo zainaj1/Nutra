@@ -74,6 +74,8 @@ function SettingsContent() {
                         accessibilityHint="Opens your account" showChevron
                         description={user?.primaryEmailAddress?.emailAddress || 'No email address added'}
                         onPress={() => router.push('/(app)/settings/account')} />
+                    <ListRow icon="shield-checkmark-outline" title="Privacy & AI" description="What we share to make your recipes" showChevron
+                        onPress={() => router.push('/(app)/settings/privacy')} />
                     <ListRow icon="chatbubble-outline" title="Give feedback" description="Tell us what could be better" showChevron
                         onPress={() => router.push('/(app)/settings/feedback')} />
                 </ListGroup>

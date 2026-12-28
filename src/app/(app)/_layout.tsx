@@ -32,6 +32,7 @@ export default function Layout() {
                 <Stack.Screen name="settings/app" options={{ headerShown: false }} />
                 <Stack.Screen name="settings/account" options={{ headerShown: false }} />
                 <Stack.Screen name="settings/password" options={{ headerShown: false }} />
+                <Stack.Screen name="settings/privacy" options={{ headerShown: false }} />
                 <Stack.Screen name="settings/feedback" options={{ headerShown: false }} />
             </Stack.Protected>
 

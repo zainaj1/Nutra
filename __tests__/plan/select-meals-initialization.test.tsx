@@ -13,7 +13,9 @@ const mockPush = jest.fn();
 const mockDismissTo = jest.fn();
 // The real router is the same object on every render.
 const mockRouter = { push: mockPush, dismissTo: mockDismissTo };
-jest.mock('@clerk/expo', () => ({ useAuth: jest.fn() }));
+jest.mock('@clerk/expo', () => ({
+    useAuth: jest.fn(), useUser: () => jest.requireActual('../../test-support/ai-permission').userWhoAllowsAi,
+}));
 jest.mock('expo-router', () => ({
     useLocalSearchParams: jest.fn(),
     useFocusEffect: jest.fn(),

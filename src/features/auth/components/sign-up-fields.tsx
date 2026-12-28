@@ -1,3 +1,4 @@
+import { PrivacyPolicyLink } from '@/components/privacy-policy-link';
 import { useRef } from 'react';
 import { Text, type TextInputInstance } from 'react-native';
 import { useFocusFirstError } from '@/src/lib/use-focus-first-error';
@@ -33,7 +34,7 @@ export function SignUpFields({ form }: { form: SignUpForm }) {
             <AuthButton label="Create Account" icon="person-add-outline" onPress={form.submit}
                 disabled={!form.canSubmit} isBusy={form.isBusy} className="mb-1" />
             <Text className="text-xs text-studio-muted py-4">
-                By signing up, you agree to our Terms of Service and Privacy Policy.
+                By signing up, you agree to our Terms of Service and <PrivacyPolicyLink />.
             </Text>
         </AuthCard>
     );
