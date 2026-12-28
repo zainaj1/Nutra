@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, type Href } from 'expo-router';
+import type { ComponentProps } from 'react';
 import { Text, TouchableOpacity } from 'react-native';
 
 type SetupContinueButtonProps = {
@@ -9,6 +10,7 @@ type SetupContinueButtonProps = {
     replace?: boolean;
     accessibilityLabel?: string;
     onPress?: () => void | Promise<void>;
+    icon?: ComponentProps<typeof Ionicons>['name'];
 };
 
 export function SetupContinueButton({
@@ -18,6 +20,7 @@ export function SetupContinueButton({
     replace = false,
     accessibilityLabel = label,
     onPress,
+    icon = 'arrow-forward',
 }: SetupContinueButtonProps) {
     const button = (
         <TouchableOpacity
@@ -35,7 +38,7 @@ export function SetupContinueButton({
             <Text className="text-white font-bold text-base">
                 {label}
             </Text>
-            <Ionicons name="arrow-forward" size={19} color="white" />
+            <Ionicons name={icon} size={19} color="white" />
         </TouchableOpacity>
     );
     return href ? <Link href={href} replace={replace} push={!replace} asChild>{button}</Link> : button;

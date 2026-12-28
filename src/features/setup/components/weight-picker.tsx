@@ -1,7 +1,6 @@
-import colors from '@/constants/studio-colors.json';
-import { Picker } from '@expo/ui/community/picker';
 import { Text, View } from 'react-native';
-import { WEIGHT_PICKER } from '../domain/setup-limits';
+import { weightOptions } from '../domain/body-units';
+import { WheelPicker } from './wheel-picker';
 
 type WeightPickerProps = {
     weight: string;
@@ -12,14 +11,7 @@ type WeightPickerProps = {
     pickerWidth?: number;
 };
 
-// The card stays white even when iOS is in Dark Mode. Do not inherit the
-// native wheel's light label color (this component also renders the age picker).
-const PICKER_ITEM_STYLE = { fontSize: 14, color: colors.textMain };
-
-const defaultWeightOptions = Array.from(
-    { length: (WEIGHT_PICKER.max - WEIGHT_PICKER.min) / WEIGHT_PICKER.step + 1 },
-    (_, index) => `${WEIGHT_PICKER.min + index * WEIGHT_PICKER.step} lb`
-);
+const defaultWeightOptions = weightOptions('us');
 
 export function WeightPicker({
     weight,
@@ -51,22 +43,8 @@ export function WeightPicker({
                 <View className="flex-1 h-px bg-studio-border" />
             </View>
 
-            <View className={`${pickerContainerWidth} h-28 overflow-hidden items-center justify-center`}>
-                <Picker
-                    selectedValue={weight}
-                    onValueChange={(value) => setWeight(String(value))}
-                    style={{ width: pickerWidth, height: 50 }}
-                >
-                    {options.map((option) => (
-                        <Picker.Item
-                            key={option}
-                            label={option}
-                            value={option}
-                            style={PICKER_ITEM_STYLE}
-                        />
-                    ))}
-                </Picker>
-            </View>
+            <WheelPicker value={weight} onChange={setWeight} className={pickerContainerWidth} width={pickerWidth}
+                options={options.map(option => ({ label: option, value: option }))} />
         </View>
     );
 }

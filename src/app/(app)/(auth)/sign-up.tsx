@@ -6,16 +6,8 @@ export default function SignUp() {
     const form = useSignUpForm();
     if (form.isFinished) return null;
 
-    if (form.needsCode) {
-        return (
-            <AuthPage>
-                <View className="flex-1 justify-center">
-                    <AuthHeader title="Join Nutra" />
-                    <SignUpVerification form={form} />
-                </View>
-            </AuthPage>
-        );
-    }
+    if (form.needsCode) return <AuthPage><SignUpVerification form={form} /></AuthPage>;
+
     return (
         <AuthPage>
             <View className="flex-1">

@@ -54,6 +54,9 @@ function explain(state: UnavailableState): { title: string; message: string } {
     if (state.kind === 'missing-plan') {
         return { title: 'This plan is unavailable', message: 'The plan could not be found or is no longer available.' };
     }
+    if (state.status === 'IN_REVIEW') {
+        return { title: 'Grocery list not ready yet', message: 'We make your list when you lock your plan. Go back to your plan to review and lock it.' };
+    }
     return {
         title: 'Grocery list not available',
         message: state.status === 'IN_PROGRESS'

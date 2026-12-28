@@ -28,7 +28,7 @@ export function ActivityButton({
                 className={
                     "w-full min-h-28 rounded-2xl items-center border shadow-sm shadow-studio-border px-2 py-3 " +
                     (selected
-                        ? "bg-studio-selected border-studio-primary"
+                        ? "bg-studio-soft border-studio-primary"
                         : "bg-studio-card border-studio-border")
                 }
                 style={{ elevation: 1 }}
@@ -46,7 +46,7 @@ export function ActivityButton({
                         numberOfLines={2}
                         className={
                             "text-xs font-bold text-center " +
-                            (selected ? "text-studio-dark" : "text-studio-main")
+                            (selected ? "text-studio-primary" : "text-studio-main")
                         }
                     >
                         {label}
@@ -58,7 +58,7 @@ export function ActivityButton({
                         numberOfLines={2}
                         className={
                             "text-xs text-center " +
-                            (selected ? "text-studio-dark" : "text-studio-muted")
+                            (selected ? "text-studio-primary" : "text-studio-muted")
                         }
                     >
                         {secondaryLabel}

@@ -1,7 +1,6 @@
-import colors from '@/constants/studio-colors.json';
-import { Picker } from '@expo/ui/community/picker';
 import { Text, View } from 'react-native';
 import { HEIGHT_FEET_OPTIONS, INCHES_PER_FOOT } from '../domain/setup-limits';
+import { WheelPicker } from './wheel-picker';
 
 type HeightPickerProps = {
     heightFeet: string;
@@ -11,9 +10,8 @@ type HeightPickerProps = {
     className?: string;
 };
 
-// Keep both native wheel labels readable against the always-white card.
-const PICKER_ITEM_STYLE = { fontSize: 14, color: colors.textMain };
-const INCH_OPTIONS = Array.from({ length: INCHES_PER_FOOT }, (_, index) => index);
+const FEET_OPTIONS = HEIGHT_FEET_OPTIONS.map(feet => ({ label: `${feet} ft`, value: `${feet}` }));
+const INCH_OPTIONS = Array.from({ length: INCHES_PER_FOOT }, (_, inch) => ({ label: `${inch} in`, value: `${inch}` }));
 
 export function HeightPicker({
     heightFeet,
@@ -44,39 +42,8 @@ export function HeightPicker({
             </View>
 
             <View className="flex-row items-center justify-center gap-1">
-                <View className="w-12 h-28 overflow-hidden items-center justify-center">
-                    <Picker
-                        selectedValue={heightFeet}
-                        onValueChange={(value) => setHeightFeet(String(value))}
-                        style={{ width: 70, height: 50 }}
-                    >
-                        {HEIGHT_FEET_OPTIONS.map((feet) => (
-                            <Picker.Item
-                                key={feet}
-                                label={`${feet} ft`}
-                                value={`${feet}`}
-                                style={PICKER_ITEM_STYLE}
-                            />
-                        ))}
-                    </Picker>
-                </View>
-
-                <View className="w-12 h-28 overflow-hidden items-center justify-center">
-                    <Picker
-                        selectedValue={heightInches}
-                        onValueChange={(value) => setHeightInches(String(value))}
-                        style={{ width: 70, height: 50 }}
-                    >
-                        {INCH_OPTIONS.map((inch) => (
-                            <Picker.Item
-                                key={inch}
-                                label={`${inch} in`}
-                                value={`${inch}`}
-                                style={PICKER_ITEM_STYLE}
-                            />
-                        ))}
-                    </Picker>
-                </View>
+                <WheelPicker value={heightFeet} onChange={setHeightFeet} options={FEET_OPTIONS} className="w-12" width={70} />
+                <WheelPicker value={heightInches} onChange={setHeightInches} options={INCH_OPTIONS} className="w-12" width={70} />
             </View>
         </View>
     );

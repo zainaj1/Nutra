@@ -2,7 +2,7 @@ import { FileStorage } from '../src/lib/storage/file-storage';
 import { StorageError, type StorageAdapter, type StorageErrorCode } from '../src/lib/storage/storage-adapter';
 
 function mockAdapter(): jest.Mocked<StorageAdapter> {
-    return { read: jest.fn(), write: jest.fn() };
+    return { read: jest.fn(), write: jest.fn(), deleteMatching: jest.fn() };
 }
 
 describe('FileStorage', () => {

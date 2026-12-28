@@ -1,9 +1,7 @@
 /// <reference types="jest" />
 
 import * as Clerk from '@clerk/expo';
-import { useSignInWithGoogle } from '@clerk/expo/google';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
-import { Platform } from 'react-native';
 
 import { mockRouter } from '../jest.setup';
 import SignIn from '../src/app/(app)/(auth)/sign-in';
@@ -12,8 +10,7 @@ import UserGoals from '../src/app/(app)/(tabs)/(setup)/user-goals';
 import UserMetrics from '../src/app/(app)/(tabs)/(setup)/user-metrics';
 import Home from '../src/app/(app)/(tabs)/home';
 import Plan from '../src/app/(app)/(tabs)/plan';
-import Settings from '../src/app/(app)/(tabs)/settings';
-import { GoogleSignInButton } from '../src/features/auth/components/google-sign-in-button';
+import Settings from '../src/app/(app)/settings';
 import { authenticatedFetch } from '../src/lib/authenticated-fetch';
 
 let mockParams: Record<string, string> = {};
@@ -24,7 +21,6 @@ jest.mock('@clerk/expo', () => ({
   useSignUp: jest.fn(),
   useUser: jest.fn(),
 }));
-jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: jest.fn() }));
 jest.mock('expo-router', () => ({
   Link: ({ children }: any) => children,
   useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
@@ -56,9 +52,10 @@ describe('app pages', () => {
     jest.mocked(Clerk.useAuth).mockReturnValue(loadedAuth as never);
     jest.mocked(Clerk.useClerk).mockReturnValue({ signOut: jest.fn() } as never);
     jest.mocked(Clerk.useUser).mockReturnValue({ user: null } as never);
-    jest.mocked(useSignInWithGoogle).mockReturnValue({ startGoogleAuthenticationFlow: jest.fn() } as never);
     // The signed-in user has no active plan.
-    jest.mocked(authenticatedFetch).mockResolvedValue({ ok: false, status: 404 } as Response);
+    jest.mocked(authenticatedFetch).mockImplementation(async (_getToken, url) => (url.endsWith('/user_macros/status')
+      ? { ok: true, status: 200, json: async () => ({ targets: 'not_chosen' }) }
+      : { ok: false, status: 404 }) as Response);
   });
 
   afterEach(async () => {
@@ -70,7 +67,7 @@ describe('app pages', () => {
     const home = await render(<Home />);
     const plan = await render(<Plan />);
 
-    await waitFor(() => expect(home.getByRole('button', { name: 'Create My Plan' })).toBeTruthy());
+    await waitFor(() => expect(home.getByRole('button', { name: 'Create my plan' })).toBeTruthy());
     await waitFor(() => expect(plan.getByText('No meal plan yet')).toBeTruthy());
   });
 
@@ -81,6 +78,7 @@ describe('app pages', () => {
     const { getByRole } = await render(<Settings />);
 
     await fireEvent.press(getByRole('button', { name: 'Sign out' }));
+    await fireEvent.press(getByRole('button', { name: 'Confirm signing out' }));
 
     await waitFor(() => {
       expect(signOut).toHaveBeenCalledTimes(1);
@@ -102,21 +100,21 @@ describe('app pages', () => {
   });
 
   it('shows goal pace direction and keeps an empty goal from continuing', async () => {
-    mockParams = { weight: '160' };
+    mockParams = { activityLevel: 'MODERATELY_ACTIVE', weight: '160', height: '71', gender: 'FEMALE', age: '25' };
     const { getByDisplayValue, getByRole, getByText } = await render(<UserGoals />);
-    const continueState = () => getByRole('button', { name: 'Continue' }).props.accessibilityState;
+    const buttonState = () => getByRole('button', { name: 'Use these targets' }).props.accessibilityState;
 
-    expect(getByText(/- 1\.0 lb\/week/)).toBeTruthy();
-    expect(getByText('trending-down-outline')).toBeTruthy();
-    expect(continueState()).toMatchObject({ disabled: false });
+    expect(getByText('1.0 lb/week')).toBeTruthy();
+    expect(getByText('Steady loss')).toBeTruthy();
+    expect(buttonState()).toMatchObject({ disabled: false });
 
     await fireEvent.press(getByRole('button', { name: 'Edit Goal Weight' }));
     await fireEvent.changeText(getByDisplayValue('150'), '');
-    expect(continueState()).toMatchObject({ disabled: true });
+    expect(buttonState()).toMatchObject({ disabled: true });
 
     await fireEvent.changeText(getByDisplayValue(''), '170');
-    expect(getByText('trending-up-outline')).toBeTruthy();
-    expect(continueState()).toMatchObject({ disabled: false });
+    expect(getByText('Steady gain')).toBeTruthy();
+    expect(buttonState()).toMatchObject({ disabled: false });
   });
 
   it('submits sign-in credentials to Clerk', async () => {
@@ -152,21 +150,22 @@ describe('app pages', () => {
   });
 
   it('submits sign-up details and requests email verification', async () => {
-    const password = jest.fn().mockResolvedValue({ error: null });
-    const sendEmailCode = jest.fn().mockResolvedValue(undefined);
+    const sendEmailCode = jest.fn().mockResolvedValue({ error: null });
+    const signUp = {
+      status: 'missing_requirements',
+      // Clerk then has every field, and only the email address is left to confirm.
+      password: jest.fn(async () => {
+        Object.assign(signUp, { unverifiedFields: ['email_address'], missingFields: [] });
+        return { error: null };
+      }),
+      finalize: jest.fn(),
+      verifications: { sendEmailCode, verifyEmailCode: jest.fn() },
+      unverifiedFields: [] as string[],
+      missingFields: ['email_address'],
+    };
     jest.mocked(Clerk.useAuth).mockReturnValue({ isLoaded: true, isSignedIn: false } as never);
     jest.mocked(Clerk.useSignUp).mockReturnValue({
-      signUp: {
-        status: 'missing_requirements',
-        password,
-        finalize: jest.fn(),
-        verifications: {
-          sendEmailCode,
-          verifyEmailCode: jest.fn(),
-        },
-        unverifiedFields: [],
-        missingFields: ['email_address'],
-      },
+      signUp,
       errors: { fields: {} },
       fetchStatus: 'idle',
     } as never);
@@ -179,33 +178,12 @@ describe('app pages', () => {
     await fireEvent.press(getByText('Create Account'));
 
     await waitFor(() => {
-      expect(password).toHaveBeenCalledWith({
+      expect(signUp.password).toHaveBeenCalledWith({
         username: 'zain',
         emailAddress: 'zain@example.com',
         password: 'secret123',
       });
       expect(sendEmailCode).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it('activates a Google session and navigates home', async () => {
-    const setActive = jest.fn().mockResolvedValue(undefined);
-    const startGoogleAuthenticationFlow = jest.fn().mockResolvedValue({
-      createdSessionId: 'session_123',
-      setActive,
-    });
-    jest.mocked(useSignInWithGoogle).mockReturnValue({
-      startGoogleAuthenticationFlow,
-    } as never);
-    jest.replaceProperty(Platform, 'OS', 'ios');
-
-    const { getByText } = await render(<GoogleSignInButton />);
-
-    await fireEvent.press(getByText(/Sign in with Google/));
-
-    await waitFor(() => {
-      expect(setActive).toHaveBeenCalledWith({ session: 'session_123' });
-      expect(mockRouter.replace).toHaveBeenCalledWith('/');
     });
   });
 });

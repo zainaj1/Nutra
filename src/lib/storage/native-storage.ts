@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 
 import { validateFilename } from './filename';
 import type { StorageAdapter } from './storage-adapter';
@@ -24,6 +24,16 @@ export class NativeStorage implements StorageAdapter {
             await new File(Paths.document, filename).write(contents);
         } catch (error) {
             throw storageFailure(error, 'write', filename);
+        }
+    }
+
+    async deleteMatching(matches: (filename: string) => boolean): Promise<void> {
+        try {
+            for (const entry of new Directory(Paths.document).list()) {
+                if (entry instanceof File && matches(entry.name)) entry.delete();
+            }
+        } catch (error) {
+            throw storageFailure(error, 'delete');
         }
     }
 }

@@ -1,10 +1,10 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 
 import { AndroidStorage } from '../src/lib/storage/android-storage';
 import { IOSStorage } from '../src/lib/storage/ios-storage';
 import { WebStorage } from '../src/lib/storage/web-storage';
 
-jest.mock('expo-file-system', () => ({ File: jest.fn(), Paths: { document: 'file:///documents/' } }));
+jest.mock('expo-file-system', () => ({ Directory: jest.fn(), File: jest.fn(), Paths: { document: 'file:///documents/' } }));
 
 const mockFile = jest.mocked(File);
 const text = jest.fn();
@@ -67,6 +67,15 @@ describe.each([['iOS', IOSStorage], ['Android', AndroidStorage]] as const)('%s s
     it('does not swallow a missing directory during a write', async () => {
         write.mockRejectedValue({ code: 'ENOENT' });
         await expect(new Constructor().write('plan.json', '{}')).rejects.toMatchObject({ code: 'unavailable' });
+    });
+
+    it('deletes only the files that match, and no folders', async () => {
+        const entry = (name: string) => ({ name, delete: jest.fn() });
+        const fileNamed = (name: string) => Object.assign(Object.create(File.prototype), entry(name));
+        const [mine, other, folder] = [fileNamed('draft-user_1.json'), fileNamed('draft-user_2.json'), entry('user_1')];
+        jest.mocked(Directory).mockImplementation(() => ({ list: () => [mine, other, folder] }) as unknown as Directory);
+        await new Constructor().deleteMatching(name => name.includes('user_1'));
+        expect([mine, other, folder].map(item => item.delete.mock.calls.length)).toEqual([1, 0, 0]);
     });
 
     it('translates constructor errors', async () => {

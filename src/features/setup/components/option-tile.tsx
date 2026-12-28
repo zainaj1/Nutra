@@ -28,7 +28,7 @@ export function OptionTile({
                 className={
                     "aspect-square rounded-xl items-center justify-center border px-2 " +
                     (selected
-                        ? "bg-studio-selected border-studio-primary"
+                        ? "bg-studio-soft border-studio-primary"
                         : "bg-studio-card border-studio-border")
                 }
                 style={{ elevation: 1 }}
@@ -48,7 +48,7 @@ export function OptionTile({
                     numberOfLines={2}
                     className={
                         "text-sm font-bold text-center " +
-                        (selected ? "text-studio-dark" : "text-studio-main")
+                        (selected ? "text-studio-primary" : "text-studio-main")
                     }
                 >
                     {label}

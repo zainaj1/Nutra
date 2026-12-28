@@ -1,6 +1,7 @@
-import { PageHeading } from '@/components/design/setup-chrome';
+import { PageHeader } from '@/components/design/page-header';
+import { SettingsButton } from '@/components/settings-button';
 import colors from '@/constants/studio-colors.json';
-import { GroceriesLoading, GroceriesUnavailable, GroceryList, NoPlanCard, useGroceries } from '@/src/features/pantry';
+import { GroceriesLoading, GroceriesUnavailable, NoPlanCard, PlanGroceries, useGroceries } from '@/src/features/pantry';
 import { firstParam } from '@/src/lib/route-params';
 import { useAuth, useClerk } from '@clerk/expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -13,13 +14,14 @@ export default function Plan() {
     const { userId, isLoaded, isSignedIn } = useAuth();
     if (!isLoaded || !isSignedIn || !userId) return <ActivityIndicator accessibilityLabel="Loading session" color={colors.primary} />;
     // A user/plan change discards all previous results and pending UI updates.
-    return <PlanGroceries key={JSON.stringify([userId, planId])} planId={planId} />;
+    return <GroceriesPage key={JSON.stringify([userId, planId])} planId={planId} />;
 }
 
-function PlanGroceries({ planId }: { planId?: string }) {
+function GroceriesPage({ planId }: { planId?: string }) {
     const { signOut } = useClerk();
     const router = useRouter();
-    const { state, activePlanId, retry } = useGroceries(planId);
+    const groceries = useGroceries(planId);
+    const { state, activePlanId, retry } = groceries;
 
     async function signInAgain() {
         await signOut();
@@ -30,14 +32,18 @@ function PlanGroceries({ planId }: { planId?: string }) {
         switch (state.kind) {
             case 'loading': return <GroceriesLoading />;
             case 'no-plan': return <NoPlanCard onGoHome={() => router.push('/(app)/(tabs)/home')} />;
-            case 'ready': return <GroceryList items={state.items} />;
+            case 'ready': return (
+                <PlanGroceries key={state.planId} list={state} groceries={groceries} onOpenRecipe={(recipePlanId, recipeId) => router.push({
+                    pathname: '/(app)/recipes/[planId]/[recipeId]', params: { planId: recipePlanId, recipeId },
+                })} />
+            );
             default: return <GroceriesUnavailable state={state} onRetry={retry} onSignInAgain={signInAgain} />;
         }
     }
 
     return (
         <SafeAreaView className="flex-1 bg-studio-cream">
-            <ScrollView contentContainerClassName="px-5 py-6 w-full max-w-3xl self-center">
+            <ScrollView contentContainerClassName="px-5 pt-2 pb-6 w-full max-w-3xl self-center">
                 {Boolean(activePlanId) && (
                     <TouchableOpacity
                         accessibilityRole="button"
@@ -47,7 +53,7 @@ function PlanGroceries({ planId }: { planId?: string }) {
                         <Text className="font-semibold text-studio-primary">Back to plan</Text>
                     </TouchableOpacity>
                 )}
-                <PageHeading eyebrow="Groceries" title="Groceries for your plan" subtitle="Everything you need for your selected recipes." />
+                <PageHeader title="Groceries" subtitle="Everything you need for your selected recipes." action={<SettingsButton />} />
                 {renderGroceries()}
             </ScrollView>
         </SafeAreaView>

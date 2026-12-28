@@ -1,5 +1,5 @@
 import { fileStorage, StorageError } from '../../src/lib/file-storage';
-import { getPlanIntent, saveIntentPlan, startNewPlanIntent } from '../../src/features/plan/api/plan-creation-intent';
+import { getPlanIntent, replacePlanIntent, saveIntentPlan, startNewPlanIntent } from '../../src/features/plan/api/plan-creation-intent';
 
 jest.mock('../../src/lib/file-storage', () => ({
     fileStorage: { read: jest.fn(), write: jest.fn() },
@@ -80,4 +80,16 @@ it('propagates asynchronous save failures and retains the previous key for retry
     expect((await getPlanIntent(base, user, requirements)).key).toBe(intent.key);
     await saveIntentPlan(base, user, intent, 'plan-1');
     expect((await getPlanIntent(base, user, requirements)).planId).toBe('plan-1');
+});
+
+it('replaces a finished request once, and never a newer one', async () => {
+    const finished = await getPlanIntent(base, user, requirements);
+    const replacement = await replacePlanIntent(base, user, finished.key, requirements);
+    expect(replacement).toEqual({ key: expect.any(String), requirements });
+    expect(replacement.key).not.toBe(finished.key);
+    expect(await replacePlanIntent(base, user, finished.key, requirements)).toEqual(replacement);
+
+    const otherRequirements = { ...requirements, cook_days: 7 };
+    await expect(replacePlanIntent(base, user, finished.key, otherRequirements)).rejects.toThrow(/Start a new plan/);
+    expect(JSON.parse(files.get(filename)!)).toEqual(replacement);
 });

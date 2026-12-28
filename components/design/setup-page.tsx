@@ -8,7 +8,8 @@ export function SetupPage({ children, footer }: PropsWithChildren<{ footer?: Rea
     return (
         <SafeAreaProvider>
             <SafeAreaView edges={['left', 'right', 'bottom']} className="flex-1 bg-studio-cream">
-                <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-6" showsVerticalScrollIndicator={false}>
+                <ScrollView className="flex-1" contentContainerClassName="px-5 pt-4 pb-6" showsVerticalScrollIndicator={false}
+                    automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
                     {children}
                 </ScrollView>
                 {footer && <SetupFooter>{footer}</SetupFooter>}

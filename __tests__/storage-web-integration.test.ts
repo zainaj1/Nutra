@@ -29,3 +29,11 @@ it('reports quota exhaustion and preserves previously stored contents', async ()
     await expect(storage.write('plan.json', 'x'.repeat(5_000_001))).rejects.toMatchObject({ code: 'storage-full' });
     await expect(storage.read('plan.json')).resolves.toBe('previous contents');
 });
+
+it('deletes only the files that match, and nothing of other programs', async () => {
+    const storage = new WebStorage();
+    for (const name of ['a-user_1.json', 'b-user_1.json', 'c-user_1.json', 'a-user_2.json']) await storage.write(name, '{}');
+    window.localStorage.setItem('clerk-user_1', 'kept');
+    await storage.deleteMatching(name => name.includes('user_1'));
+    expect(Object.keys(window.localStorage).sort()).toEqual(['clerk-user_1', 'nutra:file:a-user_2.json']);
+});

@@ -5,11 +5,17 @@ const expoConfig = require('eslint-config-expo/flat');
 /** Each feature and the only features it may import. A route may import any of them. */
 const ALLOWED_FEATURE_IMPORTS = {
   auth: [],
+  feedback: [],
   plan: [],
   setup: [],
-  pantry: ['plan'],
-  recipes: ['plan'],
-  settings: ['plan', 'recipes'],
+  preferences: [],
+  privacy: [],
+  pantry: ['plan', 'recipes'],
+  progress: ['plan'],
+  recipes: ['plan', 'progress'],
+  reminders: ['plan'],
+  review: ['plan', 'recipes'],
+  settings: ['plan', 'recipes', 'reminders'],
 };
 
 const restrictImports = (...patterns) => ({ 'no-restricted-imports': ['error', { patterns }] });

@@ -10,7 +10,7 @@ export function useFinishAuthNavigation() {
     const router = useRouter();
 
     return ({ session, decorateUrl }: FinishedAuth) => {
-        // The user still has something to do, such as resetting a password. The app has no screen for these yet.
+        // The user still has something to do, such as setting a new password. The app layout shows `SessionTask` instead.
         // https://clerk.com/docs/guides/development/custom-flows/authentication/session-tasks
         if (session?.currentTask) return;
 

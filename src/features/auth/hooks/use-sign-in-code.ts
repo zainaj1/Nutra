@@ -1,34 +1,17 @@
 import { useSignIn } from '@clerk/expo';
 import { useEffect, useRef, useState } from 'react';
-import { useCountdown } from './use-countdown';
+import { UnfinishedAuthError } from '../domain/auth-errors';
+import { useCodeEmail } from './use-code-email';
 import { useFinishAuthNavigation } from './use-finish-auth-navigation';
-
-const RESEND_WAIT_SECONDS = 30;
+import { usePendingAction } from './use-pending-action';
 
 /** Emails a sign-in code as soon as the verification page opens, then checks what the user types. */
 export function useSignInCode() {
-    const { signIn, errors, fetchStatus } = useSignIn();
+    const { signIn } = useSignIn();
     const navigate = useFinishAuthNavigation();
-    const { secondsLeft, start: startCountdown } = useCountdown();
+    const { isBusy, error, run } = usePendingAction();
+    const email = useCodeEmail(() => signIn.mfa.sendEmailCode());
     const [code, setCode] = useState('');
-    const [sendStatus, setSendStatus] = useState<'sending' | 'sent' | 'failed'>('sending');
-    const isSendingRef = useRef(false);
-
-    async function sendCode() {
-        if (isSendingRef.current) return;
-        isSendingRef.current = true;
-        setSendStatus('sending');
-        // Clerk returns errors instead of throwing them.
-        const { error } = await signIn.mfa.sendEmailCode();
-        isSendingRef.current = false;
-        if (error) {
-            console.error('Could not send the sign-in code:', error.message);
-            setSendStatus('failed');
-            return;
-        }
-        setSendStatus('sent');
-        startCountdown(RESEND_WAIT_SECONDS);
-    }
 
     // The page can open after the password step or when the app reopens mid-sign-in, so the page itself asks for the code.
     // The ref keeps it to one email when the effect runs again.
@@ -36,24 +19,23 @@ export function useSignInCode() {
     useEffect(() => {
         if (hasRequestedRef.current) return;
         hasRequestedRef.current = true;
-        void sendCode();
+        email.sendNewCode();
     });
 
     async function verify() {
-        await signIn.mfa.verifyEmailCode({ code });
-        if (signIn.status === 'complete') await signIn.finalize({ navigate });
-        else console.error('Sign-in is not complete:', signIn.status);
+        // Already accepted when only the last step failed and the user tries again.
+        if (signIn.status !== 'complete') {
+            const { error: refused } = await signIn.mfa.verifyEmailCode({ code: code.trim() });
+            if (refused) return refused;
+        }
+        if (signIn.status === 'complete') return (await signIn.finalize({ navigate })).error;
+        return new UnfinishedAuthError('Nutra cannot finish signing you in this way. Start over and try another way.');
     }
 
     return {
-        code, setCode,
-        codeError: errors.fields.code,
-        isFetching: fetchStatus === 'fetching',
-        sendStatus,
-        secondsUntilResend: secondsLeft,
-        canResend: sendStatus !== 'sending' && secondsLeft === 0,
-        sendNewCode: () => { void sendCode(); },
-        verify: () => { void verify(); },
+        email, code, setCode, error, isBusy,
+        emailAddress: signIn.identifier,
+        verify: () => { run(verify); },
         startOver: () => { void signIn.reset(); },
     };
 }

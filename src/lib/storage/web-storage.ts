@@ -31,4 +31,17 @@ export class WebStorage implements StorageAdapter {
             throw storageFailure(error, 'write', filename);
         }
     }
+
+    async deleteMatching(matches: (filename: string) => boolean): Promise<void> {
+        try {
+            const storage = this.getStorage();
+            // Listed first, because removing a key moves the others.
+            const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? '');
+            for (const key of keys) {
+                if (key.startsWith(KEY_PREFIX) && matches(key.slice(KEY_PREFIX.length))) storage.removeItem(key);
+            }
+        } catch (error) {
+            throw storageFailure(error, 'delete');
+        }
+    }
 }
