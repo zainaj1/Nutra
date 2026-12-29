@@ -12,7 +12,8 @@
     "test": "jest",
     "check": "npm run typecheck && npm run lint && npm test",
     "check:ios": "node ./scripts/ios/check.mjs",
-    "screenshots": "node ./scripts/screenshots/take.mjs"
+    "screenshots": "node ./scripts/screenshots/take.mjs",
+    "website": "node ./scripts/website/build.mjs"
   },
   "jest": {
     "preset": "jest-expo",

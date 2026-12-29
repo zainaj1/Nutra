@@ -1,6 +1,6 @@
 <!--
 DRAFT, not legal advice. Before it is published at https://nutra.nz/privacy:
-- Fill in every [BRACKET].
+- Fill in every [BRACKET]. `npm run website` makes the page and lists the ones that are left.
 - Have someone who knows Canadian privacy law (PIPEDA) read it.
 - Set up the contact email. It must be read, because people use it for legal requests.
 Written from the code on 27 December 2026. Change it when the app stores or shares something new. If other data goes to an AI
@@ -108,6 +108,6 @@ another company, we will tell you in the app first, and ask for your permission 
 
 ## Contact
 
-[NAME OR ROLE OF THE PERSON RESPONSIBLE FOR PRIVACY]
-[CONTACT EMAIL]
+[NAME OR ROLE OF THE PERSON RESPONSIBLE FOR PRIVACY]\
+[CONTACT EMAIL]\
 [MAILING ADDRESS]
