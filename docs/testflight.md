@@ -13,6 +13,9 @@ themselves, and the answer to Apple's encryption question. Clerk's live domain a
 - [ ] In Render, check that `CLERK_SECRET_KEY` starts with `sk_live_`. If it does not, sign-in works but nothing loads.
 - [ ] In Clerk's production instance, check that email and password sign-up is on, and Google and Apple are off.
 - [ ] Run `make phone-app`. The new bundle ID installs a second Nutra; delete the older one.
+      If it stops at `does not support the Associated Domains capability`, run `open ios/nutra.xcworkspace`, select the **nutra**
+      target, then **Signing & Capabilities**, and wait until Xcode has made a profile for `nz.nutra`. Then run it again. Expo does
+      not ask Apple for a new profile itself.
 - [ ] With a new throwaway account: sign up, allow AI, make a four-meal plan and wait for its photos, log a meal, reset the password,
       and delete the account. Time the plan.
 
@@ -75,7 +78,8 @@ For up to 10,000 people by email or link
 
 Before inviting anyone outside the team:
 
-- [ ] Finish and publish the privacy policy at `https://nutra.nz/privacy`. The app links to it, and nothing is there yet.
+- [ ] Finish `privacy-policy.md` and publish it at `https://nutra.nz/privacy`. The app links to it, and nothing is there yet.
+      `npm run website -- --release` makes the page in `website/dist/`, and stops while a blank is left.
 - [ ] Write the Terms of Service, or remove them from the sign-up page, which says that people agree to them.
 - [ ] Finish the dietitian's review: strangers will act on the calorie targets and allergy filters.
 
