@@ -9,8 +9,9 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.zain-aj1.nutra",
+      "bundleIdentifier": "nz.nutra",
       "appleTeamId": "3A5LXQH6T2",
+      "associatedDomains": ["webcredentials:clerk.nutra.nz"],
       "config": {
         "usesNonExemptEncryption": false
       }

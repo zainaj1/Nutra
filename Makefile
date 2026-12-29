@@ -42,7 +42,7 @@ ios: setup vendor/bundle ## Build and open the app on an iPhone 17 simulator (IO
 
 # Closes the app first: one left hanging by a failed launch ignores the link that opens it.
 ios-open: setup ## Open the app that `make ios` last built, without building it again
-	@xcrun simctl terminate "$$(node scripts/ios/simulator.mjs)" com.zain-aj1.nutra 2>/dev/null || true
+	@xcrun simctl terminate "$$(node scripts/ios/simulator.mjs)" nz.nutra 2>/dev/null || true
 	$(call start,127.0.0.1,127.0.0.1,npx expo start --dev-client --ios,make run)
 
 ios-check: setup ## Open the main screens on that simulator with fake data, and save screenshots/ios

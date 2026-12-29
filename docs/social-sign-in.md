@@ -15,7 +15,7 @@ and the client IDs it needs were never added. The old button is in git at `b9bbf
 
 Do each step for Clerk's development instance and again for production.
 
-- [ ] Apple Developer: turn on "Sign In with Apple" for the App ID `com.zain-aj1.nutra`.
+- [ ] Apple Developer: turn on "Sign In with Apple" for the App ID `nz.nutra`.
 - [ ] Apple Developer, for production: make a Services ID and a key, and register the email source for Apple's private relay.
       Without the email source, Clerk's codes may not reach people who hide their address.
 - [ ] Google Cloud: make an OAuth client for iOS with the bundle ID, and one for the web, which Clerk uses to check tokens.
